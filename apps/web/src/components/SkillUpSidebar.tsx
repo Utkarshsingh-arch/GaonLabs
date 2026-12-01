@@ -11,7 +11,8 @@ import {
   Camera,
   Building2,
   FlaskConical,
-  BookOpen
+  BookOpen,
+  GraduationCap
 } from 'lucide-react';
 import { getDemoSession, setDemoSession, DEMO_PROFILES } from '../services/demoAuth';
 import { signOutStudent } from '../services/supabase';
@@ -67,6 +68,12 @@ export const SkillUpSidebar: React.FC<SidebarProps> = ({
       path: '/app/experiments',
       icon: FlaskConical,
       tag: 'Lab',
+    },
+    {
+      label: 'Engineering',
+      path: '/engineering',
+      icon: GraduationCap,
+      tag: 'B.Tech',
     },
     {
       label: 'All Courses',
