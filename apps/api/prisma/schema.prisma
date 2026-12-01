@@ -30,6 +30,9 @@ enum AccountType {
   TEACHER
   SCHOOL_ADMIN
   PLATFORM_ADMIN
+  ADULT_WORKER
+  TRADE_ASSESSOR
+  EMPLOYER
 }
 
 enum LearnerCategory {
@@ -64,8 +67,12 @@ model Account {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  person      Person?
-  auditEvents AuditEvent[]
+  person             Person?
+  auditEvents        AuditEvent[]
+  adultWorkerProfile AdultWorkerProfile?
+  employerAccount    EmployerAccount?
+  assessorDecisions  AssessorDecision[]  @relation("AssessorDecisions")
+  issuedCredentials  CredentialRecord[]  @relation("IssuedCredentials")
 
   @@index([status])
   @@index([accountType])
@@ -973,6 +980,7 @@ model StemLensMessage {
 }
 
 // ==============================================================================
+<<<<<<< HEAD
 // 12. ENGINEERING LEARNING ARCHITECTURE DOMAIN (ADDITIVE)
 // ==============================================================================
 
@@ -1122,4 +1130,518 @@ model EngineeringStudentProgress {
   @@index([subjectId])
 }
 
+=======
+// 12. GAONLAB KAUSHAL (ADULT VOCATIONAL SKILLS, CREDENTIALS & JOB MATCHING)
+// Strictly isolated from LearnerProfile and GuardianLink (no minor foreign keys)
+// ==============================================================================
+
+enum ProvenanceState {
+  SELF_CLAIMED
+  EVIDENCE_SUBMITTED
+  AI_ASSISTED_REVIEW
+  PEER_ATTESTED
+  ASSESSOR_VERIFIED
+  EMPLOYER_CONFIRMED
+}
+
+enum AssessorOutcome {
+  PASS
+  NEEDS_IMPROVEMENT
+  REQUIRES_REASSESSMENT
+  UNABLE_TO_VERIFY
+}
+
+enum CredentialStatus {
+  ACTIVE
+  REVOKED
+  DISPUTED
+}
+
+enum WorkerAvailabilityStatus {
+  AVAILABLE
+  OPEN_TO_OFFERS
+  ENGAGED
+  UNAVAILABLE
+}
+
+enum KaushalLearningStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum EvidenceMediaType {
+  PHOTO
+  VIDEO
+  AUDIO
+  DOCUMENT
+}
+
+enum EvidenceSyncState {
+  PENDING_UPLOAD
+  UPLOADING
+  UPLOADED
+  VERIFIED
+  FAILED
+}
+
+enum AssessmentAttemptStatus {
+  IN_PROGRESS
+  SUBMITTED_OFFLINE
+  EVIDENCE_UPLOADED
+  AI_REVIEWED
+  PENDING_ASSESSOR
+  ASSESSED
+  CANCELLED
+}
+
+enum AIObservationStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum EmployerVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  SUSPENDED
+}
+
+enum JobPostingStatus {
+  DRAFT
+  OPEN
+  PAUSED
+  FILLED
+  CLOSED
+}
+
+enum CompensationUnit {
+  DAILY
+  WEEKLY
+  MONTHLY
+  FIXED_TASK
+}
+
+enum ShareGrantStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum JobApplicationStatus {
+  APPLIED
+  SHORTLISTED
+  INTERVIEWING
+  OFFERED
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+enum WorkEngagementStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  DISPUTED
+}
+
+enum KaushalJobStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+  DEAD_LETTER
+}
+
+model AdultWorkerProfile {
+  id                 String                   @id @default(uuid())
+  accountId          String                   @unique
+  displayName        String
+  preferredLanguage  String                   @default("en")
+  district           String
+  town               String
+  approxLat          Float?
+  approxLng          Float?
+  availabilityStatus WorkerAvailabilityStatus @default(AVAILABLE)
+  isAdultConfirmed   Boolean                  @default(false)
+  adultConfirmedAt   DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+
+  account            Account                @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  skillClaims        SkillClaim[]
+  learningRecords    KaushalLearningRecord[]
+  assessmentAttempts AssessmentAttempt[]
+  credentials        CredentialRecord[]
+  shareGrants        ShareGrant[]
+  jobApplications    JobApplication[]
+  workEngagements    WorkEngagementRecord[]
+
+  @@index([district, town])
+  @@index([availabilityStatus])
+}
+
+model SkillClaim {
+  id                   String          @id @default(uuid())
+  workerProfileId      String
+  tradeCode            String
+  tradeName            String
+  skillCode            String
+  skillTitle           String
+  selfDeclaredYears    Float?
+  selfDescription      String?         @db.Text
+  provenanceState      ProvenanceState @default(SELF_CLAIMED)
+  latestAttemptId      String?
+  verifiedCredentialId String?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  workerProfile      AdultWorkerProfile  @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
+  assessmentAttempts AssessmentAttempt[]
+  credentials        CredentialRecord[]
+
+  @@unique([workerProfileId, tradeCode, skillCode])
+  @@index([workerProfileId])
+  @@index([tradeCode, skillCode])
+  @@index([provenanceState])
+}
+
+model KaushalLearningRecord {
+  id                String                @id @default(uuid())
+  workerProfileId   String
+  moduleCode        String
+  tradeCode         String
+  title             String
+  language          String                @default("en")
+  status            KaushalLearningStatus @default(NOT_STARTED)
+  completionPercent Int                   @default(0)
+  offlineCompleted  Boolean               @default(false)
+  clientRecordId    String?               @unique
+  completedAt       DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  workerProfile AdultWorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([workerProfileId, moduleCode])
+  @@index([workerProfileId])
+  @@index([tradeCode])
+}
+
+model TaskManifestVersion {
+  id                      String    @id @default(uuid())
+  taskCode                String
+  version                 String
+  tradeCode               String
+  skillCode               String
+  title                   String
+  titleInLanguage         Json?
+  summary                 String    @db.Text
+  estimatedDurationMin    Int       @default(20)
+  supportedLanguages      Json
+  offlineCapable          Boolean   @default(true)
+  requiredChallengePrompt String
+  stepsJson               Json
+  rubricJson              Json
+  isActive                Boolean   @default(true)
+  publishedAt             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  attempts AssessmentAttempt[]
+
+  @@unique([taskCode, version])
+  @@index([tradeCode, skillCode])
+  @@index([isActive])
+}
+
+model AssessmentAttempt {
+  id                    String                  @id @default(uuid())
+  clientAttemptId       String                  @unique
+  workerProfileId       String
+  skillClaimId          String?
+  taskManifestVersionId String
+  tradeCode             String
+  skillCode             String
+  status                AssessmentAttemptStatus @default(IN_PROGRESS)
+  challengeCode         String
+  deviceId              String?
+  offlineCreatedAt      DateTime?
+  submittedAt           DateTime?
+  assessedAt            DateTime?
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime                @updatedAt
+
+  workerProfile       AdultWorkerProfile  @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
+  skillClaim          SkillClaim?         @relation(fields: [skillClaimId], references: [id], onDelete: SetNull)
+  taskManifestVersion TaskManifestVersion @relation(fields: [taskManifestVersionId], references: [id], onDelete: Restrict)
+  evidenceAssets      EvidenceAsset[]
+  aiObservations      AIObservation[]
+  assessorDecisions   AssessorDecision[]
+  credentials         CredentialRecord[]
+
+  @@index([workerProfileId])
+  @@index([skillClaimId])
+  @@index([taskManifestVersionId])
+  @@index([status])
+}
+
+model EvidenceAsset {
+  id            String            @id @default(uuid())
+  attemptId     String
+  clientAssetId String?           @unique
+  stepId        String?
+  mediaType     EvidenceMediaType
+  storageKey    String
+  sha256Hash    String
+  challengeCode String
+  mimeType      String
+  sizeBytes     Int?
+  durationSec   Float?
+  syncState     EvidenceSyncState @default(PENDING_UPLOAD)
+  capturedAt    DateTime?
+  uploadedAt    DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  attempt        AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  aiObservations AIObservation[]
+
+  @@index([attemptId])
+  @@index([syncState])
+  @@index([sha256Hash])
+}
+
+model AIObservation {
+  id                   String              @id @default(uuid())
+  attemptId            String
+  evidenceAssetId      String?
+  modelName            String
+  promptVersion        String
+  status               AIObservationStatus @default(PENDING)
+  challengeCodeMatched Boolean?
+  qualityFlags         Json
+  safetyFlags          Json
+  criterionSignals     Json
+  summary              String              @db.Text
+  confidenceScore      Float?
+  rawOutputJson        Json?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  attempt       AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  evidenceAsset EvidenceAsset?    @relation(fields: [evidenceAssetId], references: [id], onDelete: SetNull)
+
+  @@index([attemptId])
+  @@index([evidenceAssetId])
+  @@index([status])
+}
+
+model AssessorDecision {
+  id                  String          @id @default(uuid())
+  attemptId           String
+  assessorAccountId   String
+  outcome             AssessorOutcome
+  rubricEvaluations   Json
+  rationale           String          @db.Text
+  improvementGuidance String?         @db.Text
+  challengeVerified   Boolean         @default(false)
+  decidedAt           DateTime        @default(now())
+  createdAt           DateTime        @default(now())
+
+  attempt         AssessmentAttempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  assessorAccount Account            @relation("AssessorDecisions", fields: [assessorAccountId], references: [id], onDelete: Restrict)
+  credentials     CredentialRecord[]
+
+  @@index([attemptId])
+  @@index([assessorAccountId])
+  @@index([outcome])
+}
+
+model CredentialRecord {
+  id                 String           @id @default(uuid())
+  credentialCode     String           @unique
+  workerProfileId    String
+  skillClaimId       String?
+  attemptId          String?
+  tradeCode          String
+  tradeName          String
+  skillCode          String
+  skillTitle         String
+  provenanceState    ProvenanceState  @default(ASSESSOR_VERIFIED)
+  status             CredentialStatus @default(ACTIVE)
+  issuerAccountId    String?
+  assessorDecisionId String?
+  payloadJson        Json
+  payloadHash        String
+  signature          String
+  issuedAt           DateTime         @default(now())
+  expiresAt          DateTime?
+  revokedAt          DateTime?
+  revocationReason   String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  workerProfile    AdultWorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Restrict)
+  skillClaim       SkillClaim?        @relation(fields: [skillClaimId], references: [id], onDelete: SetNull)
+  attempt          AssessmentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  issuerAccount    Account?           @relation("IssuedCredentials", fields: [issuerAccountId], references: [id], onDelete: SetNull)
+  assessorDecision AssessorDecision?  @relation(fields: [assessorDecisionId], references: [id], onDelete: SetNull)
+
+  @@index([workerProfileId])
+  @@index([tradeCode, skillCode])
+  @@index([status])
+}
+
+model EmployerAccount {
+  id                 String                     @id @default(uuid())
+  accountId          String                     @unique
+  organizationName   String
+  contactName        String
+  businessType       String
+  district           String
+  town               String
+  approxLat          Float?
+  approxLng          Float?
+  verificationStatus EmployerVerificationStatus @default(UNVERIFIED)
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+
+  account         Account                @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  jobPostings     JobPosting[]
+  shareGrants     ShareGrant[]
+  workEngagements WorkEngagementRecord[]
+
+  @@index([district, town])
+  @@index([verificationStatus])
+}
+
+model JobPosting {
+  id                 String            @id @default(uuid())
+  employerAccountId  String
+  title              String
+  description        String            @db.Text
+  tradeCode          String
+  requiredSkillCodes Json
+  minimumProvenance  ProvenanceState   @default(ASSESSOR_VERIFIED)
+  district           String
+  town               String
+  approxLat          Float?
+  approxLng          Float?
+  compensationMinInr Int?
+  compensationMaxInr Int?
+  compensationUnit   CompensationUnit?
+  openingsCount      Int               @default(1)
+  preferredLanguage  String?
+  status             JobPostingStatus  @default(OPEN)
+  expiresAt          DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  employerAccount EmployerAccount        @relation(fields: [employerAccountId], references: [id], onDelete: Cascade)
+  applications    JobApplication[]
+  shareGrants     ShareGrant[]
+  workEngagements WorkEngagementRecord[]
+
+  @@index([employerAccountId])
+  @@index([tradeCode, status])
+  @@index([district, town])
+}
+
+model ShareGrant {
+  id                String           @id @default(uuid())
+  workerProfileId   String
+  employerAccountId String
+  jobPostingId      String?
+  grantedScopes     Json
+  credentialIds     Json
+  status            ShareGrantStatus @default(ACTIVE)
+  grantedAt         DateTime         @default(now())
+  expiresAt         DateTime?
+  revokedAt         DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  workerProfile   AdultWorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
+  employerAccount EmployerAccount    @relation(fields: [employerAccountId], references: [id], onDelete: Cascade)
+  jobPosting      JobPosting?        @relation(fields: [jobPostingId], references: [id], onDelete: SetNull)
+  applications    JobApplication[]
+
+  @@index([workerProfileId])
+  @@index([employerAccountId])
+  @@index([status])
+}
+
+model JobApplication {
+  id                   String               @id @default(uuid())
+  jobPostingId         String
+  workerProfileId      String
+  shareGrantId         String?
+  status               JobApplicationStatus @default(APPLIED)
+  coverNote            String?              @db.Text
+  matchScore           Float?
+  matchExplanationJson Json?
+  appliedAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  jobPosting     JobPosting            @relation(fields: [jobPostingId], references: [id], onDelete: Cascade)
+  workerProfile  AdultWorkerProfile    @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
+  shareGrant     ShareGrant?           @relation(fields: [shareGrantId], references: [id], onDelete: SetNull)
+  workEngagement WorkEngagementRecord?
+
+  @@unique([jobPostingId, workerProfileId])
+  @@index([jobPostingId])
+  @@index([workerProfileId])
+  @@index([status])
+}
+
+model WorkEngagementRecord {
+  id                  String               @id @default(uuid())
+  workerProfileId     String
+  employerAccountId   String
+  jobPostingId        String?
+  jobApplicationId    String?              @unique
+  tradeCode           String
+  skillCodesConfirmed Json
+  status              WorkEngagementStatus @default(ACTIVE)
+  startedAt           DateTime             @default(now())
+  completedAt         DateTime?
+  employerConfirmedAt DateTime?
+  workerConfirmedAt   DateTime?
+  employerFeedback    String?              @db.Text
+  rating              Int?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  workerProfile   AdultWorkerProfile @relation(fields: [workerProfileId], references: [id], onDelete: Restrict)
+  employerAccount EmployerAccount    @relation(fields: [employerAccountId], references: [id], onDelete: Restrict)
+  jobPosting      JobPosting?        @relation(fields: [jobPostingId], references: [id], onDelete: SetNull)
+  jobApplication  JobApplication?    @relation(fields: [jobApplicationId], references: [id], onDelete: SetNull)
+
+  @@index([workerProfileId])
+  @@index([employerAccountId])
+  @@index([status])
+}
+
+model KaushalJob {
+  id             String           @id @default(uuid())
+  jobType        String
+  idempotencyKey String?          @unique
+  payloadJson    Json
+  resultJson     Json?
+  status         KaushalJobStatus @default(QUEUED)
+  attempts       Int              @default(0)
+  maxAttempts    Int              @default(3)
+  runAfter       DateTime         @default(now())
+  lockedAt       DateTime?
+  lockedBy       String?
+  lastError      String?          @db.Text
+  completedAt    DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([status, runAfter])
+  @@index([jobType, status])
+}
+>>>>>>> 4d6e7c1 (updated dashboard for different users)
 

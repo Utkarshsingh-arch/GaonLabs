@@ -20,8 +20,9 @@ import {
   purgeSyncedEvents,
   getPendingCount,
 } from './experimentOfflineStorage';
+import { getApiBaseUrl } from '../../../services/api';
 
-const API_BASE = '/api/v1/experiments';
+const API_BASE = `${getApiBaseUrl()}/api/v1/experiments`;
 
 export function generateClientUuid(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {

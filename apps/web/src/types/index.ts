@@ -1,4 +1,8 @@
+export type AccountPortalType = 'LEARNER' | 'ADULT_WORKER' | 'EMPLOYER';
+
 export interface DemoProfile {
+  accountType?: AccountPortalType;
+  accountId?: string;
   name: string;
   email: string;
   boardId: string;
@@ -9,6 +13,12 @@ export interface DemoProfile {
   subjects: string[];
   schoolName?: string;
   interests?: string;
+  district?: string;
+  town?: string;
+  preferredLanguage?: 'en' | 'hi' | 'kn';
+  isAdultConfirmed?: boolean;
+  organizationName?: string;
+  businessType?: string;
 }
 
 export interface EducationBoard {

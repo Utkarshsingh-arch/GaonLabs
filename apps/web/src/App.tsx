@@ -19,6 +19,7 @@ import {
   ExperimentLabPage,
 } from './features/experiment-studio';
 import {
+<<<<<<< HEAD
   EngineeringHomePage,
   CseDashboardPage,
   SemesterPage,
@@ -26,6 +27,14 @@ import {
   ModulePage,
   LessonPage,
 } from './features/engineering';
+=======
+  AssessorQueuePage,
+  CredentialVerifyPage,
+  EmployerPortalPage,
+  KaushalPassportPage,
+  TaskCardWorkLensPage,
+} from './features/kaushal';
+>>>>>>> 4d6e7c1 (updated dashboard for different users)
 
 const AppContent: React.FC = () => {
   const location = useLocation();
@@ -54,6 +63,7 @@ const AppContent: React.FC = () => {
           <Route path="/app/experiments" element={<ExperimentCataloguePage />} />
           <Route path="/app/experiments/:id" element={<ExperimentDetailsPage />} />
           <Route path="/app/experiments/:id/lab" element={<ExperimentLabPage />} />
+<<<<<<< HEAD
           <Route path="/engineering" element={<EngineeringHomePage />} />
           <Route path="/engineering/cse" element={<CseDashboardPage />} />
           <Route path="/engineering/cse/:semesterId" element={<SemesterPage />} />
@@ -63,6 +73,13 @@ const AppContent: React.FC = () => {
             path="/engineering/cse/:semesterId/:subjectId/:moduleId/:lessonId"
             element={<LessonPage />}
           />
+=======
+          <Route path="/kaushal/passport" element={<KaushalPassportPage />} />
+          <Route path="/kaushal/tasks/:taskId" element={<TaskCardWorkLensPage />} />
+          <Route path="/kaushal/assessor" element={<AssessorQueuePage />} />
+          <Route path="/kaushal/employer" element={<EmployerPortalPage />} />
+          <Route path="/verify/:credentialId" element={<CredentialVerifyPage />} />
+>>>>>>> 4d6e7c1 (updated dashboard for different users)
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

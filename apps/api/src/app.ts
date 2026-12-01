@@ -14,7 +14,11 @@ import { villageBuilderRouter } from './modules/village-builder';
 import { readerRouter } from './modules/reader';
 import { topicRouter, videoStreamRouter } from './modules/topics/topic.router';
 import { experimentStudioRouter } from './modules/experiment-studio';
+<<<<<<< HEAD
 import { engineeringRouter } from './modules/engineering';
+=======
+import { kaushalRouter } from './modules/kaushal';
+>>>>>>> 4d6e7c1 (updated dashboard for different users)
 
 export function createApp(): Express {
   const app = express();
@@ -115,7 +119,11 @@ export function createApp(): Express {
   app.use('/api/v1/topics', topicRouter);
   app.use('/api/v1/videos', videoStreamRouter);
   app.use('/api/v1/experiments', experimentStudioRouter);
+<<<<<<< HEAD
   app.use('/api/v1/engineering', engineeringRouter);
+=======
+  app.use('/api/v1/kaushal', kaushalRouter);
+>>>>>>> 4d6e7c1 (updated dashboard for different users)
 
   // 404 & Global Error Handling
   app.use(notFoundHandler);

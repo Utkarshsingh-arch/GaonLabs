@@ -156,6 +156,21 @@ export class StemLensService implements IStemLensService {
     return getVendorDefaultModels(this.getApiBaseUrl()).imageModel;
   }
 
+  /** Exposes resolved AI provider credentials and models for sibling modules (e.g. Kaushal Work Lens). */
+  getAiProviderConfig(): {
+    apiKey: string;
+    apiBaseUrl: string;
+    chatModel: string;
+    imageModel: string;
+  } {
+    return {
+      apiKey: this.getApiKey(),
+      apiBaseUrl: this.getApiBaseUrl(),
+      chatModel: this.getChatModel(),
+      imageModel: this.getImageModel(),
+    };
+  }
+
   getManifest(): FeatureModuleManifest {
     return STEM_LENS_MANIFEST;
   }
