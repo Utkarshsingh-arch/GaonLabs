@@ -10,18 +10,19 @@ import { FarmDemo } from './FarmDemo';
 interface DemoRendererProps {
   zoneId: ZoneId;
   lang: Lang;
+  onEvaluate?: (zoneId: ZoneId, result: { passed: boolean; metrics: Record<string, number> }) => void;
 }
 
-export const LabDemoRenderer: React.FC<DemoRendererProps> = ({ zoneId, lang }) => {
+export const LabDemoRenderer: React.FC<DemoRendererProps> = ({ zoneId, lang, onEvaluate }) => {
   switch (zoneId) {
     case 'house':
       return <HouseDemo lang={lang} />;
     case 'well':
       return <WellDemo lang={lang} />;
     case 'tank':
-      return <TankDemo lang={lang} />;
+      return <TankDemo lang={lang} onEvaluate={(r) => onEvaluate?.('tank', r)} />;
     case 'solar':
-      return <SolarDemo lang={lang} />;
+      return <SolarDemo lang={lang} onEvaluate={(r) => onEvaluate?.('solar', r)} />;
     case 'soil':
       return <SoilDemo lang={lang} />;
     case 'farm':

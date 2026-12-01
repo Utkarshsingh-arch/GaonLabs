@@ -16,11 +16,23 @@ import {
 import { FactoryHUD } from './ui/FactoryHUD';
 import { InteractionPrompt } from './ui/InteractionPrompt';
 import { ProductionPanel } from './ui/ProductionPanel';
+import { ProcessControlHUD } from './ui/ProcessControlHUD';
+import {
+  ProcessStationId,
+  RiceMillControls,
+  RiceMillProcessState,
+  RiceMillSimulation,
+} from '../../environments/rice-mill/RiceMillSimulation';
+import { CurriculumFrameworkId } from '../../learning/curriculum/packSchema';
+import { WorldBinder } from '../../learning/curriculum/worldBinder';
+import { createInitialWorldState, worldStateEngine } from '../../learning/worldStateEngine';
 
 interface RiceMill3DExperienceProps {
   avatarId?: string | null;
   lang: Lang;
   grade: SupportedGrade;
+  framework?: CurriculumFrameworkId;
+  worldBinder?: WorldBinder;
   aiEnabled: boolean;
   xp: number;
   onXpUpdated: () => Promise<void>;
@@ -32,6 +44,8 @@ export const RiceMill3DExperience: React.FC<RiceMill3DExperienceProps> = ({
   avatarId,
   lang,
   grade,
+  framework = 'ncert',
+  worldBinder,
   aiEnabled,
   xp,
   onXpUpdated,
@@ -40,10 +54,16 @@ export const RiceMill3DExperience: React.FC<RiceMill3DExperienceProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const controllerRef = useRef<RiceMillSceneController | null>(null);
+  const simRef = useRef<RiceMillSimulation>(new RiceMillSimulation());
 
   const [state, setState] = useState<PersistedRiceMill3DState>(() =>
     createDefaultRiceMill3DState()
   );
+  const [simState, setSimState] = useState<RiceMillProcessState>(() =>
+    simRef.current.getState()
+  );
+  const [selectedProcessStation, setSelectedProcessStation] =
+    useState<ProcessStationId>('drying');
   const [hydrated, setHydrated] = useState(false);
   const [loadingSplash, setLoadingSplash] = useState(true);
   const [webglError, setWebglError] = useState<string | null>(null);
@@ -55,12 +75,42 @@ export const RiceMill3DExperience: React.FC<RiceMill3DExperienceProps> = ({
   const [runningMachineId, setRunningMachineId] = useState<RiceMillStationDef['id'] | null>(null);
   const [isPaused, setIsPaused] = useState(false);
 
+  // Initialize deterministic Rice Mill InteractiveEnvironment with learner context
+  useEffect(() => {
+    let active = true;
+    worldStateEngine.getState().then((worldState) => {
+      if (!active) return;
+      simRef.current.initialize({
+        framework,
+        grade,
+        language: lang,
+        worldBinder,
+        worldState: worldState || createInitialWorldState(),
+      });
+      setSimState(simRef.current.getState());
+    });
+    return () => {
+      active = false;
+      simRef.current.dispose();
+    };
+  }, [framework, grade, lang, worldBinder]);
+
+  // Step deterministic process simulation continuously & sync 3D conveyor visuals
+  useEffect(() => {
+    if (!hydrated || isPaused || showLakshmiIntro) return;
+    const id = window.setInterval(() => {
+      const next = simRef.current.step(0.15);
+      setSimState({ ...next });
+      controllerRef.current?.syncProcessSimulation(next);
+    }, 150);
+    return () => window.clearInterval(id);
+  }, [hydrated, isPaused, showLakshmiIntro]);
+
   // Hydrate isolated Rice Mill persistence from Dexie v5
   useEffect(() => {
     let active = true;
     progressStore.getRiceMill3dProgress().then(async (saved) => {
       if (!active) return;
-      const isFirstVisit = saved.visitedCount === 0;
       const updated: PersistedRiceMill3DState = {
         ...saved,
         visitedCount: saved.visitedCount + 1,
@@ -69,9 +119,6 @@ export const RiceMill3DExperience: React.FC<RiceMill3DExperienceProps> = ({
       setState(updated);
       setHydrated(true);
       await progressStore.saveRiceMill3dProgress(updated);
-      if (isFirstVisit) {
-        setShowLakshmiIntro(true);
-      }
     });
     return () => {
       active = false;
@@ -122,6 +169,12 @@ export const RiceMill3DExperience: React.FC<RiceMill3DExperienceProps> = ({
               onExit();
             } else if (t.kind === 'npc') {
               setShowLakshmiIntro(true);
+            } else if (t.station.id === 'area_cleaning') {
+              setSelectedProcessStation('drying');
+            } else if (t.station.id === 'area_dehusking') {
+              setSelectedProcessStation('husking');
+            } else if (t.station.id === 'area_milling') {
+              setSelectedProcessStation('polishing');
             } else {
               setActiveStation(t.station);
             }
@@ -209,6 +262,39 @@ export const RiceMill3DExperience: React.FC<RiceMill3DExperienceProps> = ({
     controllerRef.current?.syncCompletedVisuals(state.completedStationIds, nextRunning);
   };
 
+  const handleUpdateProcessControls = (patch: Partial<RiceMillControls>) => {
+    const next = simRef.current.updateControls(patch);
+    setSimState({ ...next });
+    controllerRef.current?.syncProcessSimulation(next);
+  };
+
+  const handleDeliverRiceToVillage = async () => {
+    const outcome = simRef.current.getOutcome();
+    await worldStateEngine.applyRiceMillDelivery({
+      riceProducedKg: outcome.worldEffects.riceProducedKg,
+      brokenRiceKg: outcome.worldEffects.brokenRiceKg,
+    });
+    for (const concept of outcome.conceptsPracticed) {
+      await progressStore.recordConceptAttempt(concept, 'farm', outcome.score >= 60);
+    }
+    await progressStore.addXp(60);
+    await onXpUpdated();
+  };
+
+  const handleResetProcessShift = async () => {
+    const worldState = await worldStateEngine.getState();
+    simRef.current.initialize({
+      framework,
+      grade,
+      language: lang,
+      worldBinder,
+      worldState,
+    });
+    const next = simRef.current.getState();
+    setSimState({ ...next });
+    controllerRef.current?.syncProcessSimulation(next);
+  };
+
   return (
     <div className="fixed inset-0 z-40 bg-[#1e293b] text-[#352F2A] overflow-hidden font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
       {/* Isolated Three.js Canvas Mount */}
@@ -275,20 +361,36 @@ export const RiceMill3DExperience: React.FC<RiceMill3DExperienceProps> = ({
         </div>
       )}
 
-      {/* Compact 3D Factory HUD */}
+      {/* Compact 3D Factory HUD + Live Process Control Console */}
       {!loadingSplash && (
-        <FactoryHUD
-          lang={lang}
-          state={state}
-          xp={xp}
-          isPaused={isPaused}
-          onTogglePause={() => setIsPaused((p) => !p)}
-          onZoom={(d) => controllerRef.current?.adjustZoom(d)}
-          onOrbit={(a) => controllerRef.current?.adjustOrbit(a)}
-          onOpenStation={(st) => setActiveStation(st)}
-          onOpenMitra={onOpenMitra}
-          onExit={onExit}
-        />
+        <>
+          <FactoryHUD
+            lang={lang}
+            state={state}
+            xp={xp}
+            isPaused={isPaused}
+            onTogglePause={() => setIsPaused((p) => !p)}
+            onZoom={(d) => controllerRef.current?.adjustZoom(d)}
+            onOrbit={(a) => controllerRef.current?.adjustOrbit(a)}
+            onOpenStation={(st) => setActiveStation(st)}
+            onOpenMitra={onOpenMitra}
+            onExit={onExit}
+          />
+          {!activeStation && !showLakshmiIntro && (
+            <ProcessControlHUD
+              simState={simState}
+              outcome={simRef.current.getOutcome()}
+              boardLabel={simRef.current.getActiveBoardLabel()}
+              grade={grade}
+              selectedStation={selectedProcessStation}
+              onSelectStation={setSelectedProcessStation}
+              onUpdateControls={handleUpdateProcessControls}
+              onDeliverToVillage={handleDeliverRiceToVillage}
+              onResetShift={handleResetProcessShift}
+              onExit={onExit}
+            />
+          )}
+        </>
       )}
 
       {/* Proximity Action Prompt + Mobile Touch Joystick */}

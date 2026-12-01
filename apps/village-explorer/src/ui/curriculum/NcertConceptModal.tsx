@@ -4,9 +4,10 @@ import {
   SupportedGrade,
 } from '../../learning/curriculum/ncertRegistry';
 import {
-  getAllMappingsForEntity,
-  resolveCurriculumForEntity,
-} from '../../learning/curriculum/curriculumMapper';
+  WorldBinder,
+  resolveBoundAllEntries,
+  resolveBoundCurriculumEntry,
+} from '../../learning/curriculum/worldBinder';
 import {
   CurriculumQuestionType,
   GeneratedCurriculumQuestion,
@@ -26,6 +27,7 @@ interface NcertConceptModalProps {
   target: NcertModalTarget;
   studentGrade: SupportedGrade;
   lang: Lang;
+  worldBinder?: WorldBinder;
   onClose: () => void;
 }
 
@@ -41,15 +43,18 @@ export const NcertConceptModal: React.FC<NcertConceptModalProps> = ({
   target,
   studentGrade,
   lang,
+  worldBinder,
   onClose,
 }) => {
   const allMappings = target.fixedEntry
     ? [target.fixedEntry]
-    : getAllMappingsForEntity(target.entityKey);
+    : resolveBoundAllEntries(target.entityKey, lang, worldBinder);
 
+  const bound = resolveBoundCurriculumEntry(target.entityKey, studentGrade, lang, worldBinder);
+  const frameworkLabel = worldBinder ? worldBinder.getFrameworkBadgeLabel() : 'NCERT';
   const initialEntry =
     target.fixedEntry ||
-    resolveCurriculumForEntity(target.entityKey, studentGrade) ||
+    bound.entry ||
     allMappings[0] ||
     null;
 
@@ -122,7 +127,7 @@ export const NcertConceptModal: React.FC<NcertConceptModalProps> = ({
                 </span>
               </div>
               <p className="text-xs text-slate-400 truncate">
-                Official NCERT Curriculum Alignment
+                Official {frameworkLabel} Curriculum Alignment
               </p>
             </div>
           </div>

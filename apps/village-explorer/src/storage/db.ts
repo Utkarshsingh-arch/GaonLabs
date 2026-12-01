@@ -1,6 +1,7 @@
 import Dexie, { Table } from 'dexie';
 import { Lang, ZoneId } from '../learning/types';
 import { SupportedGrade } from '../learning/curriculum/ncertRegistry';
+import { CurriculumFrameworkId, CurriculumPack } from '../learning/curriculum/packSchema';
 import { VillageSimulationState } from '../simulation/simulationTypes';
 import { PersistedStoryEngineState } from '../story/StoryState';
 import { PersistedInteriorProgress } from '../game/interiors/core/InteriorDefinition';
@@ -12,6 +13,7 @@ export interface UserProfileRecord {
   avatarId: string;
   lang: Lang;
   grade: SupportedGrade;
+  framework?: CurriculumFrameworkId;
   xp: number;
   aiFeaturesEnabled: boolean;
   createdAt: number;
@@ -78,6 +80,48 @@ export interface SimQuestionHistoryRecord {
   timestamp: number;
 }
 
+export interface CurriculumPackCacheRecord {
+  packKey: string;
+  framework: CurriculumFrameworkId;
+  grade: number;
+  language: Lang;
+  version: number;
+  contentHash: string;
+  payload: CurriculumPack;
+  downloadedAt: number;
+}
+
+export interface PackMetadataRecord {
+  packKey: string;
+  framework: CurriculumFrameworkId;
+  grade: number;
+  language: Lang;
+  version: number;
+  contentHash: string;
+  downloadedAt: number;
+}
+
+export interface VillageWorldStateRecord {
+  id: string;
+  water: number;
+  power: number;
+  cropYield: number;
+  coins: number;
+  riceInventoryKg?: number;
+  millRevenueInr?: number;
+  flags: Record<string, boolean>;
+  entityStates: Record<string, string>;
+  isNightMode: boolean;
+  updatedAt: number;
+}
+
+export interface QuestProgressRecord {
+  questId: string;
+  status: 'active' | 'completed' | 'failed';
+  attempts: number;
+  updatedAt: number;
+}
+
 export class VillageExplorerDB extends Dexie {
   profile!: Table<UserProfileRecord, string>;
   completedLabs!: Table<CompletedLabRecord, ZoneId>;
@@ -90,6 +134,10 @@ export class VillageExplorerDB extends Dexie {
   storyEngineState!: Table<PersistedStoryEngineState, string>;
   interiorProgress!: Table<PersistedInteriorProgress, string>;
   riceMill3dProgress!: Table<PersistedRiceMill3DState, string>;
+  curriculumPacks!: Table<CurriculumPackCacheRecord, string>;
+  packMetadata!: Table<PackMetadataRecord, string>;
+  worldState!: Table<VillageWorldStateRecord, string>;
+  questState!: Table<QuestProgressRecord, string>;
 
   constructor() {
     super('VillageExplorerDB');
@@ -153,6 +201,25 @@ export class VillageExplorerDB extends Dexie {
       storyEngineState: 'id',
       interiorProgress: 'id',
       riceMill3dProgress: 'id',
+    });
+
+    // Backward-compatible additive version 6 for Data-Driven Curriculum Packs & Reactive World State
+    this.version(6).stores({
+      profile: 'id',
+      completedLabs: 'zoneId, completedAt',
+      conceptMastery: 'concept, zoneId, masteryScore',
+      badges: 'badgeId, zoneId, earnedAt',
+      villageSimState: 'id',
+      missionProgress: 'missionId, status',
+      whatIfScenarios: 'id, createdAt',
+      simQuestionHistory: '++id, contextKey, timestamp',
+      storyEngineState: 'id',
+      interiorProgress: 'id',
+      riceMill3dProgress: 'id',
+      curriculumPacks: 'packKey, framework, grade, language, contentHash',
+      packMetadata: 'packKey, framework, grade, language, downloadedAt',
+      worldState: 'id, updatedAt',
+      questState: 'questId, status, updatedAt',
     });
   }
 }

@@ -175,4 +175,58 @@ export function generateEnvironmentProps(scene: Phaser.Scene): void {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
     ctx.fillRect(7, 4, 4, 2);
   });
+
+  // 9. Solar-Powered Village Water Pump — Idle (36x34)
+  makeCanvas('prop_pump_idle', 36, 34, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(18, 30, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Concrete pad
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(6, 22, 24, 8);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(7, 21, 22, 3);
+    // Motor casing (offline grey/slate)
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(10, 11, 14, 11);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(11, 12, 12, 4);
+    // Pipe elbow
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(22, 14, 8, 4);
+    ctx.fillRect(27, 14, 4, 10);
+    // Red OFF status LED
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(13, 14, 3, 3);
+  });
+
+  // 10. Solar-Powered Village Water Pump — Running (36x34)
+  makeCanvas('prop_pump_running', 36, 34, (ctx) => {
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(18, 30, 14, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Concrete pad
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(6, 22, 24, 8);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(7, 21, 22, 3);
+    // Active motor housing (vibrant teal/blue)
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(10, 11, 14, 11);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(11, 12, 12, 4);
+    // Pipe elbow & flowing water jet
+    ctx.fillStyle = '#0f766e';
+    ctx.fillRect(22, 14, 8, 4);
+    ctx.fillRect(27, 14, 4, 9);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.fillRect(28, 23, 3, 6);
+    ctx.fillStyle = '#bae6fd';
+    ctx.fillRect(26, 27, 7, 3);
+    // Bright green ON status LED
+    ctx.fillStyle = '#22c55e';
+    ctx.fillRect(13, 14, 3, 3);
+  });
 }

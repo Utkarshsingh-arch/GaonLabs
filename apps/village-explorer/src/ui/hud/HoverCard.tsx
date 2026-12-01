@@ -3,13 +3,19 @@ import { eventBus } from '../../game/eventBus';
 import { HoverEntityPayload } from '../../game/systems/InteractionSystem';
 import { SupportedGrade } from '../../learning/curriculum/ncertRegistry';
 import {
-  resolveCurriculumForEntity,
   resolveEntityKeyFromRuntimeId,
 } from '../../learning/curriculum/curriculumMapper';
+import {
+  WorldBinder,
+  resolveBoundCurriculumEntry,
+} from '../../learning/curriculum/worldBinder';
+import { Lang } from '../../learning/types';
 import { NcertModalTarget } from '../curriculum/NcertConceptModal';
 
 interface HoverCardProps {
   studentGrade: SupportedGrade;
+  lang?: Lang;
+  worldBinder?: WorldBinder;
   onExploreNcert?: (target: NcertModalTarget) => void;
 }
 
@@ -56,7 +62,12 @@ const CATEGORY_STYLES: Record<HoverEntityPayload['category'], { badge: string; b
   },
 };
 
-export const HoverCard: React.FC<HoverCardProps> = ({ studentGrade, onExploreNcert }) => {
+export const HoverCard: React.FC<HoverCardProps> = ({
+  studentGrade,
+  lang = 'en',
+  worldBinder,
+  onExploreNcert,
+}) => {
   const [entity, setEntity] = useState<HoverEntityPayload | null>(null);
   const isPointerOnCardRef = useRef(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -109,7 +120,11 @@ export const HoverCard: React.FC<HoverCardProps> = ({ studentGrade, onExploreNce
 
   const style = CATEGORY_STYLES[entity.category];
   const entityKey = resolveEntityKeyFromRuntimeId(entity.id, entity.category);
-  const ncertEntry = resolveCurriculumForEntity(entityKey, studentGrade);
+  const {
+    entry: ncertEntry,
+    frameworkLabel,
+    outOfSyllabus,
+  } = resolveBoundCurriculumEntry(entityKey, studentGrade, lang, worldBinder);
 
   return (
     <div
@@ -154,12 +169,12 @@ export const HoverCard: React.FC<HoverCardProps> = ({ studentGrade, onExploreNce
           {entity.description}
         </p>
 
-        {/* Compact Verified NCERT Curriculum Connection */}
-        {ncertEntry && (
+        {/* Compact Verified Curriculum Connection */}
+        {ncertEntry ? (
           <div className="mt-2.5 pt-2 border-t border-[#EFECE6] space-y-1">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#389461]">
-                NCERT Connection
+                {frameworkLabel} Connection
               </span>
               <span className="text-[9px] font-bold text-[#636160]">
                 Class {ncertEntry.grade} – {ncertEntry.subject === 'Social Science (Geography)' ? 'Geography' : ncertEntry.subject}
@@ -184,11 +199,15 @@ export const HoverCard: React.FC<HoverCardProps> = ({ studentGrade, onExploreNce
                 className="mt-1 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#E8F7EE] hover:bg-[#CEECDA] border border-[#CEECDA] text-[#389461] text-[10px] font-bold transition-colors cursor-pointer"
               >
                 <span>📖</span>
-                <span>Explore NCERT Concept</span>
+                <span>Explore {frameworkLabel} Concept</span>
               </button>
             )}
           </div>
-        )}
+        ) : outOfSyllabus ? (
+          <div className="mt-2.5 pt-2 border-t border-[#EFECE6] text-[10px] text-[#9E9B97] font-semibold">
+            Not mapped in active {frameworkLabel} Class {studentGrade} syllabus pack
+          </div>
+        ) : null}
 
         {entity.hint && (
           <div className="mt-2 pt-1.5 border-t border-[#EFECE6] flex items-center gap-1.5 text-[10px] font-bold text-[#D47220]">

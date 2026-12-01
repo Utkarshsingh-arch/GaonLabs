@@ -4,8 +4,11 @@ import { SupportedGrade } from '../../learning/curriculum/ncertRegistry';
 import { VillageNpcDef } from '../../game/data/civicExpansionData';
 import {
   formatCompactNcertCitation,
-  resolveCurriculumForEntity,
 } from '../../learning/curriculum/curriculumMapper';
+import {
+  WorldBinder,
+  resolveBoundCurriculumEntry,
+} from '../../learning/curriculum/worldBinder';
 
 import { buildNpcMemoryGreeting } from '../../story/data/npcStories';
 import { NPCStoryMemory, StoryInstance } from '../../story/StoryState';
@@ -16,6 +19,7 @@ interface NpcDialogueModalProps {
   studentName: string;
   studentGrade: SupportedGrade;
   lang: Lang;
+  worldBinder?: WorldBinder;
   npcMemory?: Record<string, NPCStoryMemory>;
   activeStory?: StoryInstance | null;
   offeredStory?: StoryInstance | null;
@@ -31,6 +35,7 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
   studentName,
   studentGrade,
   lang,
+  worldBinder,
   npcMemory,
   activeStory,
   offeredStory,
@@ -41,7 +46,12 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
 }) => {
   const lines = npc.dialogues[lang] || npc.dialogues.en;
   const line = lines[dialogueIndex % lines.length].replace('{name}', studentName || 'Adventurer');
-  const ncertEntry = resolveCurriculumForEntity(npc.curriculumEntityKey, studentGrade);
+  const { entry: ncertEntry, frameworkLabel } = resolveBoundCurriculumEntry(
+    npc.curriculumEntityKey,
+    studentGrade,
+    lang,
+    worldBinder
+  );
   const memoryGreeting = npcMemory
     ? buildNpcMemoryGreeting(npc.id, npcMemory, studentName || 'Adventurer', lang)
     : null;
@@ -103,7 +113,7 @@ export const NpcDialogueModal: React.FC<NpcDialogueModalProps> = ({
 
         {ncertEntry && (
           <p className="text-[11px] text-emerald-300/95 bg-emerald-950/40 border border-emerald-500/30 rounded-xl px-3 py-1.5">
-            📖 NCERT: {formatCompactNcertCitation(ncertEntry)}
+            📖 {frameworkLabel}: {formatCompactNcertCitation(ncertEntry)}
           </p>
         )}
 

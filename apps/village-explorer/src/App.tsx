@@ -54,6 +54,14 @@ import { VILLAGE_BUILDINGS, BuildingPlacement } from './game/data/villageEntitie
 import { CivicCenterId, VillageEventDef, VillageNpcDef } from './game/data/civicExpansionData';
 import { decodeAvatarId } from './game/graphics/avatarAppearance';
 import { normalizeSupportedGrade } from './learning/curriculum/curriculumMapper';
+import { CurriculumFrameworkId } from './learning/curriculum/packSchema';
+import { mapBoardIdToFramework, packLoader } from './learning/curriculum/packLoader';
+import { WorldBinder } from './learning/curriculum/worldBinder';
+import {
+  VillageWorldState,
+  createInitialWorldState,
+  worldStateEngine,
+} from './learning/worldStateEngine';
 import { ZoneId, Lang, Question, Evaluation } from './learning/types';
 import { eventBus } from './game/eventBus';
 import { createDefaultInteriorProgress, progressStore } from './storage/progressStore';
@@ -98,6 +106,10 @@ export default function App(): React.JSX.Element {
   const [showRiceMill3D, setShowRiceMill3D] = useState<boolean>(false);
   const [completedLabs, setCompletedLabs] = useState<Set<string>>(new Set());
   const [totalXp, setTotalXp] = useState<number>(0);
+  const [worldBinder, setWorldBinder] = useState<WorldBinder | undefined>(undefined);
+  const [packSource, setPackSource] = useState<string>('loading');
+  const [worldState, setWorldState] = useState<VillageWorldState>(() => createInitialWorldState());
+  const [worldToast, setWorldToast] = useState<string | null>(null);
   const [isMuted, setIsMuted] = useState<boolean>(() => {
     try {
       return localStorage.getItem('gaonlab_sound_muted') === 'true';
@@ -150,25 +162,17 @@ export default function App(): React.JSX.Element {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeNcertTarget, storyModal, activeSimPanel, activeNpc, activeCivicCenter, activeLabZoneId, activeLearningHouse, activeInteriorStation, activeInteriorNpc, showMitraHelper, showProgressScreen]);
 
-  // Optional handoff parameters from GaonLab main dashboard (?name=Asha&grade=8&embed=1)
-  const [urlDefaults] = useState<{ name?: string; grade?: number }>(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const rawName = params.get('name')?.trim();
-      const rawGrade = Number(params.get('grade'));
-      return {
-        name: rawName ? rawName.slice(0, 20) : undefined,
-        grade: Number.isFinite(rawGrade) && rawGrade >= 6 && rawGrade <= 12 ? rawGrade : undefined,
-      };
-    } catch {
-      return {};
-    }
-  });
+  // Learner identity & curriculum context are hydrated from Dexie or origin-checked postMessage handshake
 
   // Initialize and Hydrate from Dexie IndexedDB
   useEffect(() => {
+    let mounted = true;
     async function hydrate() {
       const existingProfile = await progressStore.getProfile();
+      const loadedWorld = await worldStateEngine.getState();
+      if (!mounted) return;
+
+      setWorldState(loadedWorld);
       if (existingProfile) {
         setProfile(existingProfile);
         setTotalXp(existingProfile.xp);
@@ -177,10 +181,11 @@ export default function App(): React.JSX.Element {
       }
 
       const labs = await progressStore.getCompletedLabs();
+      if (!mounted) return;
       const labSet = new Set(labs.map((l) => l.zoneId));
       setCompletedLabs(labSet);
 
-      // Inform Phaser scene of already completed labs & saved avatar once scene is ready
+      // Inform Phaser scene of already completed labs, world state & saved avatar once scene is ready
       eventBus.on('scene:ready', () => {
         if (existingProfile?.avatarId) {
           eventBus.emit('avatar:update', existingProfile.avatarId);
@@ -188,10 +193,32 @@ export default function App(): React.JSX.Element {
         labSet.forEach((zoneId) => {
           eventBus.emit('lab:completed', zoneId);
         });
+        eventBus.emit('world:state-updated', loadedWorld);
       });
     }
 
     hydrate();
+
+    const onWorldState = (next: VillageWorldState) => {
+      setWorldState(next);
+    };
+    const onWorldEvent = (payload: { event: string }) => {
+      const messages: Record<string, string> = {
+        'solar.grid.activated': '⚡ Solar Grid Installed! Street lights powered & water pump running!',
+        'solar.insufficient.power': '⚠️ Solar output below 300 W — adjust Sun Angle or clean panel dust.',
+        'tank.irrigation.ready': '💧 Tank calibrated! Farm irrigation & crop water supply increased.',
+        'tank.low.pressure': '⚠️ Pressure too low for 600 L irrigation — increase tower height.',
+        'rice_mill.batch.delivered': '🌾 Rice Mill output delivered to Village Market inventory!',
+        'market.rice.sold': '🪙 Milled rice sold at Village Market — Cooperative treasury updated!',
+      };
+      const msg = messages[payload.event];
+      if (msg) {
+        setWorldToast(msg);
+        window.setTimeout(() => setWorldToast((curr) => (curr === msg ? null : curr)), 5000);
+      }
+    };
+    eventBus.on('world:state-updated', onWorldState);
+    eventBus.on('world:event-spawned', onWorldEvent);
 
     const unsubSim = villageSimStore.subscribe((snap) => {
       setSimSnapshot(snap);
@@ -280,8 +307,11 @@ export default function App(): React.JSX.Element {
     eventBus.on('interior:npcTalk', handleInteriorNpcTalk);
 
     return () => {
+      mounted = false;
       unsubSim();
       unsubStory();
+      eventBus.off('world:state-updated', onWorldState);
+      eventBus.off('world:event-spawned', onWorldEvent);
       eventBus.off('sim:openPanel', handleOpenSimPanel);
       eventBus.off('story:openClueInspect', handleOpenClueInspect);
       eventBus.off('story:completed', refreshProfileXp);
@@ -292,6 +322,61 @@ export default function App(): React.JSX.Element {
       eventBus.off('interior:npcTalk', handleInteriorNpcTalk);
     };
   }, []);
+
+  // Load Curriculum Pack via PackLoader whenever framework, grade, or language changes
+  useEffect(() => {
+    let active = true;
+    const framework: CurriculumFrameworkId = profile?.framework || 'ncert';
+    const grade = normalizeSupportedGrade(profile?.grade);
+    const language: Lang = profile?.lang || 'en';
+
+    packLoader.loadCurriculumPack({ framework, grade, language }).then((res) => {
+      if (!active) return;
+      setWorldBinder(new WorldBinder(res.pack, { completedLabs }));
+      setPackSource(res.source);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [profile?.framework, profile?.grade, profile?.lang, completedLabs]);
+
+  // Origin-checked postMessage handshake with host shell (@gaonlab/web VillageBuilderPage)
+  useEffect(() => {
+    const handleMessage = async (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      const data = event.data;
+      if (!data || data.type !== 'gaonlab:learner-context' || !data.payload) return;
+
+      const p = data.payload as {
+        framework?: CurriculumFrameworkId;
+        boardId?: string;
+        grade?: number;
+        language?: Lang;
+        displayName?: string;
+      };
+      const nextFramework: CurriculumFrameworkId =
+        p.framework || mapBoardIdToFramework(p.boardId);
+      const nextGrade = normalizeSupportedGrade(p.grade);
+      const nextLang: Lang = p.language && ['en', 'hi', 'kn'].includes(p.language) ? p.language : 'en';
+
+      const updated = await progressStore.saveProfile({
+        nickname: p.displayName || profile?.nickname || 'Learner',
+        framework: nextFramework,
+        grade: nextGrade,
+        lang: nextLang,
+      });
+      setProfile(updated);
+      setTotalXp(updated.xp);
+      setShowStartScreen(false);
+    };
+
+    window.addEventListener('message', handleMessage);
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'gaonlab:explorer-ready' }, window.location.origin);
+    }
+    return () => window.removeEventListener('message', handleMessage);
+  }, [profile?.nickname]);
 
   // Initialize Phaser Game instance
   useEffect(() => {
@@ -446,8 +531,46 @@ export default function App(): React.JSX.Element {
     progressStore.recordConceptAttempt(question.concept, question.zone, evalResult.correct);
   };
 
+  const handleDemoEvaluate = async (
+    zoneId: ZoneId,
+    result: { passed: boolean; metrics: Record<string, number> }
+  ) => {
+    if (zoneId === 'solar') {
+      const outcome = await worldStateEngine.applySolarOutcome({
+        timeHour: result.metrics.timeHour ?? 12,
+        cleanlinessPercent: result.metrics.cleanlinessPercent ?? 90,
+      });
+      await worldStateEngine.recordQuestResult('q-solar-village-01', outcome.evaluation.passed);
+      if (outcome.newlyInstalled) {
+        await handleAwardXp(40, 'Solar Grid Installed');
+      }
+    } else if (zoneId === 'tank') {
+      const outcome = await worldStateEngine.applyTankOutcome({
+        standHeightM: result.metrics.standHeightM ?? 6,
+        waterDepthM: result.metrics.waterDepthM ?? 3,
+      });
+      await worldStateEngine.recordQuestResult('q-farm-water-01', outcome.evaluation.passed);
+      if (outcome.newlyCompleted) {
+        await handleAwardXp(40, 'Water Tank Irrigation Calibrated');
+      }
+    }
+  };
+
+  const handleSwitchFrameworkPreset = async (target: 'ncert8' | 'ktbs7') => {
+    const updated =
+      target === 'ktbs7'
+        ? await progressStore.saveProfile({ framework: 'ktbs', grade: 7, lang: 'kn' })
+        : await progressStore.saveProfile({ framework: 'ncert', grade: 8, lang: 'en' });
+    setProfile(updated);
+  };
+
+  const handleToggleNightMode = async () => {
+    await worldStateEngine.setNightMode(!worldState.isNightMode);
+  };
+
   const currentLang: Lang = profile?.lang || 'en';
   const currentGrade = normalizeSupportedGrade(profile?.grade);
+  const currentFramework: CurriculumFrameworkId = profile?.framework || 'ncert';
 
   return (
     <div className="gaonlab-theme relative w-screen h-screen min-h-[320px] min-w-[300px] bg-[#FBFAF9] text-[#352F2A] flex flex-col items-center justify-center overflow-hidden">
@@ -477,7 +600,7 @@ export default function App(): React.JSX.Element {
               <h1 className="font-extrabold text-[#352F2A] text-sm leading-tight flex items-center gap-2">
                 <span>{profile?.nickname || 'Learner'}</span>
                 <span className="px-2 py-0.5 rounded-full bg-[#E8F7EE] text-[#389461] text-[10px] font-bold border border-[#CEECDA]">
-                  Grade {profile?.grade || 7}
+                  {currentFramework.toUpperCase()} • Class {profile?.grade || 7}
                 </span>
               </h1>
               <p className="text-[11px] text-[#636160] font-medium flex items-center gap-2 mt-0.5">
@@ -485,6 +608,19 @@ export default function App(): React.JSX.Element {
                 <span className="text-[#D9D6D0]">•</span>
                 <span className="text-[#389461] font-bold">
                   ★ {completedLabs.size}/6 Labs
+                </span>
+                <span className="text-[#D9D6D0]">•</span>
+                <span
+                  className={`font-bold ${
+                    worldState.flags['solar.installed'] ? 'text-[#D47220]' : 'text-[#9E9B97]'
+                  }`}
+                  title={`Pack source: ${packSource}`}
+                >
+                  ⚡ {worldState.power}W • {worldState.entityStates.pump_01 === 'running' ? '💧 Pump ON' : '⏸️ Pump OFF'}
+                </span>
+                <span className="text-[#D9D6D0]">•</span>
+                <span className="font-bold text-[#7C5A2C]" title="Village Rice Inventory & Community Coins">
+                  🌾 {worldState.riceInventoryKg}kg • ₹{worldState.coins}
                 </span>
               </p>
             </div>
@@ -511,6 +647,64 @@ export default function App(): React.JSX.Element {
               <span className="text-[#D47220]/40 text-[10px]">|</span>
               <span>🏅 Badges</span>
             </button>
+
+            {/* Day / Night Mode Toggle */}
+            <button
+              type="button"
+              onClick={handleToggleNightMode}
+              aria-label={worldState.isNightMode ? 'Switch to Day' : 'Switch to Night'}
+              title="Toggle Day / Night in Village"
+              className={`px-2.5 h-8 rounded-xl border text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer ${
+                worldState.isNightMode
+                  ? 'bg-slate-900 text-amber-300 border-slate-700'
+                  : 'bg-[#FAF5EF] hover:bg-[#FFEEDD] text-[#352F2A] border-[#EFECE6]'
+              }`}
+            >
+              <span>{worldState.isNightMode ? '🌙' : '☀️'}</span>
+              <span className="hidden sm:inline">{worldState.isNightMode ? 'Night' : 'Day'}</span>
+            </button>
+
+            {/* Quick entry into 3D Rice Mill Interactive Process Environment */}
+            <button
+              type="button"
+              onClick={() => {
+                setShowRiceMill3D(true);
+                eventBus.emit('lab:open', 'rice_mill_3d');
+              }}
+              title="Enter 3D Rice Mill Interactive Process Environment"
+              className="px-2.5 h-8 rounded-xl border bg-[#FFF4E0] hover:bg-[#FFE6BA] text-[#7C4A12] border-[#F0CFA0] text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+            >
+              <span>🏭</span>
+              <span className="hidden sm:inline">Rice Mill</span>
+            </button>
+
+            {/* Instant Board Switcher (NCERT Cl.8 EN <-> KTBS Cl.7 KN) */}
+            <div className="hidden md:flex bg-[#FAF5EF] rounded-xl p-0.5 border border-[#EFECE6] text-[11px]">
+              <button
+                type="button"
+                onClick={() => handleSwitchFrameworkPreset('ncert8')}
+                className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  currentFramework === 'ncert'
+                    ? 'bg-[#389461] text-white shadow-soft-sm'
+                    : 'text-[#636160] hover:text-[#352F2A]'
+                }`}
+                title="Switch to NCERT Class 8 English"
+              >
+                NCERT 8
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchFrameworkPreset('ktbs7')}
+                className={`px-2 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                  currentFramework === 'ktbs'
+                    ? 'bg-[#389461] text-white shadow-soft-sm'
+                    : 'text-[#636160] hover:text-[#352F2A]'
+                }`}
+                title="Switch to KTBS Class 7 Kannada"
+              >
+                KTBS 7
+              </button>
+            </div>
 
             {/* Sound Toggle */}
             <button
@@ -549,6 +743,8 @@ export default function App(): React.JSX.Element {
               <FactBubble
                 embedded
                 studentGrade={currentGrade}
+                lang={currentLang}
+                worldBinder={worldBinder}
                 onExploreNcert={handleOpenNcertModal}
               />
             </div>
@@ -628,9 +824,24 @@ export default function App(): React.JSX.Element {
         />
       )}
 
+      {/* World Reaction Toast */}
+      {worldToast && (
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 border border-emerald-400/60 text-emerald-200 px-4 py-2.5 rounded-2xl shadow-2xl text-xs font-bold pointer-events-auto"
+        >
+          {worldToast}
+        </div>
+      )}
+
       {/* Unified Hover Educational Card (Bottom-Right, Overworld only) */}
       {!activeInteriorDef && !showRiceMill3D && (
-        <HoverCard studentGrade={currentGrade} onExploreNcert={handleOpenNcertModal} />
+        <HoverCard
+          studentGrade={currentGrade}
+          lang={currentLang}
+          worldBinder={worldBinder}
+          onExploreNcert={handleOpenNcertModal}
+        />
       )}
 
       {/* Living Village Simulator Dock (KPIs, Missions, What-If, Dashboard, Farm Journey, Builder) */}
@@ -655,6 +866,8 @@ export default function App(): React.JSX.Element {
           avatarId={profile?.avatarId}
           lang={currentLang}
           grade={currentGrade}
+          framework={currentFramework}
+          worldBinder={worldBinder}
           aiEnabled={profile?.aiFeaturesEnabled ?? true}
           xp={totalXp}
           onXpUpdated={async () => {
@@ -681,9 +894,11 @@ export default function App(): React.JSX.Element {
           zoneId={activeLabZoneId}
           lang={currentLang}
           studentGrade={currentGrade}
+          worldBinder={worldBinder}
           onClose={handleCloseLab}
           onQuestionAnswered={handleQuestionAnswered}
           onExploreNcert={handleOpenNcertModal}
+          onDemoEvaluate={handleDemoEvaluate}
         />
       )}
 
@@ -692,6 +907,8 @@ export default function App(): React.JSX.Element {
         <LearningHouseModal
           building={activeLearningHouse}
           studentGrade={currentGrade}
+          lang={currentLang}
+          worldBinder={worldBinder}
           onClose={handleCloseLearningHouse}
           onOpenRelatedLab={handleOpenRelatedLab}
           onExploreNcert={handleOpenNcertModal}
@@ -721,6 +938,8 @@ export default function App(): React.JSX.Element {
         <VillageMarketModal
           lang={currentLang}
           studentGrade={currentGrade}
+          riceInventoryKg={worldState.riceInventoryKg}
+          communityCoins={worldState.coins}
           onClose={handleCloseCivicCenter}
           onAwardXp={handleAwardXp}
           onExploreNcert={handleOpenNcertModal}
@@ -730,6 +949,8 @@ export default function App(): React.JSX.Element {
         <CooperativeBankModal
           lang={currentLang}
           studentGrade={currentGrade}
+          communityCoins={worldState.coins}
+          millRevenueInr={worldState.millRevenueInr}
           onClose={handleCloseCivicCenter}
           onAwardXp={handleAwardXp}
           onExploreNcert={handleOpenNcertModal}
@@ -744,6 +965,7 @@ export default function App(): React.JSX.Element {
           studentName={profile?.nickname || 'Adventurer'}
           studentGrade={currentGrade}
           lang={currentLang}
+          worldBinder={worldBinder}
           npcMemory={storySnapshot.storyState.npcMemory}
           activeStory={storySnapshot.storyState.activeStory}
           offeredStory={storySnapshot.recommendedPreview}
@@ -763,6 +985,7 @@ export default function App(): React.JSX.Element {
           target={activeNcertTarget}
           studentGrade={currentGrade}
           lang={currentLang}
+          worldBinder={worldBinder}
           onClose={handleCloseNcertModal}
         />
       )}
@@ -771,8 +994,7 @@ export default function App(): React.JSX.Element {
       {showStartScreen && (
         <StartScreen
           initialProfile={profile}
-          defaultName={urlDefaults.name}
-          defaultGrade={urlDefaults.grade ? normalizeSupportedGrade(urlDefaults.grade) : undefined}
+          defaultFramework={currentFramework}
           onStart={handleStartProfile}
         />
       )}

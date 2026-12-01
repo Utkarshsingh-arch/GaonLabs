@@ -1,22 +1,22 @@
 import React, { useState } from 'react';
 import { Lang } from '../../../learning/types';
+import { evaluateTankSizing } from '../../../learning/worldStateEngine';
 
 interface TankDemoProps {
   lang: Lang;
+  onEvaluate?: (result: { passed: boolean; metrics: Record<string, number> }) => void;
 }
 
-export const TankDemo: React.FC<TankDemoProps> = ({ lang }) => {
+export const TankDemo: React.FC<TankDemoProps> = ({ lang, onEvaluate }) => {
   const [standHeightM, setStandHeightM] = useState<number>(6); // meters
   const [waterDepthM, setWaterDepthM] = useState<number>(3); // meters
+  const [tankFeedback, setTankFeedback] = useState<'none' | 'success' | 'fail'>('none');
 
-  const rho = 1000; // kg/m³ water density
-  const g = 9.8; // m/s² gravity
   const totalHeadM = standHeightM + waterDepthM;
-
-  // P = rho * g * H (in Pascals, convert to kPa)
-  const pressureKPa = Math.round((rho * g * totalHeadM) / 1000);
-  // Torricelli's Law: v = sqrt(2 * g * H)
-  const exitVelocityMs = Math.round(Math.sqrt(2 * g * totalHeadM) * 10) / 10;
+  const { pressureKPa, exitVelocityMs, dailyLitresEstimate, passed: tankPassed } = evaluateTankSizing(
+    { standHeightM, waterDepthM },
+    65
+  );
   // Jet horizontal reach (approx d = v * sqrt(2 * h / g) = 2 * sqrt(H * h))
   const jetDistanceM = Math.round(2 * Math.sqrt(totalHeadM * standHeightM) * 10) / 10;
 
@@ -191,6 +191,38 @@ export const TankDemo: React.FC<TankDemoProps> = ({ lang }) => {
       <div className="bg-slate-800/50 rounded-lg p-2.5 border border-slate-700/60 text-[11px] text-slate-300 leading-relaxed">
         {t.scienceNote}
       </div>
+
+      {onEvaluate && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-slate-800">
+          <button
+            type="button"
+            onClick={() => {
+              setTankFeedback(tankPassed ? 'success' : 'fail');
+              onEvaluate({
+                passed: tankPassed,
+                metrics: { pressureKPa, dailyLitresEstimate, standHeightM, waterDepthM },
+              });
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer shadow ${
+              tankPassed
+                ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                : 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40'
+            }`}
+          >
+            💧 Supply 600 L Daily Irrigation ({dailyLitresEstimate} L • {pressureKPa} kPa)
+          </button>
+          {tankFeedback === 'success' && (
+            <span className="text-[11px] font-bold text-emerald-400">
+              ✅ Tank calibrated! Farm irrigation & crop water supply updated.
+            </span>
+          )}
+          {tankFeedback === 'fail' && (
+            <span className="text-[11px] font-bold text-rose-400">
+              ⚠️ Increase tower height / water depth for ≥ 600 L & ≥ 65 kPa.
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 };

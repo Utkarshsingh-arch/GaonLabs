@@ -15,6 +15,7 @@ import { createPackagingMachine } from '../machines/PackagingMachine';
 import { createFactoryPlayer3D } from '../characters/FactoryPlayer';
 import { createSupervisorLakshmi3D } from '../characters/SupervisorLakshmi';
 import { RiceMillStationId } from '../learning/FactoryInteractions';
+import type { RiceMillProcessState } from '../../../environments/rice-mill/RiceMillSimulation';
 
 export interface RiceMillSceneCallbacks {
   onNearbyChange: (target: NearbyTarget) => void;
@@ -54,6 +55,10 @@ export class RiceMillSceneController {
   private playerHandle!: ReturnType<typeof createFactoryPlayer3D>;
   private lakshmiHandle!: ReturnType<typeof createSupervisorLakshmi3D>;
   private resizeObserver?: ResizeObserver;
+  private batchMeshes: Map<number, THREE.Mesh> = new Map();
+  private faultRings: Partial<Record<'drying' | 'husking' | 'polishing', THREE.Mesh>> = {};
+  private conveyorPellets: THREE.Mesh[] = [];
+  private conveyorRunning = true;
 
   constructor(params: {
     container: HTMLElement;
@@ -134,10 +139,130 @@ export class RiceMillSceneController {
     this.scene.add(this.playerHandle.group);
 
     this.syncCompletedVisuals(params.completedStationIds);
+    this.buildProcessConveyorVisuals();
     this.bindEvents();
 
     this.lastTimeMs = performance.now();
     this.loop(this.lastTimeMs);
+  }
+
+  private sampleConveyorPoint(progress: number): THREE.Vector3 {
+    // Path: Intake (-11.0, 2.0) -> Drying (-10.5, -4.8) -> Husking (-2.0, -5.4) -> Polishing (6.5, -5.2) -> Output (11.0, 0.8)
+    const p = Math.max(0, Math.min(1, progress));
+    const pts = [
+      new THREE.Vector3(-11.0, 1.05, 1.5),
+      new THREE.Vector3(-10.5, 1.05, -4.8),
+      new THREE.Vector3(-2.0, 1.05, -5.4),
+      new THREE.Vector3(6.5, 1.05, -5.2),
+      new THREE.Vector3(11.0, 1.05, 0.8),
+    ];
+    const scaled = p * (pts.length - 1);
+    const idx = Math.min(pts.length - 2, Math.floor(scaled));
+    const localT = scaled - idx;
+    return new THREE.Vector3().lerpVectors(pts[idx], pts[idx + 1], localT);
+  }
+
+  private buildProcessConveyorVisuals(): void {
+    const beltMat = new THREE.MeshLambertMaterial({ color: 0x334155 });
+    const segments: Array<[number, number, number, number]> = [
+      [-10.75, -1.65, 0.75, 6.8],
+      [-6.25, -5.1, 8.6, 0.75],
+      [2.25, -5.3, 8.6, 0.75],
+      [8.75, -2.2, 0.75, 6.6],
+    ];
+    segments.forEach(([x, z, w, d]) => {
+      const belt = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, d), beltMat);
+      belt.position.set(x, 0.82, z);
+      this.scene.add(belt);
+    });
+
+    // Moving grain pellets along the belt
+    const pelletGeo = new THREE.SphereGeometry(0.12, 8, 8);
+    const pelletMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+    for (let i = 0; i < 16; i++) {
+      const pellet = new THREE.Mesh(pelletGeo, pelletMat);
+      pellet.userData.offset = i / 16;
+      const pt = this.sampleConveyorPoint(i / 16);
+      pellet.position.copy(pt);
+      this.scene.add(pellet);
+      this.conveyorPellets.push(pellet);
+    }
+
+    // Batch carrier crates (Batch #1, #2, #3)
+    [1, 2, 3].forEach((id) => {
+      const batchMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.36, 0.65),
+        new THREE.MeshLambertMaterial({ color: 0xf59e0b })
+      );
+      batchMesh.visible = false;
+      this.scene.add(batchMesh);
+      this.batchMeshes.set(id, batchMesh);
+    });
+
+    // Fault alarm halo rings for Drying (area_cleaning), Husking (area_dehusking), Polishing (area_milling)
+    const ringTargets: Array<['drying' | 'husking' | 'polishing', number, number]> = [
+      ['drying', -10.5, -4.8],
+      ['husking', -2.0, -5.4],
+      ['polishing', 6.5, -5.2],
+    ];
+    ringTargets.forEach(([st, x, z]) => {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(2.1, 2.45, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xef4444,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 0.08, z);
+      this.scene.add(ring);
+      this.faultRings[st] = ring;
+    });
+  }
+
+  public syncProcessSimulation(simState: RiceMillProcessState): void {
+    this.conveyorRunning = simState.controls.conveyorRunning && simState.status === 'running';
+
+    // Animate machines while conveyor runs
+    this.stationHandles.area_cleaning?.setActiveVisual(this.conveyorRunning, false);
+    this.stationHandles.area_dehusking?.setActiveVisual(this.conveyorRunning, false);
+    this.stationHandles.area_milling?.setActiveVisual(this.conveyorRunning, false);
+
+    // Position batches along the 3D conveyor path
+    simState.batches.forEach((b) => {
+      const mesh = this.batchMeshes.get(b.id);
+      if (!mesh) return;
+      if (b.progress < 0 || b.stage === 'completed') {
+        mesh.visible = false;
+        return;
+      }
+      mesh.visible = true;
+      const pt = this.sampleConveyorPoint(b.progress);
+      mesh.position.set(pt.x, pt.y + 0.14, pt.z);
+      const color =
+        b.stage === 'polishing'
+          ? 0xf8fafc
+          : b.stage === 'husking'
+          ? 0xd97706
+          : 0xfbbf24;
+      (mesh.material as THREE.MeshLambertMaterial).color.setHex(color);
+    });
+
+    // Update fault halo rings per station
+    (['drying', 'husking', 'polishing'] as const).forEach((st) => {
+      const ring = this.faultRings[st];
+      if (!ring) return;
+      const stationFault = simState.faults.find((f) => f.station === st);
+      const mat = ring.material as THREE.MeshBasicMaterial;
+      if (!stationFault) {
+        mat.opacity = 0;
+      } else {
+        mat.color.setHex(stationFault.severity === 'critical' ? 0xef4444 : 0xf59e0b);
+        mat.opacity = 0.72;
+      }
+    });
   }
 
   public syncCompletedVisuals(completedIds: RiceMillStationId[], activeRunningId?: RiceMillStationId | null): void {
@@ -263,6 +388,19 @@ export class RiceMillSceneController {
     );
     this.lakshmiHandle.update(this.elapsedSec);
     this.warehouseRing.scale.setScalar(1 + Math.sin(this.elapsedSec * 3.0) * 0.06);
+
+    // Animate 3D conveyor pellets & fault ring pulse
+    this.conveyorPellets.forEach((pellet) => {
+      const baseOffset = (pellet.userData.offset as number) || 0;
+      const t = this.conveyorRunning ? (baseOffset + this.elapsedSec * 0.14) % 1 : baseOffset;
+      const pt = this.sampleConveyorPoint(t);
+      pellet.position.copy(pt);
+    });
+    Object.values(this.faultRings).forEach((ring) => {
+      if (ring && (ring.material as THREE.MeshBasicMaterial).opacity > 0) {
+        ring.scale.setScalar(1 + Math.sin(this.elapsedSec * 6.0) * 0.07);
+      }
+    });
 
     if (!this.paused) {
       let ix = 0;

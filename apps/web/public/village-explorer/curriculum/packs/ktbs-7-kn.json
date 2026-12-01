@@ -1,0 +1,891 @@
+{
+  "packId": "ktbs-7-kn",
+  "framework": "ktbs",
+  "grade": 7,
+  "language": "kn",
+  "version": 1,
+  "contentHash": "4edc2924fa4b25963b5c9d39c36a3e84",
+  "generatedAt": "2026-12-01T00:00:00.000Z",
+  "concepts": [
+    {
+      "id": "ktbs.g7.sci.ch14.electric-current",
+      "legacyCurriculumId": "KTBS-G7-SCI-KN-C14",
+      "framework": "ktbs",
+      "grade": 7,
+      "subject": "Science (ವಿಜ್ಞಾನ)",
+      "textbook": "ವಿಜ್ಞಾನ - 7ನೇ ತರಗತಿ ಪಠ್ಯಪುಸ್ತಕ",
+      "chapterNumber": 14,
+      "chapterTitle": {
+        "kn": "ವಿದ್ಯುತ್ ಪ್ರವಾಹ ಮತ್ತು ಅದರ ಪರಿಣಾಮಗಳು",
+        "en": "Electric Current and its Effects",
+        "hi": "विद्युत धारा और इसके प्रभाव"
+      },
+      "topic": "ವಿದ್ಯುತ್ ಪ್ರವಾಹ, ಪರಿಣಾಮಗಳು ಮತ್ತು ಗ್ರಾಮೀಣ ಸೌರ ದೀಪಗಳು",
+      "subtopic": "ವಿದ್ಯುತ್ ಮಂಡಲಗಳು, ತಾಪನ ಪರಿಣಾಮ ಮತ್ತು ಸೌರಶಕ್ತಿ ಬಳಕೆ",
+      "learningObjective": "ವಿದ್ಯುತ್ ಮಂಡಲದ ಘಟಕಗಳನ್ನು ಗುರುತಿಸಿ, ವಿದ್ಯುತ್ ಪ್ರವಾಹದ ತಾಪನ ಮತ್ತು ಕಾಂತೀಯ ಪರಿಣಾಮಗಳನ್ನು ಗ್ರಾಮೀಣ ಸೌರ ದೀಪಗಳಿಗೆ ಅನ್ವಯಿಸಿ.",
+      "explanation": "KTBS 7ನೇ ತರಗತಿ ವಿಜ್ಞಾನ ಅಧ್ಯಾಯ 14 (\"ವಿದ್ಯುತ್ ಪ್ರವಾಹ ಮತ್ತು ಅದರ ಪರಿಣಾಮಗಳು\") ವಿದ್ಯುತ್ ಮಂಡಲಗಳು, ಫ್ಯೂಸ್ ಸುರಕ್ಷತೆ ಮತ್ತು ಬಲ್ಬ್/ಪಂಪ್‌ಗಳ ಕಾರ್ಯವನ್ನು ವಿವರಿಸುತ್ತದೆ.",
+      "activityType": "Interactive simulation",
+      "application": "ಗ್ರಾಮದ ಸೌರ ದೀಪಗಳು ಮತ್ತು ನೀರಿನ ಪಂಪ್‌ಗಳಿಗೆ ವಿದ್ಯುತ್ ಪೂರೈಕೆ",
+      "source": {
+        "publisher": "KTBS",
+        "edition": "1st Edition (2024, KCF 2024)",
+        "textbookCode": "KTBS-G7-SCI-KN",
+        "url": "https://textbooks.karnataka.gov.in/"
+      },
+      "mappingStatus": "verified",
+      "prereqs": [],
+      "version": 1
+    },
+    {
+      "id": "ktbs.g7.sci.ch04.heat",
+      "legacyCurriculumId": "KTBS-G7-SCI-KN-C04",
+      "framework": "ktbs",
+      "grade": 7,
+      "subject": "Science (ವಿಜ್ಞಾನ)",
+      "textbook": "ವಿಜ್ಞಾನ - 7ನೇ ತರಗತಿ ಪಠ್ಯಪುಸ್ತಕ",
+      "chapterNumber": 4,
+      "chapterTitle": {
+        "kn": "ಉಷ್ಣ",
+        "en": "Heat",
+        "hi": "ऊष्मा"
+      },
+      "topic": "ಉಷ್ಣ ಮತ್ತು ಉಷ್ಣ ವರ್ಗಾವಣೆ (ವಹನ, ಸಂವಹನ, ವಿಕಿರಣ)",
+      "subtopic": "ತಾಪಮಾನ ಮಾಪನ ಮತ್ತು ಬಿಳಿ ಸುಣ್ಣದ ಗೋಡೆಗಳಿಂದ ಉಷ್ಣ ಪ್ರತಿಫಲನ",
+      "learningObjective": "ವಹನ, ಸಂವಹನ ಮತ್ತು ವಿಕಿರಣ ವಿಧಾನಗಳನ್ನು ಅರ್ಥಮಾಡಿಕೊಂಡು ಗ್ರಾಮೀಣ ಮನೆಗಳನ್ನು ತಂಪಾಗಿರಿಸುವ ವಿಧಾನಗಳನ್ನು ವಿವರಿಸಿ.",
+      "explanation": "KTBS 7ನೇ ತರಗತಿ ವಿಜ್ಞಾನ ಅಧ್ಯಾಯ 4 (\"ಉಷ್ಣ\") ಬೇಸಿಗೆಯಲ್ಲಿ ಬಿಳಿ ಬಣ್ಣದ ಮನೆಗಳು ಸೂರ್ಯನ ಶಾಖವನ್ನು ಹೇಗೆ ಪ್ರತಿಫಲಿಸುತ್ತವೆ ಎಂಬುದನ್ನು ವಿವರಿಸುತ್ತದೆ.",
+      "activityType": "Practical experiment",
+      "application": "ಗ್ರಾಮದ ಮನೆಗಳ ನೈಸರ್ಗಿಕ ತಂಪಾಗಿಸುವಿಕೆ ಮತ್ತು ವಾತಾವರಣ ವೀಕ್ಷಣೆ",
+      "source": {
+        "publisher": "KTBS",
+        "edition": "1st Edition (2024, KCF 2024)",
+        "textbookCode": "KTBS-G7-SCI-KN",
+        "url": "https://textbooks.karnataka.gov.in/"
+      },
+      "mappingStatus": "verified",
+      "prereqs": [],
+      "version": 1
+    },
+    {
+      "id": "ktbs.g7.sci.ch05.acids-bases",
+      "legacyCurriculumId": "KTBS-G7-SCI-KN-C05",
+      "framework": "ktbs",
+      "grade": 7,
+      "subject": "Science (ವಿಜ್ಞಾನ)",
+      "textbook": "ವಿಜ್ಞಾನ - 7ನೇ ತರಗತಿ ಪಠ್ಯಪುಸ್ತಕ",
+      "chapterNumber": 5,
+      "chapterTitle": {
+        "kn": "ಆಮ್ಲಗಳು, ಪ್ರತ್ಯಾಮ್ಲಗಳು ಮತ್ತು ಲವಣಗಳು",
+        "en": "Acids, Bases and Salts",
+        "hi": "अम्ल, क्षारक और लवण"
+      },
+      "topic": "ಆಮ್ಲಗಳು, ಪ್ರತ್ಯಾಮ್ಲಗಳು ಮತ್ತು ಮಣ್ಣಿನ ತಟಸ್ಥೀಕರಣ",
+      "subtopic": "ನೈಸರ್ಗಿಕ ಸೂಚಕಗಳು (ಅರಿಶಿನ, ಲಿಟ್ಮಸ್) ಮತ್ತು ಮಣ್ಣಿನ ಚಿಕಿತ್ಸೆ",
+      "learningObjective": "ಮಣ್ಣು ಆಮ್ಲೀಯವಾಗಿದೆಯೇ ಅಥವಾ ಪ್ರತ್ಯಾಮ್ಲೀಯವಾಗಿದೆಯೇ ಎಂದು ಪರೀಕ್ಷಿಸಿ ಸೂಕ್ತ ತಟಸ್ಥೀಕರಣ ಚಿಕಿತ್ಸೆ ನೀಡಿ.",
+      "explanation": "KTBS 7ನೇ ತರಗತಿ ವಿಜ್ಞಾನ ಅಧ್ಯಾಯ 5 (\"ಆಮ್ಲಗಳು, ಪ್ರತ್ಯಾಮ್ಲಗಳು ಮತ್ತು ಲವಣಗಳು\") ಕೃಷಿ ಮಣ್ಣಿನ ಆಮ್ಲೀಯತೆ ಸರಿಪಡಿಸಲು ಸುಣ್ಣದ ಬಳಕೆಯನ್ನು ವಿವರಿಸುತ್ತದೆ.",
+      "activityType": "Practical experiment",
+      "application": "ಮಣ್ಣಿನ pH ಪರೀಕ್ಷೆ ಮತ್ತು ಕೃಷಿ ಸುಧಾರಣೆ",
+      "source": {
+        "publisher": "KTBS",
+        "edition": "1st Edition (2024, KCF 2024)",
+        "textbookCode": "KTBS-G7-SCI-KN",
+        "url": "https://textbooks.karnataka.gov.in/"
+      },
+      "mappingStatus": "verified",
+      "prereqs": [],
+      "version": 1
+    },
+    {
+      "id": "ktbs.g7.sci.ch16.water-resource",
+      "legacyCurriculumId": "KTBS-G7-SCI-KN-C16",
+      "framework": "ktbs",
+      "grade": 7,
+      "subject": "Science (ವಿಜ್ಞಾನ)",
+      "textbook": "ವಿಜ್ಞಾನ - 7ನೇ ತರಗತಿ ಪಠ್ಯಪುಸ್ತಕ",
+      "chapterNumber": 16,
+      "chapterTitle": {
+        "kn": "ನೀರು: ಒಂದು ಅಮೂಲ್ಯ ಸಂಪನ್ಮೂಲ",
+        "en": "Water: A Precious Resource",
+        "hi": "जल: एक बहुमूल्य संसाधन"
+      },
+      "topic": "ನೀರು, ಅಂತರ್ಜಲ ಮಟ್ಟ ಮತ್ತು ಹನಿ ನೀರಾವರಿ",
+      "subtopic": "ಅಂತರ್ಜಲ ಮರುಪೂರಣ ಮತ್ತು ನೀರಿನ ಮಿತವ್ಯಯ",
+      "learningObjective": "ಅಂತರ್ಜಲ ಮಟ್ಟವನ್ನು ರಕ್ಷಿಸಲು ಮಳೆನೀರು ಕೊಯ್ಲು ಮತ್ತು ಹನಿ ನೀರಾವರಿ ವಿಧಾನಗಳ ಮಹತ್ವವನ್ನು ವಿವರಿಸಿ.",
+      "explanation": "KTBS 7ನೇ ತರಗತಿ ವಿಜ್ಞಾನ ಅಧ್ಯಾಯ 16 (\"ನೀರು: ಒಂದು ಅಮೂಲ್ಯ ಸಂಪನ್ಮೂಲ\") ಗ್ರಾಮೀಣ ಬಾವಿಗಳು, ಟ್ಯಾಂಕ್‌ಗಳು ಮತ್ತು ನೀರಿನ ಸಂರಕ್ಷಣೆಯನ್ನು ವಿವರಿಸುತ್ತದೆ.",
+      "activityType": "Observation & discovery",
+      "application": "ಸಮುದಾಯ ಬಾವಿ, ಮೇಲ್ಮಟ್ಟದ ಟ್ಯಾಂಕ್ ಮತ್ತು ಕೃಷಿ ನೀರಾವರಿ",
+      "source": {
+        "publisher": "KTBS",
+        "edition": "1st Edition (2024, KCF 2024)",
+        "textbookCode": "KTBS-G7-SCI-KN",
+        "url": "https://textbooks.karnataka.gov.in/"
+      },
+      "mappingStatus": "verified",
+      "prereqs": [],
+      "version": 1
+    }
+  ],
+  "entityBindings": [
+    {
+      "entity": "solar",
+      "entityType": "core_lab",
+      "displayName": "ಸೌರಶಕ್ತಿ ಪ್ರಯೋಗಾಲಯ (Solar Energy Lab)",
+      "framework": "ktbs",
+      "grade": 7,
+      "lab": "solar",
+      "concepts": [
+        "ktbs.g7.sci.ch14.electric-current"
+      ],
+      "lockedUntil": []
+    },
+    {
+      "entity": "physics_house",
+      "entityType": "learning_house",
+      "displayName": "ಭೌತಶಾಸ್ತ್ರ ಕಲಿಕಾ ಮನೆ (Physics House)",
+      "framework": "ktbs",
+      "grade": 7,
+      "concepts": [
+        "ktbs.g7.sci.ch14.electric-current",
+        "ktbs.g7.sci.ch04.heat"
+      ],
+      "lockedUntil": []
+    },
+    {
+      "entity": "house",
+      "entityType": "core_lab",
+      "displayName": "ಗ್ರಾಮೀಣ ಮನೆ ಪ್ರಯೋಗಾಲಯ (Village House Lab)",
+      "framework": "ktbs",
+      "grade": 7,
+      "lab": "house",
+      "concepts": [
+        "ktbs.g7.sci.ch04.heat"
+      ],
+      "lockedUntil": []
+    },
+    {
+      "entity": "soil",
+      "entityType": "core_lab",
+      "displayName": "ಮಣ್ಣಿನ ರಸಾಯನಶಾಸ್ತ್ರ ಪ್ರಯೋಗಾಲಯ (Soil Lab)",
+      "framework": "ktbs",
+      "grade": 7,
+      "lab": "soil",
+      "concepts": [
+        "ktbs.g7.sci.ch05.acids-bases"
+      ],
+      "lockedUntil": []
+    },
+    {
+      "entity": "chemistry_house",
+      "entityType": "learning_house",
+      "displayName": "ರಸಾಯನಶಾಸ್ತ್ರ ಕಲಿಕಾ ಮನೆ (Chemistry House)",
+      "framework": "ktbs",
+      "grade": 7,
+      "concepts": [
+        "ktbs.g7.sci.ch05.acids-bases"
+      ],
+      "lockedUntil": []
+    },
+    {
+      "entity": "well",
+      "entityType": "core_lab",
+      "displayName": "ಸಮುದಾಯ ಬಾವಿ ಪ್ರಯೋಗಾಲಯ (Community Well Lab)",
+      "framework": "ktbs",
+      "grade": 7,
+      "lab": "well",
+      "concepts": [
+        "ktbs.g7.sci.ch16.water-resource"
+      ],
+      "lockedUntil": []
+    },
+    {
+      "entity": "tank",
+      "entityType": "core_lab",
+      "displayName": "ಮೇಲ್ಮಟ್ಟದ ನೀರಿನ ಟ್ಯಾಂಕ್ (Overhead Water Tank Lab)",
+      "framework": "ktbs",
+      "grade": 7,
+      "lab": "tank",
+      "concepts": [
+        "ktbs.g7.sci.ch16.water-resource"
+      ],
+      "lockedUntil": []
+    },
+    {
+      "entity": "farm",
+      "entityType": "core_lab",
+      "displayName": "ಕೃಷಿ ಫಾರ್ಮ್ ಪ್ರಯೋಗಾಲಯ (Farm Lab)",
+      "framework": "ktbs",
+      "grade": 7,
+      "lab": "farm",
+      "concepts": [
+        "ktbs.g7.sci.ch16.water-resource"
+      ],
+      "lockedUntil": []
+    }
+  ],
+  "questions": [
+    {
+      "id": "house.g7.002",
+      "zone": "house",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "numeric",
+      "concept": "rainwater_harvest_volume",
+      "conceptId": "ktbs.g7.sci.ch04.heat",
+      "curriculumId": "KTBS-G7-SCI-KN-C04",
+      "text": {
+        "en": "A village house has a flat roof measuring 6 metres in length and 5 metres in width. During a heavy monsoon shower, 20 mm of rain falls. Assuming 100% catchment efficiency, how many litres of rainwater can be collected? (Formula: Litres = Area in m² × Rainfall in mm)",
+        "hi": "एक घर की छत की लंबाई 6 मीटर और चौड़ाई 5 मीटर है। मानसून की बारिश में 20 मिमी बारिश दर्ज की गई। छत से कितने लीटर पानी संचित किया जा सकता है? (सूत्र: लीटर = क्षेत्रफल वर्ग मीटर में × वर्षा मिमी में)",
+        "kn": "ಒಂದು ಮನೆಯ ಛಾವಣಿಯು 6 ಮೀಟರ್ ಉದ್ದ ಮತ್ತು 5 ಮೀಟರ್ ಅಗಲವಿದೆ. 20 ಮಿಮೀ ಮಳೆಯಾದರೆ, ಒಟ್ಟು ಎಷ್ಟು ಲೀಟರ್ ನೀರನ್ನು ಸಂಗ್ರಹಿಸಬಹುದು? (ಸೂತ್ರ: ಲೀಟರ್ = ವಿಸ್ತೀರ್ಣ ಚ.ಮೀ × ಮಳೆ ಮಿಮೀ)"
+      },
+      "numeric": {
+        "answer": 600,
+        "tolerance": 5,
+        "unit": "litres"
+      },
+      "hints": {
+        "en": [
+          "First find the roof area: Area = Length × Width = 6 × 5 = 30 m².",
+          "Now multiply Area (30 m²) by rainfall depth (20 mm)."
+        ],
+        "hi": [
+          "पहले छत का क्षेत्रफल निकालें: 6 × 5 = 30 वर्ग मीटर।",
+          "अब क्षेत्रफल (30) को वर्षा (20 मिमी) से गुणा करें।"
+        ],
+        "kn": [
+          "ಮೊದಲು ಛಾವಣಿಯ ವಿಸ್ತೀರ್ಣವನ್ನು ಲೆಕ್ಕ ಹಾಕಿ: 6 × 5 = 30 ಚ.ಮೀ.",
+          "ನಂತರ ವಿಸ್ತೀರ್ಣವನ್ನು ಮಳೆಯ ಪ್ರಮಾಣದಿಂದ ಗುಣಿಸಿ: 30 × 20 = ?"
+        ]
+      },
+      "explanation": {
+        "en": "Roof Area = 6m × 5m = 30 m². Volume = 30 m² × 0.02 m = 0.6 m³ = 600 Litres (since 1 m³ = 1000 Litres, 1 mm rain on 1 m² = 1 Litre).",
+        "hi": "छत का क्षेत्रफल = 6 × 5 = 30 वर्ग मीटर। वर्षा जल = 30 × 20 = 600 लीटर (1 वर्ग मीटर पर 1 मिमी वर्षा = 1 लीटर)।",
+        "kn": "ಛಾವಣಿಯ ವಿಸ್ತೀರ್ಣ = 30 ಚ.ಮೀ. 1 ಚ.ಮೀ ಜಾಗದಲ್ಲಿ 1 ಮಿಮೀ ಮಳೆಯಾದರೆ 1 ಲೀಟರ್ ನೀರು ದೊರೆಯುತ್ತದೆ. ಆದ್ದರಿಂದ 30 × 20 = 600 ಲೀಟರ್."
+      }
+    },
+    {
+      "id": "house.g7.004",
+      "zone": "house",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "scenario",
+      "concept": "building_materials_thermal_mass",
+      "conceptId": "ktbs.g7.sci.ch04.heat",
+      "curriculumId": "KTBS-G7-SCI-KN-C04",
+      "text": {
+        "en": "A village panchayat must choose between unburnt mud-adobe bricks and thin corrugated tin sheets for a community shelter. Why are mud-adobe walls superior for indoor temperature comfort?",
+        "hi": "पंचायत को सामुदायिक शेड के लिए मिट्टी की ईंटों और लोहे की पतली टिन शीट में से चुनना है। मिट्टी की दीवारें अंदरूनी तापमान के लिए बेहतर क्यों हैं?",
+        "kn": "ಪಂಚಾಯತಿಯು ಮಣ್ಣಿನ ಇಟ್ಟಿಗೆಗಳು ಮತ್ತು ತೆಳುವಾದ ತಗಡಿನ ಶೀಟುಗಳ ನಡುವೆ ಆಯ್ಕೆ ಮಾಡಬೇಕು. ತಾಪಮಾನ ನಿಯಂತ್ರಣಕ್ಕೆ ಮಣ್ಣಿನ ಗೋಡೆಗಳು ಏಕೆ ಉತ್ತಮ?"
+      },
+      "options": {
+        "en": [
+          "Mud has high thermal mass and low thermal conductivity, delaying heat transfer",
+          "Mud produces heat during the daytime",
+          "Tin sheets block 100% of cosmic rays",
+          "Mud dissolves in heat"
+        ],
+        "hi": [
+          "मिट्टी की तापीय धारिता अधिक होती है, जो दिन की गर्मी को अंदर आने से रोकती है",
+          "मिट्टी दिन में गर्मी उत्पन्न करती है",
+          "टिन शीट धूप को पूरी तरह रोकती है",
+          "मिट्टी गर्मी में पिघल जाती है"
+        ],
+        "kn": [
+          "ಮಣ್ಣು ಹೆಚ್ಚಿನ ಉಷ್ಣ ಸಾಮರ್ಥ್ಯವನ್ನು ಹೊಂದಿದ್ದು, ಶಾಖವನ್ನು ನಿಧಾನವಾಗಿ ವರ್ಗಾಯಿಸುತ್ತದೆ",
+          "ಮಣ್ಣು ಹಗಲಿನಲ್ಲಿ ಶಾಖವನ್ನು ಉತ್ಪಾದಿಸುತ್ತದೆ",
+          "ತಗಡಿನ ಶೀಟುಗಳು ತಂಪನ್ನು ಒಳಗೆ ತರುತ್ತವೆ",
+          "ಮಣ್ಣು ಶಾಖದಲ್ಲಿ ಕರಗುತ್ತದೆ"
+        ]
+      },
+      "correctIndex": 0,
+      "hints": {
+        "en": [
+          "Think about why mud pots keep water cool and mud walls feel pleasant at noon.",
+          "Step 2: Consider how building materials thermal mass works: Mud-adobe has high thermal mass; it absorbs ambient heat slowly during scorching days and radiates it back during cooler nights."
+        ],
+        "hi": [
+          "सोचें कि मटके का पानी ठंडा क्यों रहता है और मिट्टी के घर में दोपहर में ठंडक क्यों होती है।",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: मिट्टी की दीवारें दिन की गर्मी को धीरे-धीरे सोखती हैं और रात के ठंडे समय में मुक्त करती हैं, जिससे अंदर का तापमान स्थिर रहता है।"
+        ],
+        "kn": [
+          "ಮಣ್ಣಿನ ಮಡಕೆಯ ನೀರು ಏಕೆ ತಂಪಾಗಿರುತ್ತದೆ ಎಂದು ಯೋಚಿಸಿ.",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ಮಣ್ಣಿನ ಗೋಡೆಗಳು ಹಗಲಿನ ಶಾಖವನ್ನು ನಿಧಾನವಾಗಿ ಹೀರಿಕೊಂಡು, ರಾತ್ರಿ ಬಿಡುಗಡೆ ಮಾಡುತ್ತವೆ, ಇದರಿಂದ ಮನೆಯೊಳಗೆ ಸಮತೋಲನವಿರುತ್ತದೆ."
+        ]
+      },
+      "explanation": {
+        "en": "Mud-adobe has high thermal mass; it absorbs ambient heat slowly during scorching days and radiates it back during cooler nights.",
+        "hi": "मिट्टी की दीवारें दिन की गर्मी को धीरे-धीरे सोखती हैं और रात के ठंडे समय में मुक्त करती हैं, जिससे अंदर का तापमान स्थिर रहता है।",
+        "kn": "ಮಣ್ಣಿನ ಗೋಡೆಗಳು ಹಗಲಿನ ಶಾಖವನ್ನು ನಿಧಾನವಾಗಿ ಹೀರಿಕೊಂಡು, ರಾತ್ರಿ ಬಿಡುಗಡೆ ಮಾಡುತ್ತವೆ, ಇದರಿಂದ ಮನೆಯೊಳಗೆ ಸಮತೋಲನವಿರುತ್ತದೆ."
+      }
+    },
+    {
+      "id": "well.g7.002",
+      "zone": "well",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "numeric",
+      "concept": "well_cylinder_volume",
+      "conceptId": "ktbs.g7.sci.ch16.water-resource",
+      "curriculumId": "KTBS-G7-SCI-KN-C16",
+      "text": {
+        "en": "A circular village well has a radius of 1 metre and a water column depth of 7 metres. Using π ≈ 22/7, what is the volume of water stored in the well in cubic metres (m³)? (Formula: Volume = π × r² × h)",
+        "hi": "एक गोल कुएं की त्रिज्या (r) 1 मीटर है और पानी की गहराई (h) 7 मीटर है। π = 22/7 मानते हुए कुएं में पानी का आयतन (m³) ज्ञात करें। (सूत्र: आयतन = π × r² × h)",
+        "kn": "ಒಂದು ಬಾವಿಯ ತ್ರಿಜ್ಯ 1 ಮೀಟರ್ ಮತ್ತು ನೀರಿನ ಆಳ 7 ಮೀಟರ್ ಇದೆ. π = 22/7 ಬಳಸಿ, ಬಾವಿಯಲ್ಲಿರುವ ನೀರಿನ ಘನಗಾತ್ರವನ್ನು (ಘನ ಮೀಟರ್) ಕಂಡುಹಿಡಿಯಿರಿ. (ಸೂತ್ರ: V = π × r² × h)"
+      },
+      "numeric": {
+        "answer": 22,
+        "tolerance": 0.5,
+        "unit": "m³"
+      },
+      "hints": {
+        "en": [
+          "Volume = (22/7) × (1)² × 7.",
+          "Notice that the 7 in the denominator cancels with the height 7!"
+        ],
+        "hi": [
+          "आयतन = (22/7) × (1)² × 7।",
+          "हर का 7 ऊंचाई 7 से कट जाएगा!"
+        ],
+        "kn": [
+          "ಘನಗಾತ್ರ = (22/7) × (1)² × 7. ಛೇದದಲ್ಲಿರುವ 7 ಮತ್ತು ಎತ್ತರ 7 ರದ್ದಾಗುತ್ತದೆ.",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ಘನಗಾತ್ರ = (22/7) × 1 × 7 = 22 ಘನ ಮೀಟರ್ (ಅಂದರೆ 22,000 ಲೀಟರ್ ನೀರು)."
+        ]
+      },
+      "explanation": {
+        "en": "Volume = (22/7) × 1² × 7 = 22 m³. Since 1 m³ = 1,000 Litres, this well holds 22,000 Litres of water!",
+        "hi": "आयतन = (22/7) × 1 × 7 = 22 घन मीटर। इसका मतलब कुएं में 22,000 लीटर पानी है!",
+        "kn": "ಘನಗಾತ್ರ = (22/7) × 1 × 7 = 22 ಘನ ಮೀಟರ್ (ಅಂದರೆ 22,000 ಲೀಟರ್ ನೀರು)."
+      }
+    },
+    {
+      "id": "well.g7.003",
+      "zone": "well",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "fill_blank",
+      "concept": "water_table",
+      "conceptId": "ktbs.g7.sci.ch16.water-resource",
+      "curriculumId": "KTBS-G7-SCI-KN-C16",
+      "text": {
+        "en": "The upper level below which the ground and rock spaces are completely saturated with water is called the _______ table.",
+        "hi": "जमीन के नीचे की वह ऊपरी सीमा जहाँ चट्टानों के बीच पानी पूरी तरह भरा होता है, उसे _______ स्तर (Water table) कहते हैं।",
+        "kn": "ಭೂಮಿಯ ಕೆಳಗೆ ಶಿಲೆ ಮತ್ತು ಮಣ್ಣಿನ ಕಣಗಳು ಸಂಪೂರ್ಣವಾಗಿ ನೀರಿನಿಂದ ತುಂಬಿರುವ ಮೇಲ್ಮೈ ಹಂತವನ್ನು _______ ಮಟ್ಟ (Water table) ಎನ್ನುತ್ತಾರೆ."
+      },
+      "blanks": [
+        {
+          "answer": [
+            "water",
+            "जल",
+            "ಅಂತರ್ಜಲ"
+          ]
+        }
+      ],
+      "hints": {
+        "en": [
+          "It refers to \"water table\".",
+          "The answer is \"water\"."
+        ],
+        "hi": [
+          "इसे \"जल स्तर\" (Water table) कहा जाता है।",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: वर्षा ऋतु में जलस्तर (Water table) ऊपर आ जाता है और गर्मियों में अत्यधिक दोहन से नीचे चला जाता है।"
+        ],
+        "kn": [
+          "ಇದನ್ನು \"ಅಂತರ್ಜಲ\" ಮಟ್ಟ ಅಥವಾ \"ವಾಟರ್\" ಟೇಬಲ್ ಎನ್ನಲಾಗುತ್ತದೆ.",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ಮಳೆಗಾಲದಲ್ಲಿ ಮಳೆನೀರು ಇಂಗುವುದರಿಂದ ಅಂತರ್ಜಲ ಮಟ್ಟ ಏರುತ್ತದೆ, ಬೇಸಿಗೆಯಲ್ಲಿ ಕೆಳಗೆ ಇಳಿಯುತ್ತದೆ."
+        ]
+      },
+      "explanation": {
+        "en": "The water table rises during monsoons due to percolation and recedes during summer due to evaporation and tube-well extraction.",
+        "hi": "वर्षा ऋतु में जलस्तर (Water table) ऊपर आ जाता है और गर्मियों में अत्यधिक दोहन से नीचे चला जाता है।",
+        "kn": "ಮಳೆಗಾಲದಲ್ಲಿ ಮಳೆನೀರು ಇಂಗುವುದರಿಂದ ಅಂತರ್ಜಲ ಮಟ್ಟ ಏರುತ್ತದೆ, ಬೇಸಿಗೆಯಲ್ಲಿ ಕೆಳಗೆ ಇಳಿಯುತ್ತದೆ."
+      }
+    },
+    {
+      "id": "farm.g7.003",
+      "zone": "farm",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "mcq",
+      "concept": "irrigation_efficiency",
+      "conceptId": "ktbs.g7.sci.ch16.water-resource",
+      "curriculumId": "KTBS-G7-SCI-KN-C16",
+      "text": {
+        "en": "Why is Drip Irrigation considered much more water-efficient than traditional Flood Irrigation?",
+        "hi": "ड्रिप (टपक) सिंचाई पारंपरिक बाढ़ (Flood) सिंचाई की तुलना में अधिक पानी बचाने वाली क्यों मानी जाती है?",
+        "kn": "ಸಾಂಪ್ರದಾಯಿಕ ಹರಿವು ನೀರಾವರಿಗಿಂತ ಹನಿ ನೀರಾವರಿ (Drip Irrigation) ಹೆಚ್ಚು ನೀರನ್ನು ಏಕೆ ಉಳಿಸುತ್ತದೆ?"
+      },
+      "options": {
+        "en": [
+          "It delivers water drop-by-drop directly to plant roots, minimizing evaporation and weed growth",
+          "It turns soil into sand",
+          "It eliminates the need for sunlight",
+          "It cools the sky above the farm"
+        ],
+        "hi": [
+          "यह पौधों की जड़ों तक बूंद-बूंद पानी पहुंचाती है, जिससे वाष्पीकरण और खरपतवार कम होते हैं",
+          "यह मिट्टी को रेत में बदल देती है",
+          "यह धूप की आवश्यकता को समाप्त करती है",
+          "यह आसमान को ठंडा करती है"
+        ],
+        "kn": [
+          "ಇದು ನೇರವಾಗಿ ಸಸ್ಯಗಳ ಬೇರುಗಳಿಗೆ ಹನಿ ಹನಿಯಾಗಿ ನೀರನ್ನು ಪೂರೈಸಿ, ಆವಿಯಾಗುವಿಕೆಯನ್ನು ಕಡಿಮೆ ಮಾಡುತ್ತದೆ",
+          "ಇದು ಮಣ್ಣನ್ನು ಮರಳಾಗಿಸುತ್ತದೆ",
+          "ಇದು ಸೂರ್ಯನ ಬೆಳಕಿನ ಅಗತ್ಯವನ್ನು ತಪ್ಪಿಸುತ್ತದೆ",
+          "ಇದು ಆಕಾಶವನ್ನು ತಂಪಾಗಿಸುತ್ತದೆ"
+        ]
+      },
+      "correctIndex": 0,
+      "hints": {
+        "en": [
+          "Think about where plants drink water: through leaves, or directly at the root zone?",
+          "Step 2: Consider how irrigation efficiency works: Drip systems achieve over 90% water efficiency by targeting the root zone directly and preventing evaporation loss from open puddles."
+        ],
+        "hi": [
+          "सोचें कि पौधे पानी कहाँ से लेते हैं: पत्तियों से या जड़ों से?",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: ड्रिप सिंचाई में 90% से अधिक जल दक्षता मिलती है क्योंकि पानी सीधे जड़ों में जाता है और बेकार नहीं बहता।"
+        ],
+        "kn": [
+          "ಸಸ್ಯಗಳು ನೀರನ್ನು ಎಲ್ಲಿಂದ ಹೀರಿಕೊಳ್ಳುತ್ತವೆ? ಬೇರುಗಳಿಂದ ತಾನೇ?",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ಹನಿ ನೀರಾವರಿಯು 90% ಕ್ಕಿಂತ ಹೆಚ್ಚು ನೀರಿನ ದಕ್ಷತೆಯನ್ನು ನೀಡುತ್ತದೆ, ಏಕೆಂದರೆ ನೀರು ನೇರವಾಗಿ ಬೇರುಗಳಿಗೆ ತಲುಪುತ್ತದೆ."
+        ]
+      },
+      "explanation": {
+        "en": "Drip systems achieve over 90% water efficiency by targeting the root zone directly and preventing evaporation loss from open puddles.",
+        "hi": "ड्रिप सिंचाई में 90% से अधिक जल दक्षता मिलती है क्योंकि पानी सीधे जड़ों में जाता है और बेकार नहीं बहता।",
+        "kn": "ಹನಿ ನೀರಾವರಿಯು 90% ಕ್ಕಿಂತ ಹೆಚ್ಚು ನೀರಿನ ದಕ್ಷತೆಯನ್ನು ನೀಡುತ್ತದೆ, ಏಕೆಂದರೆ ನೀರು ನೇರವಾಗಿ ಬೇರುಗಳಿಗೆ ತಲುಪುತ್ತದೆ."
+      }
+    },
+    {
+      "id": "farm.g7.004",
+      "zone": "farm",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "fill_blank",
+      "concept": "photosynthesis",
+      "conceptId": "ktbs.g7.sci.ch16.water-resource",
+      "curriculumId": "KTBS-G7-SCI-KN-C16",
+      "text": {
+        "en": "Plants synthesize glucose food using sunlight, water, and _______ dioxide gas from the atmosphere.",
+        "hi": "पौधे सूर्य के प्रकाश, पानी और वायुमंडल से _______ डाइऑक्साइड गैस का उपयोग करके अपना भोजन बनाते हैं।",
+        "kn": "ಸಸ್ಯಗಳು ಸೂರ್ಯನ ಬೆಳಕು, ನೀರು ಮತ್ತು ವಾತಾವರಣದಿಂದ _______ ಡೈಆಕ್ಸೈಡ್ ಅನಿಲವನ್ನು ಬಳಸಿ ಆಹಾರವನ್ನು ತಯಾರಿಸುತ್ತವೆ."
+      },
+      "blanks": [
+        {
+          "answer": [
+            "carbon",
+            "कार्बन",
+            "ಕಾರ್ಬನ್"
+          ]
+        }
+      ],
+      "hints": {
+        "en": [
+          "CO2: Carbon Dioxide.",
+          "Step 2: Consider how photosynthesis works: During photosynthesis, chlorophyll traps solar energy to combine Carbon Dioxide and water into glucose and oxygen (6CO2 + 6H2O → C6H12O6 + 6O2)."
+        ],
+        "hi": [
+          "गैस का नाम: कार्बन डाइऑक्साइड (CO2)।",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: प्रकाश संश्लेषण में पौधे कार्बन डाइऑक्साइड और जल से ग्लूकोज और ऑक्सीजन का निर्माण करते हैं।"
+        ],
+        "kn": [
+          "CO2 ಅನಿಲ - ಕಾರ್ಬನ್ ಡೈಆಕ್ಸೈಡ್.",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆಯಲ್ಲಿ ಸಸ್ಯಗಳು ಕಾರ್ಬನ್ ಡೈಆಕ್ಸೈಡ್ ಮತ್ತು ನೀರನ್ನು ಬಳಸಿ ಗ್ಲೂಕೋಸ್ ಮತ್ತು ಆಮ್ಲಜನಕವನ್ನು ಉತ್ಪಾದಿಸುತ್ತವೆ."
+        ]
+      },
+      "explanation": {
+        "en": "During photosynthesis, chlorophyll traps solar energy to combine Carbon Dioxide and water into glucose and oxygen (6CO2 + 6H2O → C6H12O6 + 6O2).",
+        "hi": "प्रकाश संश्लेषण में पौधे कार्बन डाइऑक्साइड और जल से ग्लूकोज और ऑक्सीजन का निर्माण करते हैं।",
+        "kn": "ದ್ಯುತಿಸಂಶ್ಲೇಷಣೆಯಲ್ಲಿ ಸಸ್ಯಗಳು ಕಾರ್ಬನ್ ಡೈಆಕ್ಸೈಡ್ ಮತ್ತು ನೀರನ್ನು ಬಳಸಿ ಗ್ಲೂಕೋಸ್ ಮತ್ತು ಆಮ್ಲಜನಕವನ್ನು ಉತ್ಪಾದಿಸುತ್ತವೆ."
+      }
+    },
+    {
+      "id": "tank.g7.002",
+      "zone": "tank",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "numeric",
+      "concept": "tank_capacity_litres",
+      "conceptId": "ktbs.g7.sci.ch16.water-resource",
+      "curriculumId": "KTBS-G7-SCI-KN-C16",
+      "text": {
+        "en": "A cylindrical water tank has an internal volume of 15 cubic metres (m³). How many litres of water does it hold when completely full? (1 m³ = 1000 Litres)",
+        "hi": "एक पानी की टंकी की धारिता 15 घन मीटर (m³) है। पूरी तरह भरने पर इसमें कितने लीटर पानी आएगा? (1 घन मीटर = 1000 लीटर)",
+        "kn": "ಒಂದು ನೀರಿನ ಟ್ಯಾಂಕ್‌ನ ಘನಗಾತ್ರ 15 ಘನ ಮೀಟರ್ (m³) ಇದೆ. ಅದು ಸಂಪೂರ್ಣ ತುಂಬಿದಾಗ ಎಷ್ಟು ಲೀಟರ್ ನೀರು ಹಿಡಿಯುತ್ತದೆ? (1 m³ = 1000 ಲೀಟರ್)"
+      },
+      "numeric": {
+        "answer": 15000,
+        "tolerance": 10,
+        "unit": "litres"
+      },
+      "hints": {
+        "en": [
+          "Multiply 15 by 1000.",
+          "15 × 1000 = ?"
+        ],
+        "hi": [
+          "15 को 1000 से गुणा करें।",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: 15 × 1000 = 15,000 लीटर पानी।"
+        ],
+        "kn": [
+          "15 ನ್ನು 1000 ರಿಂದ ಗುಣಿಸಿ.",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: 15 × 1000 = 15,000 ಲೀಟರ್ ನೀರು."
+        ]
+      },
+      "explanation": {
+        "en": "15 m³ × 1000 L/m³ = 15,000 Litres. This provides enough daily water for approximately 100 village residents.",
+        "hi": "15 × 1000 = 15,000 लीटर पानी।",
+        "kn": "15 × 1000 = 15,000 ಲೀಟರ್ ನೀರು."
+      }
+    },
+    {
+      "id": "tank.g7.003",
+      "zone": "tank",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "fill_blank",
+      "concept": "potential_energy",
+      "conceptId": "ktbs.g7.sci.ch16.water-resource",
+      "curriculumId": "KTBS-G7-SCI-KN-C16",
+      "text": {
+        "en": "Water stored high up in an elevated overhead tank possesses gravitational _______ energy.",
+        "hi": "ऊंचे ओवरहेड टैंक में जमा पानी में गुरुत्वाकर्षण _______ ऊर्जा (Energy) होती है।",
+        "kn": "ಎತ್ತರದ ಟ್ಯಾಂಕ್‌ನಲ್ಲಿ ಶೇಖರಿಸಲ್ಪಟ್ಟ ನೀರು ಗುರುತ್ವಾಕರ್ಷಣೆಯ _______ ಶಕ್ತಿಯನ್ನು (Potential Energy) ಹೊಂದಿರುತ್ತದೆ."
+      },
+      "blanks": [
+        {
+          "answer": [
+            "potential",
+            "स्थितिज",
+            "ಸ್ಥಿತಿಜ"
+          ]
+        }
+      ],
+      "hints": {
+        "en": [
+          "Energy of position or height: \"Potential\" energy.",
+          "Step 2: Consider how potential energy works: Gravitational potential energy PE = mgh."
+        ],
+        "hi": [
+          "ऊंचाई के कारण संचित ऊर्जा: \"स्थितिज\" ऊर्जा (Potential energy)।",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: ऊंचाई पर स्थित पानी में स्थितिज ऊर्जा (PE = mgh) होती है, जो बहते समय गतिज ऊर्जा में बदल जाती है।"
+        ],
+        "kn": [
+          "ಎತ್ತರದಿಂದ ಉಂಟಾಗುವ ಶಕ್ತಿ: \"ಸ್ಥಿತಿಜ\" ಶಕ್ತಿ (Potential Energy).",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ಎತ್ತರದಲ್ಲಿರುವ ನೀರಿನಲ್ಲಿ ಸ್ಥಿತಿಜ ಶಕ್ತಿ (PE = mgh) ಇರುತ್ತದೆ."
+        ]
+      },
+      "explanation": {
+        "en": "Gravitational potential energy PE = mgh. As water flows downward through pipes, this potential energy converts into kinetic energy and hydraulic pressure.",
+        "hi": "ऊंचाई पर स्थित पानी में स्थितिज ऊर्जा (PE = mgh) होती है, जो बहते समय गतिज ऊर्जा में बदल जाती है।",
+        "kn": "ಎತ್ತರದಲ್ಲಿರುವ ನೀರಿನಲ್ಲಿ ಸ್ಥಿತಿಜ ಶಕ್ತಿ (PE = mgh) ಇರುತ್ತದೆ. ಅದು ಕೊಳವೆಗಳಲ್ಲಿ ಹರಿಯುವಾಗ ಚಲನ ಶಕ್ತಿಯಾಗಿ ಬದಲಾಗುತ್ತದೆ."
+      }
+    },
+    {
+      "id": "solar.g6.001",
+      "zone": "solar",
+      "grade": 6,
+      "difficulty": 1,
+      "type": "mcq",
+      "concept": "south_facing_orientation",
+      "conceptId": "ktbs.g7.sci.ch14.electric-current",
+      "curriculumId": "KTBS-G7-SCI-KN-C14",
+      "text": {
+        "en": "Why are stationary solar panels in India always tilted to face towards the SOUTH?",
+        "hi": "भारत में सौर पैनलों को हमेशा दक्षिण (South) दिशा की ओर झुकाकर क्यों लगाया जाता है?",
+        "kn": "ಭಾರತದಲ್ಲಿ ಸೌರ ಫಲಕಗಳನ್ನು (ಸೋಲಾರ್ ಪ್ಯಾನಲ್) ಯಾವಾಗಲೂ ದಕ್ಷಿಣ ದಿಕ್ಕಿಗೆ ಮುಖಮಾಡಿ ಏಕೆ ಜೋಡಿಸುತ್ತಾರೆ?"
+      },
+      "options": {
+        "en": [
+          "Because India is in the Northern Hemisphere, the sun traverses across the southern half of the sky throughout the year",
+          "Because the south direction is auspicious",
+          "Because south winds are warmer",
+          "Because solar panels can only produce power in the afternoon"
+        ],
+        "hi": [
+          "क्योंकि भारत उत्तरी गोलार्ध में है, और सूरज पूरे साल दक्षिणी आकाश से होकर गुजरता है",
+          "क्योंकि दक्षिण दिशा शुभ मानी जाती है",
+          "क्योंकि दक्षिणी हवाएं अधिक गर्म होती हैं",
+          "क्योंकि सौर पैनल केवल दोपहर में काम करते हैं"
+        ],
+        "kn": [
+          "ಭಾರತವು ಉತ್ತರ ಗೋಳಾರ್ಧದಲ್ಲಿದೆ, ಆದ್ದರಿಂದ ಸೂರ್ಯನು ವರ್ಷವಿಡೀ ದಕ್ಷಿಣ ಆಕಾಶದ ಮಾರ್ಗದಲ್ಲಿ ಸಂಚರಿಸುತ್ತಾನೆ",
+          "ದಕ್ಷಿಣ ದಿಕ್ಕು ಮಂಗಳಕರವಾದ್ದರಿಂದ",
+          "ದಕ್ಷಿಣದ ಗಾಳಿ ಬೆಚ್ಚಗಿರುವುದರಿಂದ",
+          "ಸೋಲಾರ್ ಪ್ಯಾನಲ್ ಮಧ್ಯಾಹ್ನ ಮಾತ್ರ ಕೆಲಸ ಮಾಡುವುದರಿಂದ"
+        ]
+      },
+      "correctIndex": 0,
+      "hints": {
+        "en": [
+          "India lies north of the equator (Northern Hemisphere). Where is the sun relative to the equator?",
+          "Step 2: Consider how south facing orientation works: Since India is located entirely in the Northern Hemisphere (above the equator), the sun arcs across the southern sky."
+        ],
+        "hi": [
+          "भारत भूमध्य रेखा के उत्तर में है। पूरे साल सूरज की किरणें किस दिशा से सर्वाधिक मिलती हैं?",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: उत्तरी गोलार्ध में स्थित होने के कारण भारत में सूरज दक्षिण दिशा से अधिकतम धूप देता है, इसलिए दक्षिण मुखी पैनल सबसे ज्यादा बिजली बनाते हैं।"
+        ],
+        "kn": [
+          "ಭಾರತವು ಸಮಭಾಜಕ ವೃತ್ತದ ಉತ್ತರಕ್ಕಿದೆ. ಗರಿಷ್ಠ ಬಿಸಿಲು ಯಾವ ದಿಕ್ಕಿನಿಂದ ಬೀಳುತ್ತದೆ?",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ಭಾರತವು ಉತ್ತರ ಗೋಳಾರ್ಧದಲ್ಲಿರುವುದರಿಂದ ಸೂರ್ಯನ ಕಿರಣಗಳು ದಕ್ಷಿಣ ಭಾಗದಿಂದ ಹೆಚ್ಚು ಬೀಳುತ್ತವೆ."
+        ]
+      },
+      "explanation": {
+        "en": "Since India is located entirely in the Northern Hemisphere (above the equator), the sun arcs across the southern sky. Facing south guarantees maximum annual irradiation.",
+        "hi": "उत्तरी गोलार्ध में स्थित होने के कारण भारत में सूरज दक्षिण दिशा से अधिकतम धूप देता है, इसलिए दक्षिण मुखी पैनल सबसे ज्यादा बिजली बनाते हैं।",
+        "kn": "ಭಾರತವು ಉತ್ತರ ಗೋಳಾರ್ಧದಲ್ಲಿರುವುದರಿಂದ ಸೂರ್ಯನ ಕಿರಣಗಳು ದಕ್ಷಿಣ ಭಾಗದಿಂದ ಹೆಚ್ಚು ಬೀಳುತ್ತವೆ. ದಕ್ಷಿಣಕ್ಕೆ ಮುಖಮಾಡಿದರೆ ಗರಿಷ್ಠ ಸೌರಶಕ್ತಿ ದೊರೆಯುತ್ತದೆ."
+      }
+    },
+    {
+      "id": "solar.g7.002",
+      "zone": "solar",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "numeric",
+      "concept": "electrical_power_formula",
+      "conceptId": "ktbs.g7.sci.ch14.electric-current",
+      "curriculumId": "KTBS-G7-SCI-KN-C14",
+      "text": {
+        "en": "A village solar pump panel generates an electric current of 8 Amperes at a voltage of 25 Volts. What is the generated electrical power in Watts (W)? (Formula: Power = Voltage × Current)",
+        "hi": "एक सौर पंप पैनल 25 वोल्ट के वोल्टेज पर 8 एम्पीयर का करंट पैदा करता है। पैनल द्वारा उत्पादित कुल विद्युत शक्ति (Watts) कितनी है? (शक्ति = वोल्टेज × करंट)",
+        "kn": "ಒಂದು ಸೌರ ಪಂಪ್ ಪ್ಯಾನಲ್ 25 ವೋಲ್ಟ್‌ನಲ್ಲಿ 8 ಆಂಪಿಯರ್ ವಿದ್ಯುತ್ ಪ್ರವಾಹವನ್ನು ಉತ್ಪಾದಿಸುತ್ತದೆ. ಉತ್ಪತ್ತಿಯಾದ ಒಟ್ಟು ಶಕ್ತಿ ಎಷ್ಟು ವ್ಯಾಟ್‌ಗಳು (W)? (ಶಕ್ತಿ P = V × I)"
+      },
+      "numeric": {
+        "answer": 200,
+        "tolerance": 1,
+        "unit": "Watts"
+      },
+      "hints": {
+        "en": [
+          "Power = 25 × 8.",
+          "25 × 8 = ?"
+        ],
+        "hi": [
+          "25 को 8 से गुणा करें।",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: विद्युत शक्ति P = 25 × 8 = 200 वाट (Watts)।"
+        ],
+        "kn": [
+          "25 ನ್ನು 8 ರಿಂದ ಗುಣಿಸಿ.",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ವಿದ್ಯುತ್ ಶಕ್ತಿ P = 25 × 8 = 200 ವ್ಯಾಟ್ (Watts)."
+        ]
+      },
+      "explanation": {
+        "en": "Power P = V × I = 25 V × 8 A = 200 Watts. Electrical power is the rate at which radiant solar photons are converted to electrical energy.",
+        "hi": "विद्युत शक्ति P = 25 × 8 = 200 वाट (Watts)।",
+        "kn": "ವಿದ್ಯುತ್ ಶಕ್ತಿ P = 25 × 8 = 200 ವ್ಯಾಟ್ (Watts)."
+      }
+    },
+    {
+      "id": "solar.g7.003",
+      "zone": "solar",
+      "grade": 7,
+      "difficulty": 2,
+      "type": "fill_blank",
+      "concept": "photovoltaic_effect",
+      "conceptId": "ktbs.g7.sci.ch14.electric-current",
+      "curriculumId": "KTBS-G7-SCI-KN-C14",
+      "text": {
+        "en": "Solar panels directly convert light photons into electric current using the _______ effect.",
+        "hi": "सौर पैनल प्रकाश ऊर्जा को _______ प्रभाव (Photovoltaic effect) के माध्यम से सीधे विद्युत प्रवाह में बदलते हैं।",
+        "kn": "ಸೌರ ಫಲಕಗಳು ಬೆಳಕಿನ ಶಕ್ತಿಯನ್ನು ನೇರವಾಗಿ ವಿದ್ಯುತ್ ಆಗಿ ಪರಿವರ್ತಿಸುವ ಪ್ರಕ್ರಿಯೆಯನ್ನು _______ ಪರಿಣಾಮ (Photovoltaic effect) ಎನ್ನುತ್ತಾರೆ."
+      },
+      "blanks": [
+        {
+          "answer": [
+            "photovoltaic",
+            "फोटोवोल्टाइक",
+            "ದ್ಯುತಿವಿದ್ಯುತ್"
+          ]
+        }
+      ],
+      "hints": {
+        "en": [
+          "Photo + Voltaic: \"Photovoltaic\" effect.",
+          "Step 2: Consider how photovoltaic effect works: The photovoltaic effect occurs when incoming light photons dislodge electrons in silicon semiconductors, creating an electron flow (DC current)."
+        ],
+        "hi": [
+          "इसे \"फोटोवोल्टाइक\" (Photovoltaic) प्रभाव कहते हैं।",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: फोटोवोल्टाइक प्रभाव में सूर्य का प्रकाश सिलिकॉन सेमीकंडक्टर से इलेक्ट्रॉनों को मुक्त कराकर बिजली पैदा करता है।"
+        ],
+        "kn": [
+          "ಇದನ್ನು \"ದ್ಯುತಿವಿದ್ಯುತ್\" ಅಥವಾ \"ಫೋಟೋವೋಲ್ಟಾಯಿಕ್\" ಪರಿಣಾಮ ಎನ್ನಲಾಗುತ್ತದೆ.",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ಫೋಟೋವೋಲ್ಟಾಯಿಕ್ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿ ಸೂರ್ಯನ ಬೆಳಕು ಸಿಲಿಕಾನ್ ಕಣಗಳಿಂದ ಎಲೆಕ್ಟ್ರಾನ್‌ಗಳನ್ನು ಚಲಿಸುವಂತೆ ಮಾಡಿ ವಿದ್ಯುತ್ ಉತ್ಪಾದಿಸುತ್ತದೆ."
+        ]
+      },
+      "explanation": {
+        "en": "The photovoltaic effect occurs when incoming light photons dislodge electrons in silicon semiconductors, creating an electron flow (DC current).",
+        "hi": "फोटोवोल्टाइक प्रभाव में सूर्य का प्रकाश सिलिकॉन सेमीकंडक्टर से इलेक्ट्रॉनों को मुक्त कराकर बिजली पैदा करता है।",
+        "kn": "ಫೋಟೋವೋಲ್ಟಾಯಿಕ್ ಪ್ರಕ್ರಿಯೆಯಲ್ಲಿ ಸೂರ್ಯನ ಬೆಳಕು ಸಿಲಿಕಾನ್ ಕಣಗಳಿಂದ ಎಲೆಕ್ಟ್ರಾನ್‌ಗಳನ್ನು ಚಲಿಸುವಂತೆ ಮಾಡಿ ವಿದ್ಯುತ್ ಉತ್ಪಾದಿಸುತ್ತದೆ."
+      }
+    },
+    {
+      "id": "solar.g8.004",
+      "zone": "solar",
+      "grade": 8,
+      "difficulty": 2,
+      "type": "mcq",
+      "concept": "inverter_dc_to_ac",
+      "conceptId": "ktbs.g7.sci.ch14.electric-current",
+      "curriculumId": "KTBS-G7-SCI-KN-C14",
+      "text": {
+        "en": "Solar panels produce Direct Current (DC). What electronic device is required to convert DC into Alternating Current (AC) to operate standard home appliances?",
+        "hi": "सौर पैनल दिष्ट धारा (DC) बनाते हैं। घरेलू उपकरणों को चलाने के लिए DC को प्रत्यावर्ती धारा (AC) में बदलने वाले उपकरण को क्या कहते हैं?",
+        "kn": "ಸೋಲಾರ್ ಪ್ಯಾನಲ್‌ಗಳು ನೇರ ವಿದ್ಯುತ್ ಪ್ರವಾಹವನ್ನು (DC) ಉತ್ಪಾದಿಸುತ್ತವೆ. ಮನೆಯ ಉಪಕರಣಗಳಿಗೆ ಬೇಕಾದ ಆಲ್ಟರ್ನೇಟಿಂಗ್ ಕರೆಂಟ್ (AC) ಆಗಿ ಪರಿವರ್ತಿಸಲು ಯಾವ ಸಾಧನ ಬೇಕು?"
+      },
+      "options": {
+        "en": [
+          "An Inverter",
+          "A Thermometer",
+          "A Water Filter",
+          "A Barometer"
+        ],
+        "hi": [
+          "इन्वर्टर (Inverter)",
+          "थर्मामीटर",
+          "वाटर फिल्टर",
+          "बैरोमीटर"
+        ],
+        "kn": [
+          "ಇನ್ವರ್ಟರ್ (Inverter)",
+          "ಥರ್ಮಾಮೀಟರ್",
+          "ವಾಟರ್ ಫಿಲ್ಟರ್",
+          "ಬಾರೋಮೀಟರ್"
+        ]
+      },
+      "correctIndex": 0,
+      "hints": {
+        "en": [
+          "It inverts DC to AC: Inverter.",
+          "Step 2: Consider how inverter dc to ac works: An inverter uses solid-state switches and pulse-width modulation to transform raw 12V/24V DC into 230V 50Hz AC electricity."
+        ],
+        "hi": [
+          "यह उपकरण घरों में बिजली जाने पर बैटरी से पंखा चलाने के लिए भी काम आता है।",
+          "चरण 2: मुख्य वैज्ञानिक नियम याद करें: इन्वर्टर डीसी (DC) बिजली को 230V एसी (AC) में बदलता है ताकि पंखे, टीवी और मोटर चल सकें।"
+        ],
+        "kn": [
+          "ಇದು DC ಯನ್ನು AC ಯಾಗಿ ಪರಿವರ್ತಿಸುವ ಇನ್ವರ್ಟರ್.",
+          "ಹಂತ 2: ಮುಖ್ಯ ವೈಜ್ಞಾನಿಕ ನಿಯಮವನ್ನು ಗಮನಿಸಿ: ಇನ್ವರ್ಟರ್ DC ವಿದ್ಯುತ್ತನ್ನು 230V AC ವಿದ್ಯುತ್ ಆಗಿ ಪರಿವರ್ತಿಸಿ ಗೃಹೋಪಯೋಗಿ ಉಪಕರಣಗಳನ್ನು ಚಲಾಯಿಸಲು ನೆರವಾಗುತ್ತದೆ."
+        ]
+      },
+      "explanation": {
+        "en": "An inverter uses solid-state switches and pulse-width modulation to transform raw 12V/24V DC into 230V 50Hz AC electricity.",
+        "hi": "इन्वर्टर डीसी (DC) बिजली को 230V एसी (AC) में बदलता है ताकि पंखे, टीवी और मोटर चल सकें।",
+        "kn": "ಇನ್ವರ್ಟರ್ DC ವಿದ್ಯುತ್ತನ್ನು 230V AC ವಿದ್ಯುತ್ ಆಗಿ ಪರಿವರ್ತಿಸಿ ಗೃಹೋಪಯೋಗಿ ಉಪಕರಣಗಳನ್ನು ಚಲಾಯಿಸಲು ನೆರವಾಗುತ್ತದೆ."
+      }
+    }
+  ],
+  "quests": [
+    {
+      "id": "q-solar-village-01",
+      "giver": "npc_engineer_vikram",
+      "concept": "ktbs.g7.sci.ch14.electric-current",
+      "lab": "solar",
+      "title": {
+        "en": "Power the Village Grid with Solar",
+        "hi": "सौर ऊर्जा से गाँव को रोशन करें",
+        "kn": "ಸೌರಶಕ್ತಿಯಿಂದ ಗ್ರಾಮಕ್ಕೆ ವಿದ್ಯುತ್ ನೀಡಿ"
+      },
+      "objective": {
+        "en": "Configure the Solar Array Lab to generate at least 300 W so the village lights and 300 W water pump can run.",
+        "hi": "सोलर लैब में पैनल को कम से कम 300 W बिजली उत्पादन के लिए सेट करें ताकि गाँव की बत्तियाँ और 300 W पंप चल सकें।",
+        "kn": "ಗ್ರಾಮದ ದೀಪಗಳು ಮತ್ತು 300 W ಪಂಪ್ ಚಾಲನೆಯಾಗಲು ಸೋಲಾರ್ ಲ್ಯಾಬ್‌ನಲ್ಲಿ ಕನಿಷ್ಠ 300 W ವಿದ್ಯುತ್ ಉತ್ಪಾದಿಸಿ."
+      },
+      "goal": {
+        "evaluator": "solarOutput",
+        "target": {
+          "minPowerW": 300
+        }
+      },
+      "onSuccess": [
+        {
+          "effect": "setFlag",
+          "flag": "solar.installed",
+          "value": true
+        },
+        {
+          "effect": "setEntityState",
+          "target": "village_lights",
+          "state": "powered"
+        },
+        {
+          "effect": "setEntityState",
+          "target": "pump_01",
+          "state": "running"
+        },
+        {
+          "effect": "spawnEvent",
+          "event": "solar.grid.activated"
+        }
+      ],
+      "onFail": [
+        {
+          "effect": "spawnEvent",
+          "event": "solar.insufficient.power"
+        }
+      ]
+    },
+    {
+      "id": "q-farm-water-01",
+      "giver": "npc_farmer_gopal",
+      "concept": "ktbs.g7.sci.ch16.water-resource",
+      "lab": "tank",
+      "title": {
+        "en": "Supply 600 Litres Daily for Village Crops",
+        "hi": "फसलों के लिए प्रतिदिन 600 लीटर पानी की व्यवस्था करें",
+        "kn": "ಬೆಳೆಗಳಿಗೆ ಪ್ರತಿದಿನ 600 ಲೀಟರ್ ನೀರು ಪೂರೈಸಿ"
+      },
+      "objective": {
+        "en": "Adjust the Overhead Water Tank height and water depth to deliver sufficient pressure and daily flow for 600 L irrigation.",
+        "hi": "600 लीटर सिंचाई के लिए टंकी की ऊँचाई और जल स्तर सेट करके आवश्यक दाब प्राप्त करें।",
+        "kn": "600 ಲೀಟರ್ ನೀರಾವರಿಗೆ ಅಗತ್ಯವಾದ ಒತ್ತಡ ಪಡೆಯಲು ಟ್ಯಾಂಕ್ ಎತ್ತರ ಮತ್ತು ನೀರಿನ ಆಳವನ್ನು ಹೊಂದಿಸಿ."
+      },
+      "goal": {
+        "evaluator": "tankSizing",
+        "target": {
+          "dailyLitres": 600,
+          "minPressureKPa": 65
+        }
+      },
+      "onSuccess": [
+        {
+          "effect": "setFlag",
+          "flag": "tank.full",
+          "value": true
+        },
+        {
+          "effect": "setEntityState",
+          "target": "farm_irrigation",
+          "state": "active"
+        },
+        {
+          "effect": "spawnEvent",
+          "event": "tank.irrigation.ready"
+        }
+      ],
+      "onFail": [
+        {
+          "effect": "spawnEvent",
+          "event": "tank.low.pressure"
+        }
+      ]
+    }
+  ],
+  "worldRules": [
+    {
+      "id": "rule.solar.powers-village",
+      "when": {
+        "flag": "solar.installed",
+        "equals": true
+      },
+      "then": [
+        {
+          "effect": "setEntityState",
+          "target": "village_lights",
+          "state": "powered"
+        },
+        {
+          "effect": "setEntityState",
+          "target": "pump_01",
+          "state": "running"
+        }
+      ]
+    }
+  ]
+}

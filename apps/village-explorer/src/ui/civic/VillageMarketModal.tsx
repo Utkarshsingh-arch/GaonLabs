@@ -10,11 +10,14 @@ import {
   calculateMarketBill,
   calculateProfitLoss,
 } from '../../learning/civicEngines';
+import { worldStateEngine } from '../../learning/worldStateEngine';
 import { NcertModalTarget } from '../curriculum/NcertConceptModal';
 
 interface VillageMarketModalProps {
   lang: Lang;
   studentGrade: SupportedGrade;
+  riceInventoryKg?: number;
+  communityCoins?: number;
   onClose: () => void;
   onAwardXp: (amount: number, reason: string) => void;
   onExploreNcert?: (target: NcertModalTarget) => void;
@@ -87,10 +90,15 @@ const VILLAGE_SHOPS: MarketShop[] = [
 export const VillageMarketModal: React.FC<VillageMarketModalProps> = ({
   lang,
   studentGrade,
+  riceInventoryKg = 0,
+  communityCoins = 100,
   onClose,
   onAwardXp,
   onExploreNcert,
 }) => {
+  const [localRiceStock, setLocalRiceStock] = useState<number>(riceInventoryKg);
+  const [localCoins, setLocalCoins] = useState<number>(communityCoins);
+  const [sellFeedback, setSellFeedback] = useState<string | null>(null);
   const [selectedShop, setSelectedShop] = useState<MarketShop>(VILLAGE_SHOPS[0]);
   const [tab, setTab] = useState<'profit_loss' | 'discounts' | 'billing'>('profit_loss');
 
@@ -215,6 +223,40 @@ export const VillageMarketModal: React.FC<VillageMarketModalProps> = ({
               ✕
             </button>
           </div>
+        </div>
+
+        {/* Live Village Rice Mill Economy Strip */}
+        <div className="px-5 py-2 bg-emerald-950/60 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-3">
+            <span className="font-bold text-emerald-300">
+              🌾 Milled Rice Inventory: <strong>{localRiceStock} kg</strong>
+            </span>
+            <span className="text-slate-400">•</span>
+            <span className="font-bold text-amber-300">
+              🪙 Community Revenue: <strong>₹{localCoins}</strong>
+            </span>
+          </div>
+          {localRiceStock > 0 ? (
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await worldStateEngine.sellVillageRiceInventory(localRiceStock, 50);
+                if (res.soldKg > 0) {
+                  setLocalRiceStock(res.state.riceInventoryKg);
+                  setLocalCoins(res.state.coins);
+                  setSellFeedback(`Sold ${res.soldKg} kg at ₹50/kg → +₹${res.revenueInr} to village economy!`);
+                  onAwardXp(25, 'Sold Rice Mill Harvest at Market');
+                }
+              }}
+              className="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] cursor-pointer"
+            >
+              💰 Sell {localRiceStock} kg Milled Rice (₹50/kg)
+            </button>
+          ) : (
+            <span className="text-[11px] text-slate-400">
+              {sellFeedback || 'Operate the 3D Rice Mill to supply fresh rice to the market.'}
+            </span>
+          )}
         </div>
 
         {/* 5 Village Shops Strip */}

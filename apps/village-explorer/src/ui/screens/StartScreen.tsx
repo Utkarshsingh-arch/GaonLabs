@@ -20,11 +20,16 @@ import {
 import { VillageBackdrop } from './VillageBackdrop';
 import { AvatarPreviewCanvas } from './AvatarPreviewCanvas';
 
+import {
+  CurriculumFrameworkId,
+} from '../../learning/curriculum/packSchema';
+
 interface StartScreenProps {
   onStart: (profile: UserProfileRecord) => void;
   initialProfile?: UserProfileRecord | null;
   defaultName?: string;
   defaultGrade?: SupportedGrade;
+  defaultFramework?: CurriculumFrameworkId;
 }
 
 const ONBOARDING_COPY: Record<
@@ -196,10 +201,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   initialProfile,
   defaultName,
   defaultGrade,
+  defaultFramework,
 }) => {
   const [nickname, setNickname] = useState<string>(initialProfile?.nickname || defaultName || 'Ravi');
   const [lang, setLang] = useState<Lang>(initialProfile?.lang || 'en');
   const [grade, setGrade] = useState<SupportedGrade>(initialProfile?.grade || defaultGrade || 7);
+  const [framework, setFramework] = useState<CurriculumFrameworkId>(
+    initialProfile?.framework || defaultFramework || 'ncert'
+  );
   const [appearance, setAppearance] = useState<AvatarCustomization>(() =>
     decodeAvatarId(initialProfile?.avatarId)
   );
@@ -260,6 +269,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       nickname: cleanName,
       lang,
       grade,
+      framework,
       avatarId: encodedAvatarId,
       aiFeaturesEnabled,
     });
@@ -672,6 +682,39 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                           {copy.classPrefix}
                         </span>
                         <span className="text-base font-extrabold leading-none mt-0.5">{g}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3B. CURRICULUM BOARD / FRAMEWORK */}
+              <div className="space-y-1.5">
+                <span className="text-xs font-extrabold text-[#352F2A] block">
+                  Curriculum Board (ಪಠ್ಯಕ್ರಮ ಮಂಡಳಿ)
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {(
+                    [
+                      { id: 'ncert' as const, label: 'NCERT / CBSE', sub: 'National Curriculum (Class 6–12)' },
+                      { id: 'ktbs' as const, label: 'KTBS (Karnataka)', sub: 'State Board (Class 7 ಕನ್ನಡ & EN)' },
+                    ] as const
+                  ).map((fw) => {
+                    const active = framework === fw.id;
+                    return (
+                      <button
+                        key={fw.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setFramework(fw.id)}
+                        className={`px-3 py-2 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#FFEEDD] border-[#FA9C4D] text-[#352F2A] shadow-soft-sm'
+                            : 'bg-[#FBFAF9] border-[#EFECE6] text-[#636160] hover:border-[#FFD9B8]'
+                        }`}
+                      >
+                        <div className="text-xs font-extrabold">{fw.label}</div>
+                        <div className="text-[10px] text-[#636160]">{fw.sub}</div>
                       </button>
                     );
                   })}

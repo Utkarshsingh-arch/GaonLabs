@@ -34,29 +34,29 @@ export const FactoryHUD: React.FC<FactoryHUDProps> = ({
   const nextObj = getNextMissionObjective(state.completedStationIds);
 
   return (
-    <div className="fixed top-3 left-3 right-3 z-20 pointer-events-none flex flex-col items-center gap-2 font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
-      <div className="pointer-events-auto w-full max-w-5xl bg-[#FFFFFF]/95 backdrop-blur-md border border-[#EFECE6] rounded-2xl px-3.5 py-2 shadow-soft-md flex flex-wrap items-center justify-between gap-2 text-[#352F2A]">
+    <div className="fixed top-2.5 left-3 right-3 z-30 pointer-events-none flex flex-col items-center gap-2 font-['Plus_Jakarta_Sans',system-ui,sans-serif]">
+      <div className="pointer-events-auto w-full max-w-6xl bg-[#FFFFFF]/95 backdrop-blur-md border border-[#EFECE6] rounded-2xl px-3 py-1.5 shadow-soft-md flex items-center justify-between gap-2 text-[#352F2A] min-h-[46px]">
         {/* Left: Rice Mill Title & Active Objective */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="text-xl shrink-0">🌾🏭</span>
+        <div className="flex items-center gap-2 min-w-0 shrink">
+          <span className="text-lg shrink-0">🌾🏭</span>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold">
+            <div className="flex items-center gap-1.5 text-xs font-extrabold whitespace-nowrap">
               <span>Rice Mill 3D</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#FFEEDD] text-[#D47220] text-[10px] font-bold">
-                Three.js Low-Poly
+              <span className="hidden xl:inline px-2 py-0.5 rounded-full bg-[#FFEEDD] text-[#D47220] text-[10px] font-bold">
+                Interactive Process
               </span>
             </div>
-            <div className="text-[11px] text-[#636160] truncate">
+            <div className="text-[10px] text-[#636160] truncate hidden sm:block">
               🎯{' '}
               {state.missionCompleted
-                ? 'Mission Complete: Process Today’s Paddy Order!'
-                : `Next: ${nextObj.areaLabel[lang] || nextObj.areaLabel.en}`}
+                ? 'Shift Certified'
+                : nextObj.areaLabel[lang] || nextObj.areaLabel.en}
             </div>
           </div>
         </div>
 
         {/* Center Compact Production Progress & Inventory Chip */}
-        <div className="hidden lg:flex items-center gap-2 text-[11px] font-bold bg-[#FAF5EF] border border-[#EFECE6] rounded-xl px-3 py-1">
+        <div className="hidden 2xl:flex items-center gap-2 text-[11px] font-bold bg-[#FAF5EF] border border-[#EFECE6] rounded-xl px-2.5 py-1 whitespace-nowrap">
           <span>📥 {report.incomingPaddyKg} kg Paddy</span>
           <span className="text-[#D9D6D0]">→</span>
           <span className="text-[#389461]">🌾 {report.estimatedRiceOutputKg} kg Rice</span>
@@ -64,29 +64,29 @@ export const FactoryHUD: React.FC<FactoryHUDProps> = ({
           <span>📦 {report.packetsProduced}×{report.packetSizeKg}kg</span>
         </div>
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-1.5 flex-wrap">
+        {/* Right Controls — keep cleanly on a single row */}
+        <div className="flex items-center gap-1 shrink-0 whitespace-nowrap">
           <button
             type="button"
             onClick={() => setShowBoard((p) => !p)}
-            className="px-2.5 py-1 rounded-xl bg-[#FFEEDD] hover:bg-[#FFD9B8] text-[#D47220] border border-[#FFD9B8] text-[11px] font-extrabold cursor-pointer"
+            className="px-2 py-1 rounded-xl bg-[#FFEEDD] hover:bg-[#FFD9B8] text-[#D47220] border border-[#FFD9B8] text-[11px] font-extrabold cursor-pointer"
           >
-            🏭 {state.completedStationIds.length}/6 Areas
+            🏭 {state.completedStationIds.length}/6
           </button>
 
           <button
             type="button"
             onClick={onOpenMitra}
-            className="px-2.5 py-1 rounded-xl bg-[#E8F7EE] hover:bg-[#CEECDA] text-[#389461] border border-[#CEECDA] text-[11px] font-extrabold cursor-pointer"
+            className="px-2 py-1 rounded-xl bg-[#E8F7EE] hover:bg-[#CEECDA] text-[#389461] border border-[#CEECDA] text-[11px] font-extrabold cursor-pointer"
           >
             🤖 Mitra
           </button>
 
-          <span className="hidden sm:inline px-2.5 py-1 rounded-xl bg-[#FAF5EF] border border-[#EFECE6] text-[11px] font-extrabold text-[#D47220]">
-            ⚡ {xp} XP
+          <span className="hidden md:inline px-2 py-1 rounded-xl bg-[#FAF5EF] border border-[#EFECE6] text-[11px] font-extrabold text-[#D47220]">
+            ⚡ {xp}
           </span>
 
-          <div className="flex items-center gap-0.5">
+          <div className="hidden sm:flex items-center gap-0.5">
             <button
               type="button"
               onClick={() => onOrbit(-0.15)}
@@ -124,7 +124,7 @@ export const FactoryHUD: React.FC<FactoryHUDProps> = ({
           <button
             type="button"
             onClick={onTogglePause}
-            className="px-2.5 py-1 rounded-xl bg-[#FAF5EF] hover:bg-[#EFECE6] border border-[#EFECE6] text-[11px] font-extrabold cursor-pointer"
+            className="px-2 py-1 rounded-xl bg-[#FAF5EF] hover:bg-[#EFECE6] border border-[#EFECE6] text-[11px] font-extrabold cursor-pointer"
           >
             {isPaused ? '▶ Resume' : '⏸ Pause'}
           </button>
@@ -132,9 +132,9 @@ export const FactoryHUD: React.FC<FactoryHUDProps> = ({
           <button
             type="button"
             onClick={onExit}
-            className="px-3 py-1 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white text-[11px] font-extrabold cursor-pointer"
+            className="px-2.5 py-1 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white text-[11px] font-extrabold cursor-pointer"
           >
-            🚪 Exit Factory
+            🚪 Exit
           </button>
         </div>
       </div>

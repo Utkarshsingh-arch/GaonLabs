@@ -15,6 +15,8 @@ import { NcertModalTarget } from '../curriculum/NcertConceptModal';
 interface CooperativeBankModalProps {
   lang: Lang;
   studentGrade: SupportedGrade;
+  communityCoins?: number;
+  millRevenueInr?: number;
   onClose: () => void;
   onAwardXp: (amount: number, reason: string) => void;
   onExploreNcert?: (target: NcertModalTarget) => void;
@@ -23,6 +25,8 @@ interface CooperativeBankModalProps {
 export const CooperativeBankModal: React.FC<CooperativeBankModalProps> = ({
   lang,
   studentGrade,
+  communityCoins = 100,
+  millRevenueInr = 0,
   onClose,
   onAwardXp,
   onExploreNcert,
@@ -136,10 +140,24 @@ export const CooperativeBankModal: React.FC<CooperativeBankModalProps> = ({
           </button>
         </div>
 
-        {/* Simulated Disclaimer Strip */}
-        <div className="px-5 py-1.5 bg-sky-950/50 border-b border-slate-800 text-[11px] text-sky-200 flex items-center justify-between">
-          <span>🎓 100% Educational Virtual Simulation — No real bank accounts or payments are ever connected.</span>
-          <span className="font-bold text-amber-300">Balance: ₹{bankBalance}</span>
+        {/* Simulated Disclaimer Strip + Village Economy Link */}
+        <div className="px-5 py-1.5 bg-sky-950/50 border-b border-slate-800 text-[11px] text-sky-200 flex flex-wrap items-center justify-between gap-2">
+          <span>🎓 Educational Virtual Simulation — Village Treasury: <strong className="text-emerald-300">₹{communityCoins}</strong> (Mill Revenue: <strong className="text-amber-300">₹{millRevenueInr}</strong>)</span>
+          <div className="flex items-center gap-2">
+            {millRevenueInr > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPrincipal(millRevenueInr);
+                  setTab('interest');
+                }}
+                className="px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold cursor-pointer"
+              >
+                Use ₹{millRevenueInr} Mill Revenue in SI/CI
+              </button>
+            )}
+            <span className="font-bold text-amber-300">Balance: ₹{bankBalance}</span>
+          </div>
         </div>
 
         {/* Tabs */}

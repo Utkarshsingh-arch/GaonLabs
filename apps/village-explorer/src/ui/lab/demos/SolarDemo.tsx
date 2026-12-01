@@ -1,24 +1,23 @@
 import React, { useState } from 'react';
 import { Lang } from '../../../learning/types';
+import { evaluateSolarOutput } from '../../../learning/worldStateEngine';
 
 interface SolarDemoProps {
   lang: Lang;
+  onEvaluate?: (result: { passed: boolean; metrics: Record<string, number> }) => void;
 }
 
-export const SolarDemo: React.FC<SolarDemoProps> = ({ lang }) => {
+export const SolarDemo: React.FC<SolarDemoProps> = ({ lang, onEvaluate }) => {
   const [timeHour, setTimeHour] = useState<number>(12); // 6 AM (6) to 6 PM (18)
   const [cleanlinessPercent, setCleanlinessPercent] = useState<number>(90); // 30% to 100%
+  const [installFeedback, setInstallFeedback] = useState<'none' | 'success' | 'fail'>('none');
 
-  const ratedPowerW = 500; // 500W solar panel array
-
-  // Calculate sun angle from horizon (0 deg at 6:00 and 18:00, 90 deg at 12:00)
-  const normalizedTime = (timeHour - 6) / 12; // 0 to 1
-  const sunAngleRad = normalizedTime * Math.PI; // 0 to PI
-  const sinAngle = Math.max(0, Math.sin(sunAngleRad));
-
-  const actualPowerW = Math.round(ratedPowerW * sinAngle * (cleanlinessPercent / 100));
-  const ledBulbsPowered = Math.floor(actualPowerW / 15); // 15W village LED bulb
-  const canRunPump = actualPowerW >= 300; // 300W DC irrigation pump
+  const normalizedTime = (timeHour - 6) / 12;
+  const sinAngle = Math.max(0, Math.sin(normalizedTime * Math.PI));
+  const { powerW: actualPowerW, ledBulbsPowered, canRunPump } = evaluateSolarOutput(
+    { timeHour, cleanlinessPercent, ratedPowerW: 500 },
+    300
+  );
 
   const t = {
     en: {
@@ -178,6 +177,48 @@ export const SolarDemo: React.FC<SolarDemoProps> = ({ lang }) => {
 
       <div className="bg-slate-800/50 rounded-lg p-2.5 border border-slate-700/60 text-[11px] text-slate-300 leading-relaxed">
         {t.scienceNote}
+      </div>
+
+      {/* Reactive Village Trigger */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-1 border-t border-slate-800">
+        <button
+          type="button"
+          onClick={() => {
+            setInstallFeedback(canRunPump ? 'success' : 'fail');
+            onEvaluate?.({
+              passed: canRunPump,
+              metrics: {
+                powerW: actualPowerW,
+                timeHour,
+                cleanlinessPercent,
+              },
+            });
+          }}
+          className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer shadow ${
+            canRunPump
+              ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+              : 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40'
+          }`}
+        >
+          {lang === 'hi'
+            ? '⚡ गाँव की बत्तियाँ व पंप चालू करें (≥300 W)'
+            : lang === 'kn'
+            ? '⚡ ಗ್ರಾಮದ ದೀಪಗಳು ಮತ್ತು ಪಂಪ್ ಚಾಲನೆ ಮಾಡಿ (≥300 W)'
+            : '⚡ Install Solar Grid for Village (≥ 300 W)'}
+        </button>
+
+        {installFeedback === 'success' && (
+          <span className="text-[11px] font-bold text-emerald-400">
+            {lang === 'kn'
+              ? '✅ ಸೌರ ಗ್ರಿಡ್ ಸ್ಥಾಪಿತವಾಗಿದೆ! ಬೀದಿ ದೀಪಗಳು ಮತ್ತು ಪಂಪ್ ಸಕ್ರಿಯವಾಗಿವೆ.'
+              : '✅ Solar Grid Installed! Village street lights & water pump are now powered.'}
+          </span>
+        )}
+        {installFeedback === 'fail' && (
+          <span className="text-[11px] font-bold text-rose-400">
+            ⚠️ Need at least 300 W! Move Sun Angle near 12:00 or clean panel dust.
+          </span>
+        )}
       </div>
     </div>
   );
