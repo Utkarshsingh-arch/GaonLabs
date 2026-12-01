@@ -16,32 +16,43 @@ import { prisma } from '../../shared/database/prisma';
 
 export class StemLensService implements IStemLensService {
   private getApiKey(): string {
-    const key =
-      env.GEMINI_API_KEY ||
-      process.env.GEMINI_API_KEY ||
-      env.XAI_API_KEY ||
-      process.env.XAI_API_KEY ||
-      process.env.GROQ_API_KEY ||
-      '';
+    const key = env.API_KEY || process.env.API_KEY || '';
     if (!key) {
-      logger.warn('[StemLensService] No AI API key (GEMINI_API_KEY / XAI_API_KEY) configured in environment.');
+      logger.warn('[StemLensService] API_KEY is not configured in .env.');
     }
     return key;
   }
 
   private getApiBaseUrl(): string {
-    if (env.GEMINI_API_KEY || process.env.GEMINI_API_KEY) {
-      return env.GEMINI_API_URL || 'https://generativelanguage.googleapis.com/v1beta/openai';
+    const configured = (env.AI_BASE_URL || process.env.AI_BASE_URL || '').trim().replace(/\/$/, '');
+    if (configured) {
+      return configured;
     }
-    return env.XAI_API_URL || 'https://api.x.ai/v1';
+
+    const model = this.getChatModel().toLowerCase();
+    const key = this.getApiKey();
+
+    if (model.startsWith('gemini') || key.startsWith('AIza') || key.startsWith('AQ.')) {
+      return 'https://generativelanguage.googleapis.com/v1beta/openai';
+    }
+    if (model.startsWith('grok') || key.startsWith('xai-')) {
+      return 'https://api.x.ai/v1';
+    }
+    if (key.startsWith('gsk_') || model.startsWith('llama') || model.startsWith('mixtral')) {
+      return 'https://api.groq.com/openai/v1';
+    }
+    if (key.startsWith('sk-or-')) {
+      return 'https://openrouter.ai/api/v1';
+    }
+    return 'https://api.openai.com/v1';
   }
 
   private getChatModel(): string {
-    return env.GEMINI_MODEL || process.env.GEMINI_MODEL || env.AI_MODEL || process.env.AI_MODEL || '';
+    return (env.MODEL_NAME || process.env.MODEL_NAME || '').trim();
   }
 
   private getImageModel(): string {
-    return env.AI_IMAGE_MODEL || process.env.AI_IMAGE_MODEL || this.getChatModel();
+    return this.getChatModel();
   }
 
   getManifest(): FeatureModuleManifest {
@@ -60,10 +71,10 @@ export class StemLensService implements IStemLensService {
       STEM_LENS_MANIFEST.featureFlagKey,
       learnerContext
         ? {
-            environment: 'development',
-            learnerCategory: learnerContext.learnerCategory,
-            organisationId: learnerContext.institution?.schoolId,
-          }
+          environment: 'development',
+          learnerCategory: learnerContext.learnerCategory,
+          organisationId: learnerContext.institution?.schoolId,
+        }
         : undefined
     );
 
@@ -239,12 +250,12 @@ export class StemLensService implements IStemLensService {
   async generateImage(prompt: string): Promise<StemLensGenerateImageResponse> {
     const apiKey = this.getApiKey();
     if (!apiKey) {
-      throw new Error('AI API key is missing. Please configure GEMINI_API_KEY or XAI_API_KEY in your .env file.');
+      throw new Error('API_KEY is missing. Please configure API_KEY in your .env file.');
     }
 
     const imageModel = this.getImageModel();
     if (!imageModel) {
-      throw new Error('AI image model name is missing. Please configure AI_IMAGE_MODEL or GEMINI_MODEL in your .env file.');
+      throw new Error('MODEL_NAME is missing. Please configure MODEL_NAME in your .env file.');
     }
 
     const apiUrl = `${this.getApiBaseUrl()}/images/generations`;
@@ -261,7 +272,6 @@ export class StemLensService implements IStemLensService {
         model: imageModel,
         prompt,
         n: 1,
-        response_format: 'url',
       }),
     });
 
@@ -271,19 +281,25 @@ export class StemLensService implements IStemLensService {
       throw new Error(`AI Image Generation failed (${response.status}): ${errText}`);
     }
 
-    const result = (await response.json()) as { data?: Array<{ url: string }> };
-
-    if (!result.data || result.data.length === 0 || !result.data[0].url) {
-      throw new Error('No image URL returned from AI image generation service.');
-    }
-
-    return {
-      imageUrl: result.data[0].url,
-      prompt,
-      model: imageModel,
-      timestamp: new Date().toISOString(),
+    const result = (await response.json()) as {
+      data?: Array<{ url?: string; b64_json?: string }>;
     };
-  }
+
+      const item = result.data?.[0];
+      const imageUrl =
+        item?.url || (item?.b64_json ? `data:image/png;base64,${item.b64_json}` : '');
+
+      if (!imageUrl) {
+        throw new Error('No image URL or base64 data returned from AI image generation service.');
+      }
+
+      return {
+        imageUrl,
+        prompt,
+        model: imageModel,
+        timestamp: new Date().toISOString(),
+      };
+    }
 
   /**
    * Handles multimodal chat:
@@ -293,67 +309,67 @@ export class StemLensService implements IStemLensService {
    * 4. Persists the assistant's response & generated image URL in Supabase.
    * 5. Returns the complete response with session metadata.
    */
-  async chat(request: StemLensChatRequest): Promise<StemLensChatResponse> {
-    const apiKey = this.getApiKey();
-    if (!apiKey) {
-      throw new Error('AI API key is missing. Please configure GEMINI_API_KEY or XAI_API_KEY in your .env file.');
-    }
+  async chat(request: StemLensChatRequest): Promise < StemLensChatResponse > {
+      const apiKey = this.getApiKey();
+      if(!apiKey) {
+        throw new Error('API_KEY is missing. Please configure API_KEY in your .env file.');
+      }
 
     const chatModel = this.getChatModel();
-    if (!chatModel) {
-      throw new Error('AI model name is missing. Please configure GEMINI_MODEL or AI_MODEL in your .env file.');
-    }
+      if(!chatModel) {
+        throw new Error('MODEL_NAME is missing. Please configure MODEL_NAME in your .env file.');
+      }
 
     const trimmedMsg = (request.message || '').trim();
-    const userId = request.userId || 'student-robin';
+      const userId = request.userId || 'student-robin';
 
-    // 1. Ensure or retrieve persistent session in Supabase
-    let activeSessionId = request.sessionId;
-    let sessionTitle = 'New STEM Investigation';
+      // 1. Ensure or retrieve persistent session in Supabase
+      let activeSessionId = request.sessionId;
+      let sessionTitle = 'New STEM Investigation';
 
-    if (activeSessionId) {
-      const existingSession = await prisma.stemLensSession.findUnique({
-        where: { id: activeSessionId },
-      });
-      if (existingSession) {
-        sessionTitle = existingSession.title;
-        // If session still has default title, update it with student's first prompt
-        if (
-          existingSession.title === 'New STEM Investigation' &&
-          trimmedMsg &&
-          trimmedMsg.length > 2
-        ) {
+      if(activeSessionId) {
+        const existingSession = await prisma.stemLensSession.findUnique({
+          where: { id: activeSessionId },
+        });
+        if (existingSession) {
+          sessionTitle = existingSession.title;
+          // If session still has default title, update it with student's first prompt
+          if (
+            existingSession.title === 'New STEM Investigation' &&
+            trimmedMsg &&
+            trimmedMsg.length > 2
+          ) {
+            const newTitle =
+              trimmedMsg.length > 36 ? trimmedMsg.slice(0, 36) + '...' : trimmedMsg;
+            await prisma.stemLensSession.update({
+              where: { id: activeSessionId },
+              data: { title: newTitle },
+            });
+            sessionTitle = newTitle;
+          }
+        } else {
+          // ID didn't exist in DB, create new
           const newTitle =
-            trimmedMsg.length > 36 ? trimmedMsg.slice(0, 36) + '...' : trimmedMsg;
-          await prisma.stemLensSession.update({
-            where: { id: activeSessionId },
-            data: { title: newTitle },
+            trimmedMsg.length > 36 ? trimmedMsg.slice(0, 36) + '...' : trimmedMsg || 'STEM Specimen Analysis';
+          const created = await prisma.stemLensSession.create({
+            data: { id: activeSessionId, title: newTitle, userId },
           });
-          sessionTitle = newTitle;
+          sessionTitle = created.title;
         }
       } else {
-        // ID didn't exist in DB, create new
+        // Create fresh session in Supabase
         const newTitle =
           trimmedMsg.length > 36 ? trimmedMsg.slice(0, 36) + '...' : trimmedMsg || 'STEM Specimen Analysis';
         const created = await prisma.stemLensSession.create({
-          data: { id: activeSessionId, title: newTitle, userId },
+          data: { title: newTitle, userId },
         });
+        activeSessionId = created.id;
         sessionTitle = created.title;
       }
-    } else {
-      // Create fresh session in Supabase
-      const newTitle =
-        trimmedMsg.length > 36 ? trimmedMsg.slice(0, 36) + '...' : trimmedMsg || 'STEM Specimen Analysis';
-      const created = await prisma.stemLensSession.create({
-        data: { title: newTitle, userId },
-      });
-      activeSessionId = created.id;
-      sessionTitle = created.title;
-    }
 
     // 2. Prepare image data URL if present
     let dataUrl: string | undefined = undefined;
-    if (request.imageBase64) {
+      if(request.imageBase64) {
       dataUrl = request.imageBase64.trim();
       if (!dataUrl.startsWith('data:')) {
         const mime = request.imageMimeType || 'image/jpeg';
@@ -394,9 +410,8 @@ export class StemLensService implements IStemLensService {
         )
         .trim();
 
-      const enhancedPrompt = `High quality educational STEM science diagram, clean labeled flat style: ${
-        visualPrompt || trimmedMsg || 'STEM concept'
-      }`;
+      const enhancedPrompt = `High quality educational STEM science diagram, clean labeled flat style: ${visualPrompt || trimmedMsg || 'STEM concept'
+        }`;
 
       try {
         logger.info(
@@ -458,76 +473,95 @@ export class StemLensService implements IStemLensService {
     }
 
     logger.info(
-      `[StemLensService] Sending prompt to xAI Grok (sessionId: ${activeSessionId}, hasImage: ${Boolean(
-        dataUrl
-      )}, hasGeneratedVisual: ${Boolean(generatedImageUrl)})...`
-    );
+        `[StemLensService] Sending prompt to AI (sessionId: ${activeSessionId}, model: ${chatModel}, hasImage: ${Boolean(
+          dataUrl
+        )}, hasGeneratedVisual: ${Boolean(generatedImageUrl)})...`
+      );
 
-    const response = await fetch(apiUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: chatModel,
-        messages,
-        temperature: 0.6,
-      }),
-    });
+    let answer = '';
+    let totalTokens: number | undefined;
+    let responseModel: string | undefined;
 
-    if (!response.ok) {
-      const errText = await response.text();
-      logger.error(`[StemLensService] AI Chat API error (${response.status}): ${errText}`);
-      throw new Error(`AI Chat API error (${response.status}): ${errText}`);
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: chatModel,
+            messages,
+            temperature: 0.6,
+          }),
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          if (generatedImageUrl) {
+            logger.warn(`[StemLensService] AI Chat API returned ${response.status} after image generation; returning generated image.`);
+            answer = `Here is the generated STEM visual diagram for **"${trimmedMsg}"**.`;
+          } else {
+            logger.error(`[StemLensService] AI Chat API error (${response.status}): ${errText}`);
+            throw new Error(`AI Chat API error (${response.status}): ${errText}`);
+          }
+        } else {
+          const result = (await response.json()) as any;
+          answer =
+            result.choices?.[0]?.message?.content ||
+            'I was unable to generate a response for this query. Please try again.';
+          totalTokens = result.usage?.total_tokens;
+          responseModel = result.model;
+        }
+      } catch (chatErr: any) {
+        if (generatedImageUrl) {
+          logger.warn(`[StemLensService] Chat completion fallback after image generation: ${chatErr?.message}`);
+          answer = `Here is the generated STEM visual diagram for **"${trimmedMsg}"**.`;
+        } else {
+          throw chatErr;
+        }
+      }
+
+      // If an image was also generated alongside the description, add a brief visual header
+        if (generatedImageUrl && !answer.startsWith('Here is the generated STEM visual')) {
+          answer = `### STEM Visual Diagram & Mechanical Analysis\n\n${answer}`;
+        }
+
+        const imageModel = this.getImageModel();
+        const resolvedModel = generatedImageUrl
+      ?`${imageModel || chatModel}${responseModel ? ` + ${responseModel}` : ''}`
+      : responseModel || chatModel;
+
+        // 6. Persist Assistant Response in Database
+        const assistantMsgRecord = await prisma.stemLensMessage.create({
+          data: {
+            sessionId: activeSessionId,
+            role: 'assistant',
+            content: answer,
+            generatedImageUrl: generatedImageUrl || null,
+            model: resolvedModel,
+            tokensUsed: totalTokens || null,
+          },
+        });
+
+        // Update session updatedAt timestamp
+        await prisma.stemLensSession.update({
+          where: { id: activeSessionId },
+          data: { updatedAt: new Date() },
+        });
+
+        return {
+          sessionId: activeSessionId,
+          sessionTitle,
+          userMessageId: userMsgRecord.id,
+          assistantMessageId: assistantMsgRecord.id,
+          reply: answer,
+          generatedImageUrl,
+          model: resolvedModel,
+          timestamp: assistantMsgRecord.createdAt.toISOString(),
+          tokensUsed: totalTokens,
+        };
+      }
     }
 
-    const result = (await response.json()) as any;
-    let answer =
-      result.choices?.[0]?.message?.content ||
-      'I was unable to generate a response for this query. Please try again.';
-    const totalTokens = result.usage?.total_tokens;
-
-    // If an image was also generated alongside the description, add a brief visual header
-    if (generatedImageUrl) {
-      answer = `### STEM Visual Diagram & Mechanical Analysis\n\n${answer}`;
-    }
-
-    const imageModel = this.getImageModel();
-    const resolvedModel = generatedImageUrl
-      ? `${imageModel || chatModel} + ${chatModel}`
-      : result.model || chatModel;
-
-    // 6. Persist Assistant Response in Database
-    const assistantMsgRecord = await prisma.stemLensMessage.create({
-      data: {
-        sessionId: activeSessionId,
-        role: 'assistant',
-        content: answer,
-        generatedImageUrl: generatedImageUrl || null,
-        model: resolvedModel,
-        tokensUsed: totalTokens || null,
-      },
-    });
-
-    // Update session updatedAt timestamp
-    await prisma.stemLensSession.update({
-      where: { id: activeSessionId },
-      data: { updatedAt: new Date() },
-    });
-
-    return {
-      sessionId: activeSessionId,
-      sessionTitle,
-      userMessageId: userMsgRecord.id,
-      assistantMessageId: assistantMsgRecord.id,
-      reply: answer,
-      generatedImageUrl,
-      model: resolvedModel,
-      timestamp: assistantMsgRecord.createdAt.toISOString(),
-      tokensUsed: totalTokens,
-    };
-  }
-}
-
-export const stemLensService = new StemLensService();
+    export const stemLensService = new StemLensService();

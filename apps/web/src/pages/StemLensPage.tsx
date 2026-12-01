@@ -375,7 +375,7 @@ export const StemLensPage: React.FC = () => {
         id: `msg-err-${Date.now()}`,
         sessionId: activeSessionId,
         role: 'assistant',
-        content: `Error: Unable to connect to xAI Grok. ${err.message || 'Please check your connection and XAI_API_KEY in .env.'
+        content: `Error: Unable to connect to AI service. ${err.message || 'Please check your connection, API_KEY, and MODEL_NAME in .env.'
           }`,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
