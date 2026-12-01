@@ -20,8 +20,8 @@ build/
 # Database & Persistent storage
 *.sqlite
 *.sqlite-journal
-data/
-db/
+/data/
+/db/
 infrastructure/data/
 
 # IDE & OS

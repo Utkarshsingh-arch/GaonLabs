@@ -5,6 +5,70 @@ import { createApp } from '../app';
 describe('Engineering Learning API Routes (/api/v1/engineering)', () => {
   const app = createApp();
 
+  it('lists extensible universities starting with VTU and supports state/query filtering', async () => {
+    const res = await request(app).get('/api/v1/engineering/institutions');
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data[0].id).toBe('vtu');
+    expect(res.body.data.some((i: { id: string }) => i.id === 'other')).toBe(true);
+
+    const karnataka = await request(app).get(
+      '/api/v1/engineering/institutions?state=Karnataka'
+    );
+    expect(karnataka.status).toBe(200);
+    expect(karnataka.body.data.some((i: { id: string }) => i.id === 'vtu')).toBe(true);
+
+    const addInst = await request(app).post('/api/v1/engineering/institutions').send({
+      id: 'nitk-surathkal',
+      name: 'National Institute of Technology Karnataka (NITK)',
+      shortName: 'NITK, Surathkal',
+      state: 'Karnataka',
+      institutionType: 'central_institute',
+    });
+    expect(addInst.status).toBe(201);
+  });
+
+  it('saves and retrieves undergraduate engineering profile and blocks overwriting Asha school account', async () => {
+    const saveEng = await request(app).post('/api/v1/engineering/profiles').send({
+      email: 'robin.eng@gaonlab.demo',
+      studentName: 'Robin',
+      educationLevel: 'undergraduate',
+      academicStream: 'engineering',
+      universityId: 'vtu',
+      universityName: 'Visvesvaraya Technological University (VTU)',
+      universityState: 'Karnataka',
+      academicFramework: 'AICTE Model Curriculum Aligned',
+      engineeringBranchId: 'cse',
+      engineeringBranchName: 'Computer Science Engineering',
+      currentSemester: 1,
+    });
+    expect(saveEng.status).toBe(200);
+    expect(saveEng.body.data.universityId).toBe('vtu');
+    expect(saveEng.body.data.academicFramework).toBe('AICTE Model Curriculum Aligned');
+    expect(saveEng.body.data.engineeringBranchId).toBe('cse');
+    expect(saveEng.body.data.currentSemester).toBe(1);
+
+    const getEng = await request(app).get('/api/v1/engineering/profiles/robin.eng%40gaonlab.demo');
+    expect(getEng.status).toBe(200);
+    expect(getEng.body.data.educationLevel).toBe('undergraduate');
+
+    const badAsha = await request(app).post('/api/v1/engineering/profiles').send({
+      email: 'asha.cbse@gaonlab.demo',
+      studentName: 'Asha Rao',
+      educationLevel: 'undergraduate',
+      academicStream: 'engineering',
+      engineeringBranchId: 'cse',
+      currentSemester: 1,
+    });
+    expect(badAsha.status).toBe(400);
+
+    const cleanupRes = await request(app).post('/api/v1/engineering/cleanup/asha');
+    expect(cleanupRes.status).toBe(200);
+    expect(cleanupRes.body.data.restoredProfile.educationLevel).toBe('school');
+    expect(cleanupRes.body.data.restoredProfile.boardId).toBe('CBSE');
+    expect(cleanupRes.body.data.restoredProfile.grade).toBe(8);
+  });
+
   it('lists 6 engineering branches with only CSE active', async () => {
     const res = await request(app).get('/api/v1/engineering/branches');
     expect(res.status).toBe(200);
@@ -57,13 +121,13 @@ describe('Engineering Learning API Routes (/api/v1/engineering)', () => {
 
   it('validates and persists real student lesson progress without XP', async () => {
     const bad = await request(app).post('/api/v1/engineering/progress').send({
-      studentId: 'asha',
+      studentId: 'student.eng',
       status: 'xp_boost',
     });
     expect(bad.status).toBe(400);
 
     const postRes = await request(app).post('/api/v1/engineering/progress').send({
-      studentId: 'asha@gaonlabs.demo',
+      studentId: 'student.eng@gaonlab.demo',
       subjectId: 'c-programming',
       moduleId: 'c-mod-1-algorithms',
       lessonId: 'c-mod-1-lesson-1',
@@ -73,7 +137,7 @@ describe('Engineering Learning API Routes (/api/v1/engineering)', () => {
     expect(postRes.body.data.status).toBe('completed');
 
     const getRes = await request(app).get(
-      '/api/v1/engineering/progress/asha%40gaonlabs.demo'
+      '/api/v1/engineering/progress/student.eng%40gaonlab.demo'
     );
     expect(getRes.status).toBe(200);
     expect(getRes.body.count).toBe(1);

@@ -54,6 +54,23 @@ export function loadEngineeringProgress(studentId: string): StudentEngineeringPr
   }
 }
 
+/**
+ * Targeted cleanup for Asha Rao's school account (Phase 7):
+ * Safely removes any erroneously created engineering progress keys associated
+ * with Asha's school identifiers without modifying her school session or school data.
+ */
+export function cleanupAshaEngineeringArtifacts(): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  const erroneousIdentifiers = ['asha.cbse@gaonlab.demo', 'learner-demo-asha'];
+  try {
+    for (const id of erroneousIdentifiers) {
+      window.localStorage.removeItem(getStorageKey(id));
+    }
+  } catch {
+    // Ignore storage access errors cleanly
+  }
+}
+
 export function saveEngineeringProgress(
   state: StudentEngineeringProgressState
 ): StudentEngineeringProgressState {

@@ -11,11 +11,27 @@ import {
   Briefcase,
   Building2,
   ShieldCheck,
+  Search,
 } from 'lucide-react';
 import { fetchBoards, fetchCatalogue, getApiBaseUrl } from '../services/api';
-import { getPortalRouteForAccountType } from '../services/demoAuth';
+import { getPortalRouteForAccountType, getPortalRouteForProfile } from '../services/demoAuth';
 import { signUpKaushalUser, signUpStudent } from '../services/supabase';
 import { AccountPortalType, EducationBoard } from '../types';
+import { ENGINEERING_BRANCHES } from '../features/engineering/data/engineeringBranches';
+import {
+  ACADEMIC_FRAMEWORKS,
+  filterInstitutions,
+  getInstitutionStates,
+} from '../features/engineering/data/engineeringInstitutions';
+import {
+  applyAcademicStreamChange,
+  applyBranchChange,
+  applyEducationLevelChange,
+  applyUniversityChange,
+  createInitialStudentRegistrationState,
+  resolveRegistrationMetadata,
+  validateStudentRegistration,
+} from '../features/engineering/services/registrationFlow';
 
 const SIGNUP_TABS: Array<{
   id: AccountPortalType;
@@ -71,10 +87,13 @@ export const SignupPage: React.FC = () => {
   const [confirmPassword, setConfirmPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
-  // Student Learning states
-  const [boardId, setBoardId] = useState<string>('CBSE');
-  const [grade, setGrade] = useState<number>(8);
-  const [medium, setMedium] = useState<string>('en');
+  // Student Learning states (School + Undergraduate Engineering)
+  const [regFlow, setRegFlow] = useState(createInitialStudentRegistrationState);
+  const [universityQuery, setUniversityQuery] = useState<string>('');
+  const [universityStateFilter, setUniversityStateFilter] = useState<string>('All States');
+  const boardId = regFlow.boardId;
+  const grade = regFlow.grade;
+  const medium = regFlow.medium;
 
   // Adult Worker & Employer states
   const [isAdultConfirmed, setIsAdultConfirmed] = useState<boolean>(false);
@@ -119,7 +138,7 @@ export const SignupPage: React.FC = () => {
         ];
 
   useEffect(() => {
-    if (activePortal !== 'LEARNER') return;
+    if (activePortal !== 'LEARNER' || regFlow.educationLevel !== 'school') return;
     setIsCheckingCurriculum(true);
     fetchCatalogue({ boardId, grade, medium })
       .then((res) => {
@@ -133,7 +152,7 @@ export const SignupPage: React.FC = () => {
       .finally(() => {
         setIsCheckingCurriculum(false);
       });
-  }, [activePortal, boardId, grade, medium]);
+  }, [activePortal, regFlow.educationLevel, boardId, grade, medium]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,6 +169,14 @@ export const SignupPage: React.FC = () => {
       return;
     }
 
+    if (activePortal === 'LEARNER') {
+      const learnerError = validateStudentRegistration(regFlow);
+      if (learnerError) {
+        setAuthError(learnerError);
+        return;
+      }
+    }
+
     if (activePortal === 'ADULT_WORKER' && !isAdultConfirmed) {
       setAuthError('Please confirm that you are 18 years or older to open an adult Kaushal employment passport.');
       return;
@@ -161,25 +188,82 @@ export const SignupPage: React.FC = () => {
     }
 
     setIsLoading(true);
+    let destinationRoute = getPortalRouteForAccountType(activePortal);
 
     try {
       if (activePortal === 'LEARNER') {
-        const selectedBoardObj = boards.find((b) => b.id === boardId);
-        const mediumObj = availableMediums.find((m) => m.code === medium);
+        if (regFlow.educationLevel === 'undergraduate') {
+          const meta = resolveRegistrationMetadata(regFlow);
+          const { profile } = await signUpStudent({
+            accountType: 'LEARNER',
+            name: name.trim() || 'Student',
+            email: email.trim(),
+            password,
+            educationLevel: 'undergraduate',
+            academicStream: 'engineering',
+            universityId: regFlow.universityId,
+            universityName: meta.universityName,
+            universityState: meta.universityState,
+            academicFramework: meta.academicFrameworkLabel,
+            engineeringBranchId: regFlow.engineeringBranchId,
+            engineeringBranchName: meta.engineeringBranchName,
+            currentSemester: Number(regFlow.currentSemester),
+            boardId: 'ENGINEERING',
+            boardName: meta.universityName,
+            grade: 0,
+            medium: 'en',
+            mediumName: 'English',
+          });
 
-        await signUpStudent({
-          accountType: 'LEARNER',
-          name: name.trim() || 'Student',
-          email: email.trim(),
-          password,
-          boardId,
-          boardName: selectedBoardObj?.name || boardId,
-          grade,
-          medium,
-          mediumName: mediumObj?.name || medium,
-          schoolName: 'Govt. Model School',
-        });
-        setSuccessMessage('Student account successfully created! Redirecting to your dashboard...');
+          // Best-effort backend academic profile persistence
+          try {
+            const baseUrl = getApiBaseUrl();
+            await fetch(`${baseUrl}/api/v1/engineering/profiles`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                accountId: profile.accountId,
+                studentName: profile.name,
+                email: profile.email,
+                educationLevel: 'undergraduate',
+                academicStream: 'engineering',
+                universityId: profile.universityId,
+                universityName: profile.universityName,
+                universityState: profile.universityState,
+                academicFramework: profile.academicFramework,
+                engineeringBranchId: profile.engineeringBranchId,
+                engineeringBranchName: profile.engineeringBranchName,
+                currentSemester: profile.currentSemester,
+              }),
+            });
+          } catch {
+            // Offline-first fallback already persisted in local profile store
+          }
+
+          destinationRoute = getPortalRouteForProfile(profile);
+          setSuccessMessage(
+            'Engineering account successfully created! Redirecting to your Engineering Dashboard...'
+          );
+        } else {
+          const selectedBoardObj = boards.find((b) => b.id === boardId);
+          const mediumObj = availableMediums.find((m) => m.code === medium);
+
+          const { profile } = await signUpStudent({
+            accountType: 'LEARNER',
+            name: name.trim() || 'Student',
+            email: email.trim(),
+            password,
+            educationLevel: 'school',
+            boardId,
+            boardName: selectedBoardObj?.name || boardId,
+            grade,
+            medium,
+            mediumName: mediumObj?.name || medium,
+            schoolName: 'Govt. Model School',
+          });
+          destinationRoute = getPortalRouteForProfile(profile);
+          setSuccessMessage('Student account successfully created! Redirecting to your dashboard...');
+        }
       } else {
         const { profile } = await signUpKaushalUser({
           accountType: activePortal,
@@ -236,7 +320,7 @@ export const SignupPage: React.FC = () => {
       }
 
       setTimeout(() => {
-        navigate(getPortalRouteForAccountType(activePortal));
+        navigate(destinationRoute);
       }, 900);
     } catch (err: any) {
       console.error('Sign up error:', err);
@@ -388,99 +472,388 @@ export const SignupPage: React.FC = () => {
 
           {/* Role-Specific Fields: STUDENT LEARNING */}
           {activePortal === 'LEARNER' && (
-            <>
+            <div className="space-y-5">
+              {/* Step 1: Education Level Selection */}
               <div>
-                <label className="block text-xs font-bold text-[#352F2A] mb-2">Select Education Board *</label>
+                <label className="block text-xs font-bold text-[#352F2A] mb-2">
+                  Select Education Level *
+                </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
-                    onClick={() => setBoardId('CBSE')}
+                    onClick={() => setRegFlow((prev) => applyEducationLevelChange(prev, 'school'))}
                     className={`p-3.5 rounded-2xl border text-left transition-all ${
-                      boardId === 'CBSE'
+                      regFlow.educationLevel === 'school'
                         ? 'border-[#FA9C4D] bg-[#FFEEDD]/60 shadow-soft-sm'
                         : 'border-[#EFECE6] bg-[#FBFAF9] hover:bg-[#FAF5EF]'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-extrabold text-[#352F2A]">CBSE</span>
-                      {boardId === 'CBSE' && (
+                      <span className="text-xs font-extrabold text-[#352F2A]">School</span>
+                      {regFlow.educationLevel === 'school' && (
                         <span className="text-[10px] font-bold text-[#48AF76] bg-[#CEECDA] px-2 py-0.5 rounded-full">
                           Selected
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-[#636160]">Central Board of Secondary Education (NCERT)</p>
+                    <p className="text-[11px] text-[#636160]">
+                      Class 6–12 • CBSE &amp; State Board Curriculum
+                    </p>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => setBoardId('KARNATAKA_STATE_BOARD')}
+                    onClick={() =>
+                      setRegFlow((prev) => applyEducationLevelChange(prev, 'undergraduate'))
+                    }
                     className={`p-3.5 rounded-2xl border text-left transition-all ${
-                      boardId === 'KARNATAKA_STATE_BOARD'
+                      regFlow.educationLevel === 'undergraduate'
                         ? 'border-[#FA9C4D] bg-[#FFEEDD]/60 shadow-soft-sm'
                         : 'border-[#EFECE6] bg-[#FBFAF9] hover:bg-[#FAF5EF]'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-extrabold text-[#352F2A]">Karnataka State Board</span>
-                      {boardId === 'KARNATAKA_STATE_BOARD' && (
+                      <span className="text-xs font-extrabold text-[#352F2A]">Undergraduate</span>
+                      {regFlow.educationLevel === 'undergraduate' && (
                         <span className="text-[10px] font-bold text-[#48AF76] bg-[#CEECDA] px-2 py-0.5 rounded-full">
                           Selected
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] text-[#636160]">Karnataka School Examination Board (KTBS / DSERT)</p>
+                    <p className="text-[11px] text-[#636160]">
+                      College / University Programs (B.E. / B.Tech Engineering)
+                    </p>
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-[#352F2A] mb-1.5">Class / Grade *</label>
-                  <select
-                    value={grade}
-                    onChange={(e) => setGrade(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 text-xs bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D] focus:bg-[#FFFFFF] transition-all"
-                  >
-                    {[6, 7, 8, 9, 10, 11, 12].map((g) => (
-                      <option key={g} value={g}>
-                        Class {g} {g === 8 ? '(Recommended)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              {/* SCHOOL FLOW */}
+              {regFlow.educationLevel === 'school' && (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-[#352F2A] mb-2">
+                      Select Education Board *
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setRegFlow((prev) => ({ ...prev, boardId: 'CBSE' }))}
+                        className={`p-3.5 rounded-2xl border text-left transition-all ${
+                          boardId === 'CBSE'
+                            ? 'border-[#FA9C4D] bg-[#FFEEDD]/60 shadow-soft-sm'
+                            : 'border-[#EFECE6] bg-[#FBFAF9] hover:bg-[#FAF5EF]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-extrabold text-[#352F2A]">CBSE</span>
+                          {boardId === 'CBSE' && (
+                            <span className="text-[10px] font-bold text-[#48AF76] bg-[#CEECDA] px-2 py-0.5 rounded-full">
+                              Selected
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#636160]">
+                          Central Board of Secondary Education (NCERT)
+                        </p>
+                      </button>
 
-                <div>
-                  <label className="block text-xs font-bold text-[#352F2A] mb-1.5">Medium of Instruction *</label>
-                  <select
-                    value={medium}
-                    onChange={(e) => setMedium(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D] focus:bg-[#FFFFFF] transition-all"
-                  >
-                    {availableMediums.map((m) => (
-                      <option key={m.code} value={m.code}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRegFlow((prev) => ({ ...prev, boardId: 'KARNATAKA_STATE_BOARD' }))
+                        }
+                        className={`p-3.5 rounded-2xl border text-left transition-all ${
+                          boardId === 'KARNATAKA_STATE_BOARD'
+                            ? 'border-[#FA9C4D] bg-[#FFEEDD]/60 shadow-soft-sm'
+                            : 'border-[#EFECE6] bg-[#FBFAF9] hover:bg-[#FAF5EF]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-extrabold text-[#352F2A]">
+                            Karnataka State Board
+                          </span>
+                          {boardId === 'KARNATAKA_STATE_BOARD' && (
+                            <span className="text-[10px] font-bold text-[#48AF76] bg-[#CEECDA] px-2 py-0.5 rounded-full">
+                              Selected
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#636160]">
+                          Karnataka School Examination Board (KTBS / DSERT)
+                        </p>
+                      </button>
+                    </div>
+                  </div>
 
-              <div className="p-3 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] flex items-center justify-between text-xs">
-                <span className="text-[#636160] font-medium">Curriculum Database Ingestion:</span>
-                {isCheckingCurriculum ? (
-                  <span className="text-[#9E9B97] font-semibold">Checking repository...</span>
-                ) : isCurriculumAvailable ? (
-                  <span className="text-[#48AF76] font-bold flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> {curriculumCount} Prescribed Subjects Available
-                  </span>
-                ) : (
-                  <span className="text-[#FA9C4D] font-bold flex items-center gap-1">
-                    <AlertTriangle className="w-3.5 h-3.5" /> Ingestion Pending
-                  </span>
-                )}
-              </div>
-            </>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[#352F2A] mb-1.5">
+                        Class / Grade *
+                      </label>
+                      <select
+                        value={grade}
+                        onChange={(e) =>
+                          setRegFlow((prev) => ({ ...prev, grade: Number(e.target.value) }))
+                        }
+                        className="w-full px-3.5 py-2.5 text-xs bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D] focus:bg-[#FFFFFF] transition-all"
+                      >
+                        {[6, 7, 8, 9, 10, 11, 12].map((g) => (
+                          <option key={g} value={g}>
+                            Class {g} {g === 8 ? '(Recommended)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#352F2A] mb-1.5">
+                        Medium of Instruction *
+                      </label>
+                      <select
+                        value={medium}
+                        onChange={(e) =>
+                          setRegFlow((prev) => ({ ...prev, medium: e.target.value }))
+                        }
+                        className="w-full px-3.5 py-2.5 text-xs bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D] focus:bg-[#FFFFFF] transition-all"
+                      >
+                        {availableMediums.map((m) => (
+                          <option key={m.code} value={m.code}>
+                            {m.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] flex items-center justify-between text-xs">
+                    <span className="text-[#636160] font-medium">
+                      Curriculum Database Ingestion:
+                    </span>
+                    {isCheckingCurriculum ? (
+                      <span className="text-[#9E9B97] font-semibold">Checking repository...</span>
+                    ) : isCurriculumAvailable ? (
+                      <span className="text-[#48AF76] font-bold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> {curriculumCount} Prescribed Subjects
+                        Available
+                      </span>
+                    ) : (
+                      <span className="text-[#FA9C4D] font-bold flex items-center gap-1">
+                        <AlertTriangle className="w-3.5 h-3.5" /> Ingestion Pending
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* UNDERGRADUATE FLOW */}
+              {regFlow.educationLevel === 'undergraduate' && (
+                <div className="space-y-4">
+                  {/* Step 2: Academic Stream */}
+                  <div>
+                    <label className="block text-xs font-bold text-[#352F2A] mb-2">
+                      Select Your Academic Stream *
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRegFlow((prev) => applyAcademicStreamChange(prev, 'engineering'))
+                        }
+                        className={`p-3.5 rounded-2xl border text-left transition-all ${
+                          regFlow.academicStream === 'engineering'
+                            ? 'border-[#FA9C4D] bg-[#FFEEDD]/60 shadow-soft-sm'
+                            : 'border-[#EFECE6] bg-[#FBFAF9] hover:bg-[#FAF5EF]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-extrabold text-[#352F2A]">Engineering</span>
+                          <span className="text-[10px] font-bold text-[#48AF76] bg-[#CEECDA] px-2 py-0.5 rounded-full">
+                            Active
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#636160]">
+                          B.E. / B.Tech Undergraduate Engineering Programs
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled
+                        className="p-3.5 rounded-2xl border border-[#EFECE6] bg-[#FBFAF9]/60 text-left opacity-65 cursor-not-allowed"
+                      >
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-extrabold text-[#636160]">
+                            Other Undergraduate Streams
+                          </span>
+                          <span className="text-[10px] font-bold text-[#9E9B97] bg-[#F8F4EE] px-2 py-0.5 rounded-full">
+                            Coming Soon
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#9E9B97]">
+                          Science, Commerce &amp; Degree streams reserved for upcoming releases
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Step 3: University / Academic Authority */}
+                  {regFlow.academicStream === 'engineering' && (
+                    <div className="space-y-3 p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6]">
+                      <div>
+                        <label className="block text-xs font-bold text-[#352F2A] mb-1">
+                          Select Your University / Academic Authority *
+                        </label>
+                        <p className="text-[11px] text-[#636160] mb-2.5">
+                          Search across Indian engineering universities or select Other / Not Listed.
+                        </p>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-2.5">
+                          <div className="sm:col-span-2 relative">
+                            <Search className="w-3.5 h-3.5 text-[#9E9B97] absolute left-3 top-1/2 -translate-y-1/2" />
+                            <input
+                              type="text"
+                              value={universityQuery}
+                              onChange={(e) => setUniversityQuery(e.target.value)}
+                              placeholder="Search university (e.g. VTU, Anna, SPPU, JNTUH)..."
+                              className="w-full pl-9 pr-3 py-2 text-xs bg-[#FFFFFF] border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
+                            />
+                          </div>
+                          <select
+                            aria-label="Filter universities by state"
+                            value={universityStateFilter}
+                            onChange={(e) => setUniversityStateFilter(e.target.value)}
+                            className="px-3 py-2 text-xs bg-[#FFFFFF] border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
+                          >
+                            {getInstitutionStates().map((st) => (
+                              <option key={st} value={st}>
+                                {st}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <select
+                          aria-label="Select Your University or Academic Authority"
+                          value={regFlow.universityId}
+                          onChange={(e) =>
+                            setRegFlow((prev) => applyUniversityChange(prev, e.target.value))
+                          }
+                          className="w-full px-3.5 py-2.5 text-xs bg-[#FFFFFF] border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
+                        >
+                          <option value="">-- Choose University / Academic Authority --</option>
+                          {filterInstitutions(universityQuery, universityStateFilter).map(
+                            (inst) => (
+                              <option key={inst.id} value={inst.id}>
+                                {inst.name} {inst.state !== 'All States' ? `(${inst.state})` : ''}
+                              </option>
+                            )
+                          )}
+                        </select>
+
+                        {regFlow.universityId === 'other' && (
+                          <div className="mt-2.5">
+                            <label className="block text-[11px] font-bold text-[#352F2A] mb-1">
+                              Specify Institution Name *
+                            </label>
+                            <input
+                              type="text"
+                              value={regFlow.customUniversityName}
+                              onChange={(e) =>
+                                setRegFlow((prev) => ({
+                                  ...prev,
+                                  customUniversityName: e.target.value,
+                                }))
+                              }
+                              placeholder="Enter your university or autonomous college name"
+                              className="w-full px-3.5 py-2 text-xs bg-[#FFFFFF] border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#636160] mb-1">
+                          Curriculum Framework (Optional — Separate from University)
+                        </label>
+                        <select
+                          value={regFlow.academicFramework}
+                          onChange={(e) =>
+                            setRegFlow((prev) => ({
+                              ...prev,
+                              academicFramework: e.target.value,
+                            }))
+                          }
+                          className="w-full px-3.5 py-2 text-xs bg-[#FFFFFF] border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
+                        >
+                          <option value="">Optional: Specify curriculum scheme</option>
+                          {ACADEMIC_FRAMEWORKS.map((fw) => (
+                            <option key={fw.id} value={fw.id}>
+                              {fw.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Step 4: Engineering Branch Selection */}
+                  {regFlow.academicStream === 'engineering' &&
+                    regFlow.universityId &&
+                    (regFlow.universityId !== 'other' ||
+                      regFlow.customUniversityName.trim().length > 0) && (
+                      <div>
+                        <label className="block text-xs font-bold text-[#352F2A] mb-1.5">
+                          Select Your Engineering Branch *
+                        </label>
+                        <select
+                          aria-label="Select Your Engineering Branch"
+                          value={regFlow.engineeringBranchId}
+                          onChange={(e) =>
+                            setRegFlow((prev) => applyBranchChange(prev, e.target.value))
+                          }
+                          className="w-full px-3.5 py-2.5 text-xs bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D] focus:bg-[#FFFFFF] transition-all"
+                        >
+                          <option value="">-- Choose Engineering Branch --</option>
+                          {ENGINEERING_BRANCHES.map((branch) => (
+                            <option key={branch.id} value={branch.id}>
+                              {branch.shortName} ({branch.code})
+                              {branch.availability === 'active' ? ' — Sem 1 Active' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                  {/* Step 5: Semester Selection */}
+                  {regFlow.academicStream === 'engineering' &&
+                    regFlow.engineeringBranchId && (
+                      <div>
+                        <label className="block text-xs font-bold text-[#352F2A] mb-1.5">
+                          Select Your Current Semester *
+                        </label>
+                        <select
+                          aria-label="Select Your Current Semester"
+                          value={regFlow.currentSemester}
+                          onChange={(e) =>
+                            setRegFlow((prev) => ({
+                              ...prev,
+                              currentSemester: e.target.value ? Number(e.target.value) : '',
+                            }))
+                          }
+                          className="w-full px-3.5 py-2.5 text-xs bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D] focus:bg-[#FFFFFF] transition-all"
+                        >
+                          <option value="">-- Choose Semester --</option>
+                          {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                            <option key={sem} value={sem}>
+                              Semester {sem}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                </div>
+              )}
+            </div>
           )}
 
           {/* Role-Specific Fields: APPLYING FOR EMPLOYMENT (ADULT_WORKER) */}

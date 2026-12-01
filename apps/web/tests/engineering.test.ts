@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { ENGINEERING_BRANCHES } from '../src/features/engineering/data/engineeringBranches';
+import {
+  ACADEMIC_FRAMEWORKS,
+  ENGINEERING_INSTITUTIONS,
+  filterInstitutions,
+  getInstitutionStates,
+} from '../src/features/engineering/data/engineeringInstitutions';
 import { CSE_SEMESTERS } from '../src/features/engineering/data/cseSemesters';
 import {
   CSE_SEMESTER_1_SUBJECTS,
@@ -21,10 +27,129 @@ import {
   stepFetchDecodeExecute,
 } from '../src/features/engineering/engine/engineeringLabEngines';
 import {
+  cleanupAshaEngineeringArtifacts,
   deriveModuleProgressStatus,
   evaluateQuestionAnswer,
   loadEngineeringProgress,
 } from '../src/features/engineering/services/engineeringStorage';
+import {
+  applyAcademicStreamChange,
+  applyBranchChange,
+  applyEducationLevelChange,
+  applyUniversityChange,
+  createInitialStudentRegistrationState,
+  resolveRegistrationMetadata,
+  validateStudentRegistration,
+} from '../src/features/engineering/services/registrationFlow';
+import {
+  DEMO_PROFILES,
+  getPortalRouteForProfile,
+  isEngineeringStudentProfile,
+} from '../src/services/demoAuth';
+
+describe('Dynamic Registration, Institutions & Student Routing (Phases 1-2 & 7)', () => {
+  it('lists VTU first, supports multi-state search, includes Other/Not Listed, and separates AICTE frameworks', () => {
+    expect(ENGINEERING_INSTITUTIONS[0].id).toBe('vtu');
+    expect(ENGINEERING_INSTITUTIONS[0].name).toContain('Visvesvaraya Technological University');
+    expect(ENGINEERING_INSTITUTIONS.some((i) => i.id === 'other')).toBe(true);
+    expect(getInstitutionStates()).toContain('Karnataka');
+    expect(getInstitutionStates()).toContain('Tamil Nadu');
+
+    const karnatakaMatches = filterInstitutions('vtu', 'Karnataka');
+    expect(karnatakaMatches[0].id).toBe('vtu');
+    expect(filterInstitutions('', 'Tamil Nadu').some((i) => i.id === 'anna-university')).toBe(true);
+    expect(ACADEMIC_FRAMEWORKS.some((f) => f.id === 'aicte-aligned')).toBe(true);
+    expect(ENGINEERING_INSTITUTIONS.some((i) => i.id.toLowerCase() === 'aicte')).toBe(false);
+  });
+
+  it('validates conditional registration flow and cascades dependent field resets', () => {
+    // School default passes CBSE validation (TEST 1)
+    let form = createInitialStudentRegistrationState();
+    expect(form.educationLevel).toBe('school');
+    expect(validateStudentRegistration(form)).toBeNull();
+
+    // Switch to Undergraduate (TEST 2-4)
+    form = applyEducationLevelChange(form, 'undergraduate');
+    expect(validateStudentRegistration(form)).toMatch(/engineering/i);
+
+    form = applyAcademicStreamChange(form, 'engineering');
+    expect(validateStudentRegistration(form)).toMatch(/university/i);
+
+    form = applyUniversityChange(form, 'vtu');
+    expect(validateStudentRegistration(form)).toMatch(/branch/i);
+
+    form = applyBranchChange(form, 'cse');
+    expect(validateStudentRegistration(form)).toMatch(/semester/i);
+
+    form = { ...form, currentSemester: 1, academicFramework: 'aicte-aligned' };
+    expect(validateStudentRegistration(form)).toBeNull();
+
+    const meta = resolveRegistrationMetadata(form);
+    expect(meta.universityName).toContain('VTU');
+    expect(meta.universityState).toBe('Karnataka');
+    expect(meta.engineeringBranchName).toContain('Computer Science');
+    expect(meta.academicFrameworkLabel).toContain('AICTE');
+
+    // Cascading reset: changing branch resets currentSemester
+    const changedBranch = applyBranchChange(form, 'ece');
+    expect(changedBranch.currentSemester).toBe('');
+    expect(validateStudentRegistration(changedBranch)).toMatch(/semester/i);
+
+    // Other / Not Listed requires custom institution name
+    const otherInst = applyUniversityChange(form, 'other');
+    expect(validateStudentRegistration(otherInst)).toMatch(/enter the name/i);
+  });
+
+  it('routes School students (including Asha Rao) to /app/dashboard and Engineering students to /engineering', () => {
+    expect(DEMO_PROFILES.asha.educationLevel).toBe('school');
+    expect(DEMO_PROFILES.asha.boardId).toBe('CBSE');
+    expect(DEMO_PROFILES.asha.grade).toBe(8);
+    expect(isEngineeringStudentProfile(DEMO_PROFILES.asha)).toBe(false);
+    expect(getPortalRouteForProfile(DEMO_PROFILES.asha)).toBe('/app/dashboard');
+
+    const engProfile = {
+      accountType: 'LEARNER' as const,
+      name: 'Karthik N',
+      email: 'karthik.vtu@example.com',
+      educationLevel: 'undergraduate' as const,
+      academicStream: 'engineering' as const,
+      universityId: 'vtu',
+      universityName: 'Visvesvaraya Technological University (VTU)',
+      engineeringBranchId: 'cse',
+      engineeringBranchName: 'Computer Science Engineering',
+      currentSemester: 1,
+      boardId: 'ENGINEERING',
+      boardName: 'Visvesvaraya Technological University (VTU)',
+      grade: 0,
+      medium: 'en',
+      mediumName: 'English',
+      subjects: [],
+    };
+    expect(isEngineeringStudentProfile(engProfile)).toBe(true);
+    expect(getPortalRouteForProfile(engProfile)).toBe('/engineering');
+  });
+
+  it('safely removes any accidental Asha engineering localStorage artifacts without affecting school fields', () => {
+    const store = new Map<string, string>();
+    store.set('gaonlabs:engineering:progress:v1:asha.cbse@gaonlab.demo', '{"lessonProgress":{}}');
+    store.set('gaonlabs:engineering:progress:v1:learner-demo-asha', '{"lessonProgress":{}}');
+    store.set('gaonlabs:engineering:progress:v1:eng.student@gaonlab.demo', '{"lessonProgress":{"l1":{}}}');
+
+    (globalThis as any).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+        removeItem: (k: string) => store.delete(k),
+      },
+    };
+
+    cleanupAshaEngineeringArtifacts();
+    expect(store.has('gaonlabs:engineering:progress:v1:asha.cbse@gaonlab.demo')).toBe(false);
+    expect(store.has('gaonlabs:engineering:progress:v1:learner-demo-asha')).toBe(false);
+    expect(store.has('gaonlabs:engineering:progress:v1:eng.student@gaonlab.demo')).toBe(true);
+    delete (globalThis as any).window;
+  });
+});
 
 describe('Engineering Curriculum Architecture Integrity', () => {
   it('defines all 6 branches with CSE active and 5 planned branches', () => {

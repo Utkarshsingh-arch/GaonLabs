@@ -10,8 +10,13 @@ import {
   Briefcase,
   Building2,
   ClipboardCheck,
+  GraduationCap,
 } from 'lucide-react';
-import { getDemoSession, getPortalRouteForAccountType } from '../services/demoAuth';
+import {
+  getDemoSession,
+  getPortalRouteForProfile,
+  isEngineeringStudentProfile,
+} from '../services/demoAuth';
 import { signOutStudent } from '../services/supabase';
 
 const LANDING_SCROLL_THRESHOLD = 40;
@@ -95,7 +100,7 @@ export const Navbar: React.FC = () => {
                   </Link>
 
                   <Link
-                    to={getPortalRouteForAccountType(session.accountType)}
+                    to={getPortalRouteForProfile(session)}
                     className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FFEEDD] hover:bg-[#FFD9B8] transition-colors text-xs font-bold text-[#D47220] shadow-soft-sm"
                   >
                     <span>Skill Passport</span>
@@ -113,11 +118,30 @@ export const Navbar: React.FC = () => {
                   </Link>
 
                   <Link
-                    to={getPortalRouteForAccountType(session.accountType)}
+                    to={getPortalRouteForProfile(session)}
                     className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FFEEDD] hover:bg-[#FFD9B8] transition-colors text-xs font-bold text-[#D47220] shadow-soft-sm"
                   >
                     <Building2 className="w-3.5 h-3.5" />
                     <span>Employer Portal</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </>
+              ) : isEngineeringStudentProfile(session) ? (
+                <>
+                  <Link
+                    to="/engineering/subjects"
+                    className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-2xl bg-[#FAF5EF] border border-[#EFECE6] hover:bg-[#FFEEDD] text-[#352F2A] hover:text-[#D47220] text-xs font-bold transition shadow-soft-sm"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-[#FA9C4D]" />
+                    <span>Engineering Subjects</span>
+                  </Link>
+
+                  <Link
+                    to="/engineering"
+                    className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FFEEDD] hover:bg-[#FFD9B8] transition-colors text-xs font-bold text-[#D47220] shadow-soft-sm"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>Engineering Dashboard</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </>
@@ -148,7 +172,7 @@ export const Navbar: React.FC = () => {
                   </Link>
 
                   <Link
-                    to={getPortalRouteForAccountType(session.accountType)}
+                    to={getPortalRouteForProfile(session)}
                     className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-[#FFEEDD] hover:bg-[#FFD9B8] transition-colors text-xs font-bold text-[#D47220] shadow-soft-sm"
                   >
                     <span>Go to Dashboard</span>

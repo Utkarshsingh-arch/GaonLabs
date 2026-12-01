@@ -1,10 +1,15 @@
 export type AccountPortalType = 'LEARNER' | 'ADULT_WORKER' | 'EMPLOYER';
 
+export type EducationLevel = 'school' | 'undergraduate';
+export type AcademicStream = 'engineering';
+
 export interface DemoProfile {
   accountType?: AccountPortalType;
   accountId?: string;
   name: string;
   email: string;
+  educationLevel?: EducationLevel;
+  // School fields
   boardId: string;
   boardName: string;
   grade: number;
@@ -13,6 +18,16 @@ export interface DemoProfile {
   subjects: string[];
   schoolName?: string;
   interests?: string;
+  // Undergraduate / Engineering fields
+  academicStream?: AcademicStream;
+  universityId?: string;
+  universityName?: string;
+  universityState?: string;
+  academicFramework?: string;
+  engineeringBranchId?: string;
+  engineeringBranchName?: string;
+  currentSemester?: number;
+  // Kaushal Worker / Employer fields
   district?: string;
   town?: string;
   preferredLanguage?: 'en' | 'hi' | 'kn';
