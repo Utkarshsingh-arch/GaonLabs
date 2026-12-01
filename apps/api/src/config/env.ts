@@ -34,6 +34,8 @@ const envSchema = z.object({
   GATEWAY_SATS_MODE: z.enum(['LIVE', 'CACHED', 'MOCK', 'OFF']).default('OFF'),
   API_KEY: z.string().optional().default(process.env.API_KEY || ''),
   MODEL_NAME: z.string().optional().default(process.env.MODEL_NAME || ''),
+  CHAT_MODEL_NAME: z.string().optional().default(process.env.CHAT_MODEL_NAME || ''),
+  IMAGE_MODEL_NAME: z.string().optional().default(process.env.IMAGE_MODEL_NAME || ''),
   AI_BASE_URL: z.string().optional().default(process.env.AI_BASE_URL || ''),
 });
 

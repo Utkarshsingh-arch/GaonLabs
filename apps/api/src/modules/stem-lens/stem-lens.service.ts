@@ -14,9 +14,76 @@ import { env } from '../../config/env';
 import { logger } from '../../shared/utils/logger';
 import { prisma } from '../../shared/database/prisma';
 
+type AiEnvKey = 'API_KEY' | 'MODEL_NAME' | 'CHAT_MODEL_NAME' | 'IMAGE_MODEL_NAME' | 'AI_BASE_URL';
+
+const IMAGE_ONLY_MODEL_PREFIXES = [
+  'gpt-image-',
+  'dall-e-',
+  'grok-imagine-',
+  'imagen-',
+] as const;
+
+interface VendorDefaultModels {
+  host: string;
+  chatModel: string;
+  imageModel: string;
+}
+
+const VENDOR_DEFAULT_MODELS: readonly VendorDefaultModels[] = [
+  {
+    host: 'api.x.ai',
+    chatModel: 'grok-4.20-0309-non-reasoning',
+    imageModel: 'grok-imagine-image',
+  },
+  {
+    host: 'generativelanguage.googleapis.com',
+    chatModel: 'gemini-2.5-flash',
+    imageModel: 'imagen-3.0-generate-002',
+  },
+  {
+    host: 'api.groq.com',
+    chatModel: 'llama-3.3-70b-versatile',
+    imageModel: 'gpt-image-1',
+  },
+];
+
+const DEFAULT_VENDOR_MODELS: Omit<VendorDefaultModels, 'host'> = {
+  chatModel: 'gpt-4o-mini',
+  imageModel: 'gpt-image-1',
+};
+
+/** Returns true when a model ID only supports image generation endpoints. */
+export function isImageOnlyModel(model: string): boolean {
+  const normalized = model.trim().toLowerCase();
+  if (!normalized) {
+    return false;
+  }
+  const baseName = normalized.includes('/')
+    ? normalized.slice(normalized.lastIndexOf('/') + 1)
+    : normalized;
+  return IMAGE_ONLY_MODEL_PREFIXES.some((prefix) => baseName.startsWith(prefix));
+}
+
+function getVendorDefaultModels(baseUrl: string): Omit<VendorDefaultModels, 'host'> {
+  let host: string;
+  try {
+    host = new URL(baseUrl).hostname.toLowerCase();
+  } catch {
+    host = baseUrl.toLowerCase();
+  }
+  const matched = VENDOR_DEFAULT_MODELS.find(
+    (vendor) => host === vendor.host || host.endsWith(`.${vendor.host}`)
+  );
+  return matched ?? DEFAULT_VENDOR_MODELS;
+}
+
 export class StemLensService implements IStemLensService {
+  private readEnv(key: AiEnvKey): string {
+    return (process.env[key] ?? env[key] ?? '').trim();
+  }
+
   private getApiKey(): string {
-    const key = env.API_KEY || process.env.API_KEY || '';
+    const key = this.readEnv('API_KEY');
     if (!key) {
       logger.warn('[StemLensService] API_KEY is not configured in .env.');
     }
@@ -24,15 +91,25 @@ export class StemLensService implements IStemLensService {
   }
 
   private getApiBaseUrl(): string {
-    const configured = (env.AI_BASE_URL || process.env.AI_BASE_URL || '').trim().replace(/\/$/, '');
+    const configured = this.readEnv('AI_BASE_URL').replace(/\/$/, '');
     if (configured) {
       return configured;
     }
 
-    const model = this.getChatModel().toLowerCase();
+    // Read raw env model IDs directly here so getChatModel()/getImageModel() can call getApiBaseUrl() without recursing.
+    const model = (
+      this.readEnv('CHAT_MODEL_NAME') ||
+      this.readEnv('MODEL_NAME') ||
+      this.readEnv('IMAGE_MODEL_NAME')
+    ).toLowerCase();
     const key = this.getApiKey();
 
-    if (model.startsWith('gemini') || key.startsWith('AIza') || key.startsWith('AQ.')) {
+    if (
+      model.startsWith('gemini') ||
+      model.startsWith('imagen') ||
+      key.startsWith('AIza') ||
+      key.startsWith('AQ.')
+    ) {
       return 'https://generativelanguage.googleapis.com/v1beta/openai';
     }
     if (model.startsWith('grok') || key.startsWith('xai-')) {
@@ -47,12 +124,36 @@ export class StemLensService implements IStemLensService {
     return 'https://api.openai.com/v1';
   }
 
-  private getChatModel(): string {
-    return (env.MODEL_NAME || process.env.MODEL_NAME || '').trim();
+  getChatModel(): string {
+    const chatModel = this.readEnv('CHAT_MODEL_NAME');
+    if (chatModel) {
+      return chatModel;
+    }
+
+    const model = this.readEnv('MODEL_NAME');
+    if (!model) {
+      return '';
+    }
+    if (isImageOnlyModel(model)) {
+      return getVendorDefaultModels(this.getApiBaseUrl()).chatModel;
+    }
+    return model;
   }
 
-  private getImageModel(): string {
-    return this.getChatModel();
+  getImageModel(): string {
+    const imageModel = this.readEnv('IMAGE_MODEL_NAME');
+    if (imageModel) {
+      return imageModel;
+    }
+
+    const model = this.readEnv('MODEL_NAME');
+    if (!model) {
+      return '';
+    }
+    if (isImageOnlyModel(model)) {
+      return model;
+    }
+    return getVendorDefaultModels(this.getApiBaseUrl()).imageModel;
   }
 
   getManifest(): FeatureModuleManifest {
@@ -110,11 +211,6 @@ export class StemLensService implements IStemLensService {
         isArchived: false,
       },
       orderBy: { updatedAt: 'desc' },
-      include: {
-        messages: {
-          orderBy: { createdAt: 'asc' },
-        },
-      },
     });
 
     return sessions.map((s) => ({
@@ -124,17 +220,7 @@ export class StemLensService implements IStemLensService {
       isArchived: s.isArchived,
       createdAt: s.createdAt.toISOString(),
       updatedAt: s.updatedAt.toISOString(),
-      messages: s.messages.map((m) => ({
-        id: m.id,
-        sessionId: m.sessionId,
-        role: m.role as any,
-        content: m.content,
-        imageUrl: m.imageUrl,
-        generatedImageUrl: m.generatedImageUrl,
-        model: m.model,
-        tokensUsed: m.tokensUsed,
-        createdAt: m.createdAt.toISOString(),
-      })),
+      messages: [],
     }));
   }
 
