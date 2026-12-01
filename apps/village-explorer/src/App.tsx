@@ -20,6 +20,22 @@ import { StartScreen } from './ui/screens/StartScreen';
 import { AvatarPreviewCanvas } from './ui/screens/AvatarPreviewCanvas';
 import { ProgressScreen } from './ui/screens/ProgressScreen';
 import { MitraHelper } from './ui/mitra/MitraHelper';
+import {
+  SimulatorPanelType,
+  VillageSimulatorDock,
+} from './ui/simulation/VillageSimulatorDock';
+import { MissionBoardModal } from './ui/simulation/MissionBoardModal';
+import { WhatIfModal } from './ui/simulation/WhatIfModal';
+import { SustainabilityDashboardModal } from './ui/simulation/SustainabilityDashboardModal';
+import { FarmJourneyModal } from './ui/simulation/FarmJourneyModal';
+import { BuilderTerrainModal } from './ui/simulation/BuilderTerrainModal';
+import { villageSimStore, VillageStoreSnapshot } from './simulation/villageStore';
+import { QuestBanner } from './ui/story/QuestBanner';
+import { StoryJournal } from './ui/story/StoryJournal';
+import { InvestigationPanel } from './ui/story/InvestigationPanel';
+import { StoryChoicePanel } from './ui/story/StoryChoicePanel';
+import { storyRunner, StoryRunnerSnapshot } from './story/StoryRunner';
+import { StoryClueNode } from './story/StoryState';
 import { VILLAGE_BUILDINGS, BuildingPlacement } from './game/data/villageEntities';
 import { CivicCenterId, VillageEventDef, VillageNpcDef } from './game/data/civicExpansionData';
 import { decodeAvatarId } from './game/graphics/avatarAppearance';
@@ -38,6 +54,16 @@ export default function App(): React.JSX.Element {
   const [showStartScreen, setShowStartScreen] = useState<boolean>(false);
   const [showProgressScreen, setShowProgressScreen] = useState<boolean>(false);
   const [showMitraHelper, setShowMitraHelper] = useState<boolean>(false);
+  const [mitraInitialTab, setMitraInitialTab] = useState<'context' | 'challenge' | 'labs'>('context');
+  const [activeSimPanel, setActiveSimPanel] = useState<SimulatorPanelType | null>(null);
+  const [simSnapshot, setSimSnapshot] = useState<VillageStoreSnapshot>(() =>
+    villageSimStore.getSnapshot()
+  );
+  const [storySnapshot, setStorySnapshot] = useState<StoryRunnerSnapshot>(() =>
+    storyRunner.getSnapshot()
+  );
+  const [storyModal, setStoryModal] = useState<'journal' | 'investigation' | 'decision' | null>(null);
+  const [focusedClue, setFocusedClue] = useState<StoryClueNode | null>(null);
   const [activeLabZoneId, setActiveLabZoneId] = useState<ZoneId | null>(null);
   const [activeLearningHouse, setActiveLearningHouse] = useState<BuildingPlacement | null>(null);
   const [activeCivicCenter, setActiveCivicCenter] = useState<CivicCenterId | null>(null);
@@ -69,6 +95,15 @@ export default function App(): React.JSX.Element {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (activeNcertTarget) handleCloseNcertModal();
+        else if (storyModal) {
+          setStoryModal(null);
+          setFocusedClue(null);
+          eventBus.emit('lab:close');
+        }
+        else if (activeSimPanel) {
+          setActiveSimPanel(null);
+          eventBus.emit('lab:close');
+        }
         else if (activeNpc) handleCloseNpc();
         else if (activeCivicCenter) handleCloseCivicCenter();
         else if (activeLabZoneId) handleCloseLab();
@@ -79,7 +114,7 @@ export default function App(): React.JSX.Element {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeNcertTarget, activeNpc, activeCivicCenter, activeLabZoneId, activeLearningHouse, showMitraHelper, showProgressScreen]);
+  }, [activeNcertTarget, storyModal, activeSimPanel, activeNpc, activeCivicCenter, activeLabZoneId, activeLearningHouse, showMitraHelper, showProgressScreen]);
 
   // Optional handoff parameters from GaonLab main dashboard (?name=Asha&grade=8&embed=1)
   const [urlDefaults] = useState<{ name?: string; grade?: number }>(() => {
@@ -123,6 +158,52 @@ export default function App(): React.JSX.Element {
     }
 
     hydrate();
+
+    const unsubSim = villageSimStore.subscribe((snap) => {
+      setSimSnapshot(snap);
+    });
+    villageSimStore.hydrate();
+
+    const handleOpenSimPanel = (panel: SimulatorPanelType) => {
+      setActiveLabZoneId(null);
+      setActiveLearningHouse(null);
+      setActiveCivicCenter(null);
+      setActiveSimPanel(panel);
+      eventBus.emit('lab:open', panel);
+    };
+    eventBus.on('sim:openPanel', handleOpenSimPanel);
+
+    const unsubStory = storyRunner.subscribe((snap) => {
+      setStorySnapshot(snap);
+    });
+    storyRunner.hydrate();
+
+    const refreshProfileXp = async () => {
+      const p = await progressStore.getProfile();
+      if (p) {
+        setProfile(p);
+        setTotalXp(p.xp);
+      }
+    };
+
+    const handleOpenClueInspect = (clue: StoryClueNode) => {
+      setFocusedClue(clue);
+      setStoryModal('investigation');
+      eventBus.emit('lab:open', clue.id);
+    };
+
+    eventBus.on('story:openClueInspect', handleOpenClueInspect);
+    eventBus.on('story:completed', refreshProfileXp);
+    eventBus.on('passport:updated', refreshProfileXp);
+
+    return () => {
+      unsubSim();
+      unsubStory();
+      eventBus.off('sim:openPanel', handleOpenSimPanel);
+      eventBus.off('story:openClueInspect', handleOpenClueInspect);
+      eventBus.off('story:completed', refreshProfileXp);
+      eventBus.off('passport:updated', refreshProfileXp);
+    };
   }, []);
 
   // Initialize Phaser Game instance
@@ -278,9 +359,9 @@ export default function App(): React.JSX.Element {
   const currentGrade = normalizeSupportedGrade(profile?.grade);
 
   return (
-    <div className="gaonlab-theme relative w-screen h-screen bg-[#FBFAF9] text-[#352F2A] flex flex-col items-center justify-center overflow-hidden">
+    <div className="gaonlab-theme relative w-screen h-screen min-h-[320px] min-w-[300px] bg-[#FBFAF9] text-[#352F2A] flex flex-col items-center justify-center overflow-hidden">
       {/* Phaser Canvas Container */}
-      <div ref={gameContainerRef} className="w-full h-full absolute inset-0 z-0" />
+      <div ref={gameContainerRef} className="w-full h-full min-h-[300px] absolute inset-0 z-0" />
 
       {/* Top HUD Overview & Action Bar — Official GaonLab Ivory & Saffron Palette */}
       <div className="absolute top-3.5 left-3.5 right-3.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
@@ -376,6 +457,43 @@ export default function App(): React.JSX.Element {
       <FactBubble studentGrade={currentGrade} onExploreNcert={handleOpenNcertModal} />
       <VillageEventBanner lang={currentLang} onJoinEvent={handleJoinVillageEvent} />
 
+      {/* Optional Procedural Village Story Banner ("The Village Needs You") */}
+      {!showStartScreen && (
+        <QuestBanner
+          lang={currentLang}
+          snapshot={storySnapshot}
+          onOpenJournal={() => {
+            setStoryModal('journal');
+            eventBus.emit('lab:open', 'story_journal');
+          }}
+          onOpenInvestigation={() => {
+            setFocusedClue(null);
+            setStoryModal('investigation');
+            eventBus.emit('lab:open', 'story_investigation');
+          }}
+          onOpenDecision={() => {
+            setStoryModal('decision');
+            eventBus.emit('lab:open', 'story_decision');
+          }}
+        />
+      )}
+
+      {/* Living Village Simulator Dock (KPIs, Missions, What-If, Dashboard, Farm Journey, Builder) */}
+      {!showStartScreen && (
+        <VillageSimulatorDock
+          snapshot={simSnapshot}
+          onOpenPanel={(panel) => {
+            setActiveSimPanel(panel);
+            eventBus.emit('lab:open', panel);
+          }}
+          onOpenMitraChallenge={() => {
+            setMitraInitialTab('challenge');
+            setShowMitraHelper(true);
+          }}
+          onDismissToast={() => villageSimStore.dismissMitraToast()}
+        />
+      )}
+
       {/* Mobile Virtual Joystick */}
       <VirtualJoystick />
 
@@ -448,6 +566,14 @@ export default function App(): React.JSX.Element {
           studentName={profile?.nickname || 'Adventurer'}
           studentGrade={currentGrade}
           lang={currentLang}
+          npcMemory={storySnapshot.storyState.npcMemory}
+          activeStory={storySnapshot.storyState.activeStory}
+          offeredStory={storySnapshot.recommendedPreview}
+          onStartStory={(inst) => storyRunner.startActiveStory(inst)}
+          onOpenInvestigation={() => {
+            setStoryModal('investigation');
+            eventBus.emit('lab:open', 'story_investigation');
+          }}
           onAccept={handleAcceptNpcChallenge}
           onDecline={handleCloseNpc}
         />
@@ -488,7 +614,127 @@ export default function App(): React.JSX.Element {
           lang={currentLang}
           grade={profile?.grade || 7}
           isOpen={showMitraHelper}
-          onClose={() => setShowMitraHelper(false)}
+          initialTab={mitraInitialTab}
+          simSnapshot={simSnapshot}
+          onXpEarned={async () => {
+            const refreshed = await progressStore.getProfile();
+            if (refreshed) {
+              setTotalXp(refreshed.xp);
+              setProfile(refreshed);
+            }
+          }}
+          onClose={() => {
+            setShowMitraHelper(false);
+            setMitraInitialTab('context');
+          }}
+        />
+      )}
+
+      {/* Living Village Simulator Modals (Missions, What-If, Dashboard, 7-Stage Farm Journey, Builder) */}
+      {activeSimPanel === 'missions' && (
+        <MissionBoardModal
+          lang={currentLang}
+          snapshot={simSnapshot}
+          onXpEarned={async () => {
+            const refreshed = await progressStore.getProfile();
+            if (refreshed) {
+              setTotalXp(refreshed.xp);
+              setProfile(refreshed);
+            }
+          }}
+          onClose={() => {
+            setActiveSimPanel(null);
+            eventBus.emit('lab:close');
+          }}
+        />
+      )}
+      {activeSimPanel === 'what_if' && (
+        <WhatIfModal
+          snapshot={simSnapshot}
+          onClose={() => {
+            setActiveSimPanel(null);
+            eventBus.emit('lab:close');
+          }}
+        />
+      )}
+      {activeSimPanel === 'dashboard' && (
+        <SustainabilityDashboardModal
+          snapshot={simSnapshot}
+          onClose={() => {
+            setActiveSimPanel(null);
+            eventBus.emit('lab:close');
+          }}
+        />
+      )}
+      {activeSimPanel === 'farm_journey' && (
+        <FarmJourneyModal
+          snapshot={simSnapshot}
+          onOpenDashboard={() => setActiveSimPanel('dashboard')}
+          onClose={() => {
+            setActiveSimPanel(null);
+            eventBus.emit('lab:close');
+          }}
+        />
+      )}
+      {activeSimPanel === 'builder_terrain' && (
+        <BuilderTerrainModal
+          snapshot={simSnapshot}
+          onClose={() => {
+            setActiveSimPanel(null);
+            eventBus.emit('lab:close');
+          }}
+        />
+      )}
+
+      {/* Procedural Village Story Engine Overlays (Journal, Investigation, Decision) */}
+      {storyModal === 'journal' && (
+        <StoryJournal
+          lang={currentLang}
+          snapshot={storySnapshot}
+          onOpenInvestigation={() => {
+            setFocusedClue(null);
+            setStoryModal('investigation');
+          }}
+          onOpenDecision={() => setStoryModal('decision')}
+          onClose={() => {
+            setStoryModal(null);
+            eventBus.emit('lab:close');
+          }}
+        />
+      )}
+      {storyModal === 'investigation' && storySnapshot.storyState.activeStory && (
+        <InvestigationPanel
+          story={storySnapshot.storyState.activeStory}
+          focusedClue={focusedClue}
+          lang={currentLang}
+          grade={currentGrade}
+          aiEnabled={profile?.aiFeaturesEnabled ?? true}
+          onLaunchLab={(kind, id) => {
+            if (kind === 'civic_center') setActiveCivicCenter(id as CivicCenterId);
+            else if (kind === 'learning_house') {
+              const found = VILLAGE_BUILDINGS.find((b) => b.id === id);
+              if (found) setActiveLearningHouse(found);
+            } else {
+              setActiveLabZoneId(id as ZoneId);
+            }
+            eventBus.emit('lab:open', id);
+          }}
+          onProceedToDecision={() => setStoryModal('decision')}
+          onClose={() => {
+            setStoryModal(null);
+            setFocusedClue(null);
+            eventBus.emit('lab:close');
+          }}
+        />
+      )}
+      {storyModal === 'decision' && storySnapshot.storyState.activeStory && (
+        <StoryChoicePanel
+          story={storySnapshot.storyState.activeStory}
+          lang={currentLang}
+          onClose={() => {
+            setStoryModal(null);
+            eventBus.emit('lab:close');
+          }}
         />
       )}
     </div>

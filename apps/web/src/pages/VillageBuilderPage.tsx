@@ -37,10 +37,12 @@ export const VillageBuilderPage: React.FC = () => {
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#FBFAF9] flex flex-col md:flex-row antialiased text-[#352F2A]">
       {!isFullscreen && (
-        <SkillUpSidebar
-          currentProfile={profile || undefined}
-          onProfileChange={(next) => setProfile(next)}
-        />
+        <div className="hidden md:flex shrink-0">
+          <SkillUpSidebar
+            currentProfile={profile || undefined}
+            onProfileChange={(next) => setProfile(next)}
+          />
+        </div>
       )}
 
       <main className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
@@ -115,16 +117,16 @@ export const VillageBuilderPage: React.FC = () => {
 
             <Link
               to="/app/dashboard"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF5EF] border border-[#EFECE6] text-[#636160] hover:text-[#352F2A] text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] hover:bg-[#FAF5EF] border border-[#EFECE6] text-[#636160] hover:text-[#352F2A] text-xs font-bold transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Dashboard</span>
+              <span className="hidden sm:inline">Dashboard</span>
             </Link>
           </div>
         </header>
 
         {/* Full-Height Embedded Gamified Village Explorer Platform */}
-        <section className="relative flex-1 w-full bg-[#FBFAF9] overflow-hidden">
+        <section className="relative flex-1 min-h-[380px] w-full bg-[#FBFAF9] overflow-hidden">
           <iframe
             ref={iframeRef}
             key={explorerUrl}

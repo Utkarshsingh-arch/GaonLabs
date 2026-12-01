@@ -32,6 +32,9 @@ export class VillageScene extends Phaser.Scene {
   private trainWaitMs: number = 0;
   private factSystem!: ExplorationFactSystem;
   private isPausedForLab: boolean = false;
+  private dynamicSimMarkers: Phaser.GameObjects.Container | null = null;
+  private storyClueMarkers: Phaser.GameObjects.Container | null = null;
+  private scenarioTintRect: Phaser.GameObjects.Rectangle | null = null;
 
   constructor() {
     super('VillageScene');
@@ -132,12 +135,130 @@ export class VillageScene extends Phaser.Scene {
       generateAvatarAssets(this, appearance);
     });
 
+    // Live simulation visual feedback (placed structures + crisis atmosphere tint)
+    this.dynamicSimMarkers = this.add.container(0, 0).setDepth(1980);
+    this.storyClueMarkers = this.add.container(0, 0).setDepth(1985);
+    this.scenarioTintRect = this.add
+      .rectangle(mapW / 2, mapH / 2, mapW, mapH, 0x000000, 0)
+      .setDepth(1998);
+
+    eventBus.on('sim:updated', (payload?: { state?: { buildings?: Array<{ id: string; name: string; type: string; tileX: number; tileY: number; removable?: boolean }>; conditions?: { scenario?: string } } }) => {
+      this.syncSimulationVisuals(payload?.state);
+    });
+
+    const syncStory = (story?: { clueTargets?: Array<{ id: string; icon: string; tileX: number; tileY: number; locationName: string }>; collectedClueIds?: string[] } | null) => {
+      this.syncStoryClueVisuals(story);
+    };
+    eventBus.on('story:started', syncStory);
+    eventBus.on('story:clueFound', (d?: { story?: { clueTargets?: Array<{ id: string; icon: string; tileX: number; tileY: number; locationName: string }>; collectedClueIds?: string[] } }) => {
+      this.syncStoryClueVisuals(d?.story);
+    });
+    eventBus.on('story:completed', () => {
+      this.syncStoryClueVisuals(null);
+    });
+
     // Notify UI that the village scene is live
     eventBus.emit('scene:ready', {
       mapWidth: mapW,
       mapHeight: mapH,
       avatarX: this.avatar.x,
       avatarY: this.avatar.y,
+    });
+  }
+
+  private syncSimulationVisuals(state?: {
+    buildings?: Array<{ id: string; name: string; type: string; tileX: number; tileY: number; removable?: boolean }>;
+    conditions?: { scenario?: string };
+  }): void {
+    if (!state || !this.dynamicSimMarkers || !this.scenarioTintRect) return;
+
+    // Gentle non-obtrusive scenario atmosphere tint
+    const sc = state.conditions?.scenario || 'normal';
+    if (sc === 'drought') {
+      this.scenarioTintRect.setFillStyle(0xd97706, 0.08);
+    } else if (sc === 'flood') {
+      this.scenarioTintRect.setFillStyle(0x0284c7, 0.12);
+    } else if (sc === 'power_shortage') {
+      this.scenarioTintRect.setFillStyle(0x0f172a, 0.16);
+    } else {
+      this.scenarioTintRect.setFillStyle(0x000000, 0);
+    }
+
+    // Render student-placed simulation structures cleanly on map
+    this.dynamicSimMarkers.removeAll(true);
+    const added = (state.buildings || []).filter((b) => b.removable);
+    added.forEach((b, idx) => {
+      const col = idx % 5;
+      const row = Math.floor(idx / 5);
+      const wx = (b.tileX + col * 2.2) * TILE_SIZE;
+      const wy = (b.tileY + row * 1.8) * TILE_SIZE;
+      const icon =
+        b.type === 'solar_array'
+          ? '☀️'
+          : b.type === 'rainwater_harvester'
+          ? '🌧️'
+          : b.type === 'drainage_channel'
+          ? '〰️'
+          : b.type === 'water_tank_upgrade'
+          ? '🗼'
+          : b.type === 'grain_storage'
+          ? '🏬'
+          : '🏡';
+      const pill = this.add.text(wx, wy, `${icon} ${b.name}`, {
+        fontSize: '10px',
+        fontFamily: 'system-ui, sans-serif',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        backgroundColor: '#352F2Ad9',
+        padding: { x: 6, y: 3 },
+      });
+      pill.setOrigin(0.5, 0.5);
+      this.dynamicSimMarkers?.add(pill);
+    });
+  }
+
+  private syncStoryClueVisuals(story?: {
+    clueTargets?: Array<{ id: string; icon: string; tileX: number; tileY: number; locationName: string }>;
+    collectedClueIds?: string[];
+  } | null): void {
+    if (!this.storyClueMarkers) return;
+    this.storyClueMarkers.removeAll(true);
+    if (!story?.clueTargets) return;
+
+    const collected = new Set(story.collectedClueIds || []);
+    story.clueTargets.forEach((clue) => {
+      const isDone = collected.has(clue.id);
+      const wx = clue.tileX * TILE_SIZE;
+      const wy = clue.tileY * TILE_SIZE;
+      const badge = this.add.text(
+        wx,
+        wy,
+        isDone ? `✓ ${clue.locationName}` : `🔍 Clue: ${clue.locationName}`,
+        {
+          fontSize: '11px',
+          fontFamily: 'system-ui, sans-serif',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          backgroundColor: isDone ? '#48AF76e6' : '#FA9C4Df0',
+          padding: { x: 7, y: 4 },
+        }
+      );
+      badge.setOrigin(0.5, 0.5);
+      badge.setInteractive({ useHandCursor: true });
+      badge.on('pointerdown', () => {
+        eventBus.emit('story:openClueInspect', clue);
+      });
+      if (!isDone) {
+        this.tweens.add({
+          targets: badge,
+          y: wy - 5,
+          duration: 900,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+      this.storyClueMarkers?.add(badge);
     });
   }
 
@@ -415,6 +536,10 @@ export class VillageScene extends Phaser.Scene {
 
   public getZoneSystem(): ZoneSystem {
     return this.zoneSystem;
+  }
+
+  public getNpcSystem(): NpcSystem {
+    return this.npcSystem;
   }
 
   public getMap(): Phaser.Tilemaps.Tilemap {

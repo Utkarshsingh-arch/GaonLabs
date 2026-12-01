@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Lang } from '../../../learning/types';
+import { eventBus } from '../../../game/eventBus';
 
 interface FarmDemoProps {
   lang: Lang;
@@ -214,8 +215,15 @@ export const FarmDemo: React.FC<FarmDemoProps> = ({ lang }) => {
         </div>
       </div>
 
-      <div className="bg-slate-800/50 rounded-lg p-2.5 border border-slate-700/60 text-[11px] text-slate-300 leading-relaxed">
-        {t.scienceNote}
+      <div className="bg-slate-800/50 rounded-lg p-2.5 border border-slate-700/60 text-[11px] text-slate-300 leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <span>{t.scienceNote}</span>
+        <button
+          type="button"
+          onClick={() => eventBus.emit('sim:openPanel', 'farm_journey')}
+          className="shrink-0 px-3 py-1.5 rounded-xl bg-[#FA9C4D] hover:bg-[#EB8833] text-white font-bold text-[11px] cursor-pointer"
+        >
+          🌾 Open Full 7-Stage Farm Journey →
+        </button>
       </div>
     </div>
   );

@@ -1,7 +1,22 @@
-import { db, UserProfileRecord, CompletedLabRecord, BadgeRecord, ConceptMasteryRecord } from './db';
+import {
+  db,
+  UserProfileRecord,
+  CompletedLabRecord,
+  BadgeRecord,
+  ConceptMasteryRecord,
+  MissionProgressRecord,
+  SavedWhatIfRecord,
+  SimQuestionHistoryRecord,
+} from './db';
 import { Lang, ZoneId } from '../learning/types';
+import { VillageSimulationState } from '../simulation/simulationTypes';
+import { hydrateCompatibleSimulationState } from '../simulation/VillageSimulationEngine';
+import { PersistedStoryEngineState } from '../story/StoryState';
 
-export const BADGE_DEFINITIONS: Record<ZoneId, { title: Record<Lang, string>; icon: string; description: Record<Lang, string> }> = {
+export const BADGE_DEFINITIONS: Record<
+  ZoneId,
+  { title: Record<Lang, string>; icon: string; description: Record<Lang, string> }
+> = {
   house: {
     icon: '🏛️',
     title: {
@@ -87,6 +102,52 @@ const memProfile: Map<string, UserProfileRecord> = new Map();
 const memCompletedLabs: Map<string, CompletedLabRecord> = new Map();
 const memConcepts: Map<string, ConceptMasteryRecord> = new Map();
 const memBadges: Map<string, BadgeRecord> = new Map();
+let memSimState: VillageSimulationState | null = null;
+const memMissions: Map<string, MissionProgressRecord> = new Map();
+const memWhatIfs: Map<string, SavedWhatIfRecord> = new Map();
+const memSimQuestions: SimQuestionHistoryRecord[] = [];
+let memStoryState: PersistedStoryEngineState | null = null;
+
+export function createDefaultStoryState(): PersistedStoryEngineState {
+  return {
+    id: 'current',
+    activeStory: null,
+    completedStoryIds: [],
+    recentStoryIds: [],
+    unlockedFollowUpIds: [],
+    npcMemory: {},
+    discoveredTreeVarieties: [],
+    discoveredLocations: [],
+    completedCivicIds: [],
+    unlockedStampIds: [],
+    awardedStampXpIds: [],
+    preferredRole: null,
+    difficulty: 'builder',
+    updatedAt: Date.now(),
+  };
+}
+
+export function hydrateCompatibleStoryState(
+  raw?: Partial<PersistedStoryEngineState> | null
+): PersistedStoryEngineState {
+  const base = createDefaultStoryState();
+  if (!raw) return base;
+  return {
+    ...base,
+    ...raw,
+    completedStoryIds: Array.isArray(raw.completedStoryIds) ? raw.completedStoryIds : [],
+    recentStoryIds: Array.isArray(raw.recentStoryIds) ? raw.recentStoryIds : [],
+    unlockedFollowUpIds: Array.isArray(raw.unlockedFollowUpIds) ? raw.unlockedFollowUpIds : [],
+    npcMemory: raw.npcMemory && typeof raw.npcMemory === 'object' ? raw.npcMemory : {},
+    discoveredTreeVarieties: Array.isArray(raw.discoveredTreeVarieties)
+      ? raw.discoveredTreeVarieties
+      : [],
+    discoveredLocations: Array.isArray(raw.discoveredLocations) ? raw.discoveredLocations : [],
+    completedCivicIds: Array.isArray(raw.completedCivicIds) ? raw.completedCivicIds : [],
+    unlockedStampIds: Array.isArray(raw.unlockedStampIds) ? raw.unlockedStampIds : [],
+    awardedStampXpIds: Array.isArray(raw.awardedStampXpIds) ? raw.awardedStampXpIds : [],
+  };
+}
 
 const isIndexedDbAvailable = () => typeof indexedDB !== 'undefined';
 
@@ -115,7 +176,10 @@ export const progressStore = {
       lang: data.lang || existing?.lang || 'en',
       grade: data.grade || existing?.grade || 7,
       xp: data.xp !== undefined ? data.xp : existing?.xp || 0,
-      aiFeaturesEnabled: data.aiFeaturesEnabled !== undefined ? data.aiFeaturesEnabled : existing?.aiFeaturesEnabled ?? true,
+      aiFeaturesEnabled:
+        data.aiFeaturesEnabled !== undefined
+          ? data.aiFeaturesEnabled
+          : existing?.aiFeaturesEnabled ?? true,
       createdAt: existing?.createdAt || now,
       updatedAt: now,
     };
@@ -148,7 +212,7 @@ export const progressStore = {
     if (isIndexedDbAvailable()) {
       try {
         existing = await db.conceptMastery.get(concept);
-      } catch (e) {
+      } catch {
         existing = memConcepts.get(concept);
       }
     } else {
@@ -171,7 +235,7 @@ export const progressStore = {
     if (isIndexedDbAvailable()) {
       try {
         await db.conceptMastery.put(record);
-      } catch (e) {
+      } catch {
         memConcepts.set(concept, record);
       }
     }
@@ -179,7 +243,6 @@ export const progressStore = {
   },
 
   async completeLab(zoneId: ZoneId, score: number, questionsCount: number): Promise<BadgeRecord> {
-    // 1. Record completed lab
     const labRecord: CompletedLabRecord = {
       zoneId,
       completedAt: Date.now(),
@@ -189,16 +252,14 @@ export const progressStore = {
     if (isIndexedDbAvailable()) {
       try {
         await db.completedLabs.put(labRecord);
-      } catch (e) {
+      } catch {
         memCompletedLabs.set(zoneId, labRecord);
       }
     }
     memCompletedLabs.set(zoneId, labRecord);
 
-    // 2. Award +100 XP
     await this.addXp(100);
 
-    // 3. Award Badge
     const badgeDef = BADGE_DEFINITIONS[zoneId];
     const badgeRecord: BadgeRecord = {
       badgeId: `badge_${zoneId}`,
@@ -211,7 +272,7 @@ export const progressStore = {
     if (isIndexedDbAvailable()) {
       try {
         await db.badges.put(badgeRecord);
-      } catch (e) {
+      } catch {
         memBadges.set(badgeRecord.badgeId, badgeRecord);
       }
     }
@@ -224,7 +285,7 @@ export const progressStore = {
     if (!isIndexedDbAvailable()) return Array.from(memCompletedLabs.values());
     try {
       return await db.completedLabs.toArray();
-    } catch (e) {
+    } catch {
       return Array.from(memCompletedLabs.values());
     }
   },
@@ -233,7 +294,7 @@ export const progressStore = {
     if (!isIndexedDbAvailable()) return Array.from(memBadges.values());
     try {
       return await db.badges.toArray();
-    } catch (e) {
+    } catch {
       return Array.from(memBadges.values());
     }
   },
@@ -242,8 +303,126 @@ export const progressStore = {
     if (!isIndexedDbAvailable()) return Array.from(memConcepts.values());
     try {
       return await db.conceptMastery.toArray();
-    } catch (e) {
+    } catch {
       return Array.from(memConcepts.values());
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // LIVING VILLAGE SIMULATOR PERSISTENCE (Backward-Compatible Additive Store)
+  // ---------------------------------------------------------------------------
+  async getVillageSimulationState(): Promise<VillageSimulationState | null> {
+    if (!isIndexedDbAvailable()) {
+      return memSimState ? hydrateCompatibleSimulationState(memSimState) : null;
+    }
+    try {
+      const saved = await db.villageSimState.get('current');
+      return saved?.state ? hydrateCompatibleSimulationState(saved.state) : null;
+    } catch {
+      return memSimState ? hydrateCompatibleSimulationState(memSimState) : null;
+    }
+  },
+
+  async saveVillageSimulationState(state: VillageSimulationState): Promise<void> {
+    const clean = hydrateCompatibleSimulationState(state);
+    memSimState = structuredClone(clean);
+    if (isIndexedDbAvailable()) {
+      try {
+        await db.villageSimState.put({
+          id: 'current',
+          state: clean,
+          updatedAt: Date.now(),
+        });
+      } catch {
+        // Fallback already stored in memSimState
+      }
+    }
+  },
+
+  async getMissionProgress(): Promise<MissionProgressRecord[]> {
+    if (!isIndexedDbAvailable()) return Array.from(memMissions.values());
+    try {
+      return await db.missionProgress.toArray();
+    } catch {
+      return Array.from(memMissions.values());
+    }
+  },
+
+  async saveMissionProgress(record: MissionProgressRecord): Promise<void> {
+    memMissions.set(record.missionId, record);
+    if (isIndexedDbAvailable()) {
+      try {
+        await db.missionProgress.put(record);
+      } catch {
+        // Ignored; memory fallback saved
+      }
+    }
+  },
+
+  async saveWhatIfScenario(record: SavedWhatIfRecord): Promise<void> {
+    memWhatIfs.set(record.id, record);
+    if (isIndexedDbAvailable()) {
+      try {
+        await db.whatIfScenarios.put(record);
+      } catch {
+        // Ignored
+      }
+    }
+  },
+
+  async getWhatIfScenarios(): Promise<SavedWhatIfRecord[]> {
+    if (!isIndexedDbAvailable()) return Array.from(memWhatIfs.values());
+    try {
+      return await db.whatIfScenarios.toArray();
+    } catch {
+      return Array.from(memWhatIfs.values());
+    }
+  },
+
+  async recordSimQuestionAttempt(entry: Omit<SimQuestionHistoryRecord, 'id'>): Promise<void> {
+    memSimQuestions.push(entry);
+    if (isIndexedDbAvailable()) {
+      try {
+        await db.simQuestionHistory.add(entry);
+      } catch {
+        // Ignored
+      }
+    }
+  },
+
+  async getSimQuestionHistory(): Promise<SimQuestionHistoryRecord[]> {
+    if (!isIndexedDbAvailable()) return [...memSimQuestions];
+    try {
+      return await db.simQuestionHistory.toArray();
+    } catch {
+      return [...memSimQuestions];
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // PROCEDURAL VILLAGE STORY ENGINE PERSISTENCE (Dexie v3, Backward-Compatible)
+  // ---------------------------------------------------------------------------
+  async getStoryEngineState(): Promise<PersistedStoryEngineState> {
+    if (!isIndexedDbAvailable()) {
+      return hydrateCompatibleStoryState(memStoryState);
+    }
+    try {
+      const saved = await db.storyEngineState.get('current');
+      return hydrateCompatibleStoryState(saved);
+    } catch {
+      return hydrateCompatibleStoryState(memStoryState);
+    }
+  },
+
+  async saveStoryEngineState(nextState: PersistedStoryEngineState): Promise<void> {
+    const clean = hydrateCompatibleStoryState({ ...nextState, id: 'current', updatedAt: Date.now() });
+    memStoryState = structuredClone(clean);
+    if (isIndexedDbAvailable()) {
+      try {
+        await db.storyEngineState.put(clean);
+      } catch {
+        // Fallback already stored in memStoryState
+      }
     }
   },
 };
