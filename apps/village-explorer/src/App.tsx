@@ -3,6 +3,20 @@ import Phaser from 'phaser';
 import { createGameConfig } from './game/config';
 import { BootScene } from './game/scenes/BootScene';
 import { VillageScene } from './game/scenes/VillageScene';
+import { InteriorScene } from './game/interiors/core/InteriorScene';
+import { ensureInteriorsRegistered } from './game/interiors/maps';
+import { getInteriorDefinition } from './game/interiors/core/InteriorRegistry';
+import {
+  InteractiveStationDefinition,
+  InteriorDefinition,
+  InteriorFacilityId,
+  InteriorNPCDefinition,
+  PersistedInteriorProgress,
+} from './game/interiors/core/InteriorDefinition';
+import { InteriorHUD } from './ui/interiors/InteriorHUD';
+import { InteriorStationModal } from './ui/interiors/InteriorStationModal';
+import { InteriorNpcModal } from './ui/interiors/InteriorNpcModal';
+import { RiceMill3DExperience } from './features/rice-mill-3d/RiceMill3DExperience';
 import { VirtualJoystick } from './ui/hud/VirtualJoystick';
 import { ZonePrompt } from './ui/hud/ZonePrompt';
 import { HoverCard } from './ui/hud/HoverCard';
@@ -42,7 +56,7 @@ import { decodeAvatarId } from './game/graphics/avatarAppearance';
 import { normalizeSupportedGrade } from './learning/curriculum/curriculumMapper';
 import { ZoneId, Lang, Question, Evaluation } from './learning/types';
 import { eventBus } from './game/eventBus';
-import { progressStore } from './storage/progressStore';
+import { createDefaultInteriorProgress, progressStore } from './storage/progressStore';
 import { UserProfileRecord } from './storage/db';
 
 export default function App(): React.JSX.Element {
@@ -69,6 +83,19 @@ export default function App(): React.JSX.Element {
   const [activeCivicCenter, setActiveCivicCenter] = useState<CivicCenterId | null>(null);
   const [activeNpc, setActiveNpc] = useState<{ npc: VillageNpcDef; dialogueIndex: number } | null>(null);
   const [activeNcertTarget, setActiveNcertTarget] = useState<NcertModalTarget | null>(null);
+  const [activeInteriorDef, setActiveInteriorDef] = useState<InteriorDefinition | null>(null);
+  const [interiorProgress, setInteriorProgress] = useState<PersistedInteriorProgress>(() =>
+    createDefaultInteriorProgress()
+  );
+  const [activeInteriorStation, setActiveInteriorStation] =
+    useState<InteractiveStationDefinition | null>(null);
+  const [activeInteriorNpc, setActiveInteriorNpc] = useState<InteriorNPCDefinition | null>(null);
+  const [resumeFacilityOffer, setResumeFacilityOffer] = useState<{
+    facilityId: InteriorFacilityId;
+    name: string;
+    gridPos?: { x: number; y: number };
+  } | null>(null);
+  const [showRiceMill3D, setShowRiceMill3D] = useState<boolean>(false);
   const [completedLabs, setCompletedLabs] = useState<Set<string>>(new Set());
   const [totalXp, setTotalXp] = useState<number>(0);
   const [isMuted, setIsMuted] = useState<boolean>(() => {
@@ -84,7 +111,7 @@ export default function App(): React.JSX.Element {
       const next = !prev;
       try {
         localStorage.setItem('gaonlab_sound_muted', String(next));
-      } catch {}
+      } catch { }
       eventBus.emit('sound:mute', next);
       return next;
     });
@@ -108,13 +135,20 @@ export default function App(): React.JSX.Element {
         else if (activeCivicCenter) handleCloseCivicCenter();
         else if (activeLabZoneId) handleCloseLab();
         else if (activeLearningHouse) handleCloseLearningHouse();
+        else if (activeInteriorStation) {
+          setActiveInteriorStation(null);
+          eventBus.emit('interior:modalClose');
+        } else if (activeInteriorNpc) {
+          setActiveInteriorNpc(null);
+          eventBus.emit('interior:modalClose');
+        }
         else if (showMitraHelper) setShowMitraHelper(false);
         else if (showProgressScreen) setShowProgressScreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeNcertTarget, storyModal, activeSimPanel, activeNpc, activeCivicCenter, activeLabZoneId, activeLearningHouse, showMitraHelper, showProgressScreen]);
+  }, [activeNcertTarget, storyModal, activeSimPanel, activeNpc, activeCivicCenter, activeLabZoneId, activeLearningHouse, activeInteriorStation, activeInteriorNpc, showMitraHelper, showProgressScreen]);
 
   // Optional handoff parameters from GaonLab main dashboard (?name=Asha&grade=8&embed=1)
   const [urlDefaults] = useState<{ name?: string; grade?: number }>(() => {
@@ -196,6 +230,55 @@ export default function App(): React.JSX.Element {
     eventBus.on('story:completed', refreshProfileXp);
     eventBus.on('passport:updated', refreshProfileXp);
 
+    ensureInteriorsRegistered();
+    progressStore.getInteriorProgress().then((ip) => {
+      setInteriorProgress(ip);
+      if (ip.activeFacilityId) {
+        const def = getInteriorDefinition(ip.activeFacilityId);
+        if (def) {
+          setResumeFacilityOffer({
+            facilityId: ip.activeFacilityId,
+            name: def.name.en,
+            gridPos: ip.playerGridPos,
+          });
+        }
+      }
+    });
+
+    const handleInteriorEntered = async (d: { definition: InteriorDefinition }) => {
+      setActiveInteriorDef(d.definition);
+      setResumeFacilityOffer(null);
+      setActiveInteriorStation(null);
+      setActiveInteriorNpc(null);
+      const updated = await progressStore.getInteriorProgress();
+      setInteriorProgress(updated);
+    };
+
+    const handleInteriorExited = async () => {
+      setActiveInteriorDef(null);
+      setActiveInteriorStation(null);
+      setActiveInteriorNpc(null);
+      const updated = await progressStore.getInteriorProgress();
+      setInteriorProgress(updated);
+    };
+
+    const handleStationOpen = (d: { station: InteractiveStationDefinition }) => {
+      setActiveInteriorNpc(null);
+      setActiveInteriorStation(d.station);
+      eventBus.emit('interior:modalOpen');
+    };
+
+    const handleInteriorNpcTalk = (d: { npc: InteriorNPCDefinition }) => {
+      setActiveInteriorStation(null);
+      setActiveInteriorNpc(d.npc);
+      eventBus.emit('interior:modalOpen');
+    };
+
+    eventBus.on('interior:entered', handleInteriorEntered);
+    eventBus.on('interior:exited', handleInteriorExited);
+    eventBus.on('interior:stationOpen', handleStationOpen);
+    eventBus.on('interior:npcTalk', handleInteriorNpcTalk);
+
     return () => {
       unsubSim();
       unsubStory();
@@ -203,6 +286,10 @@ export default function App(): React.JSX.Element {
       eventBus.off('story:openClueInspect', handleOpenClueInspect);
       eventBus.off('story:completed', refreshProfileXp);
       eventBus.off('passport:updated', refreshProfileXp);
+      eventBus.off('interior:entered', handleInteriorEntered);
+      eventBus.off('interior:exited', handleInteriorExited);
+      eventBus.off('interior:stationOpen', handleStationOpen);
+      eventBus.off('interior:npcTalk', handleInteriorNpcTalk);
     };
   }, []);
 
@@ -211,7 +298,11 @@ export default function App(): React.JSX.Element {
     if (!gameContainerRef.current) return;
 
     if (!gameRef.current) {
-      const config = createGameConfig(gameContainerRef.current, [BootScene, VillageScene]);
+      const config = createGameConfig(gameContainerRef.current, [
+        BootScene,
+        VillageScene,
+        InteriorScene,
+      ]);
       gameRef.current = new Phaser.Game(config);
     }
 
@@ -363,123 +454,187 @@ export default function App(): React.JSX.Element {
       {/* Phaser Canvas Container */}
       <div ref={gameContainerRef} className="w-full h-full min-h-[300px] absolute inset-0 z-0" />
 
-      {/* Top HUD Overview & Action Bar — Official GaonLab Ivory & Saffron Palette */}
-      <div className="absolute top-3.5 left-3.5 right-3.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        {/* Left: Branding, Nickname & Grade */}
-        <div className="flex items-center gap-3 bg-[#FFFFFF]/95 backdrop-blur-md border border-[#EFECE6] px-3.5 py-2 rounded-2xl shadow-soft-md pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => setShowStartScreen(true)}
-            className="p-0.5 rounded-xl bg-[#FAF5EF] hover:bg-[#FFEEDD] border border-[#EFECE6] hover:border-[#FFD9B8] transition-colors cursor-pointer flex items-center justify-center"
-            title="Profile & Character Settings"
-          >
-            <AvatarPreviewCanvas
-              appearance={decodeAvatarId(profile?.avatarId)}
-              size={34}
-              animate={false}
-            />
-          </button>
-          <div>
-            <h1 className="font-extrabold text-[#352F2A] text-sm leading-tight flex items-center gap-2">
-              <span>{profile?.nickname || 'Learner'}</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#E8F7EE] text-[#389461] text-[10px] font-bold border border-[#CEECDA]">
-                Grade {profile?.grade || 7}
-              </span>
-            </h1>
-            <p className="text-[11px] text-[#636160] font-medium flex items-center gap-2 mt-0.5">
-              <span>WASD / Touch to Walk</span>
-              <span className="text-[#D9D6D0]">•</span>
-              <span className="text-[#389461] font-bold">
-                ★ {completedLabs.size}/6 Labs
-              </span>
-            </p>
+      {/* Organized Non-Overlapping Top HUD Column (Row 1: Hero + Controls | Row 2: Discovery, Story, Events) */}
+      {!showRiceMill3D && (
+        <div className="fixed top-3 left-3.5 right-3.5 z-20 flex flex-col gap-2 pointer-events-none">
+        {/* Row 1: Hero Badge & Right Action Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+          {/* Left: Branding, Nickname & Grade */}
+          <div className="flex items-center gap-3 bg-[#FFFFFF]/95 backdrop-blur-md border border-[#EFECE6] px-3.5 py-2 rounded-2xl shadow-soft-md pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => setShowStartScreen(true)}
+              className="p-0.5 rounded-xl bg-[#FAF5EF] hover:bg-[#FFEEDD] border border-[#EFECE6] hover:border-[#FFD9B8] transition-colors cursor-pointer flex items-center justify-center"
+              title="Profile & Character Settings"
+            >
+              <AvatarPreviewCanvas
+                appearance={decodeAvatarId(profile?.avatarId)}
+                size={34}
+                animate={false}
+              />
+            </button>
+            <div>
+              <h1 className="font-extrabold text-[#352F2A] text-sm leading-tight flex items-center gap-2">
+                <span>{profile?.nickname || 'Learner'}</span>
+                <span className="px-2 py-0.5 rounded-full bg-[#E8F7EE] text-[#389461] text-[10px] font-bold border border-[#CEECDA]">
+                  Grade {profile?.grade || 7}
+                </span>
+              </h1>
+              <p className="text-[11px] text-[#636160] font-medium flex items-center gap-2 mt-0.5">
+                <span>WASD / Touch to Walk</span>
+                <span className="text-[#D9D6D0]">•</span>
+                <span className="text-[#389461] font-bold">
+                  ★ {completedLabs.size}/6 Labs
+                </span>
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Right: XP Bar, Progress Badges Button & Language Switcher */}
-        <div className="flex items-center gap-1.5 bg-[#FFFFFF]/95 backdrop-blur-md border border-[#EFECE6] p-1.5 rounded-2xl shadow-soft-md pointer-events-auto">
-          {/* Mitra Guide Button */}
-          <button
-            type="button"
-            onClick={() => setShowMitraHelper(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E8F7EE] hover:bg-[#CEECDA] text-[#389461] font-bold text-xs border border-[#CEECDA] transition-all active:scale-95 cursor-pointer"
-          >
-            <span>🤖 Mitra</span>
-          </button>
+          {/* Right: XP Bar, Progress Badges Button & Language Switcher */}
+          <div className="flex items-center gap-1.5 bg-[#FFFFFF]/95 backdrop-blur-md border border-[#EFECE6] p-1.5 rounded-2xl shadow-soft-md pointer-events-auto">
+            {/* Mitra Guide Button */}
+            <button
+              type="button"
+              onClick={() => setShowMitraHelper(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#E8F7EE] hover:bg-[#CEECDA] text-[#389461] font-bold text-xs border border-[#CEECDA] transition-all active:scale-95 cursor-pointer"
+            >
+              <span>🤖 Mitra</span>
+            </button>
 
-          {/* XP & Progress Screen Launcher */}
-          <button
-            type="button"
-            onClick={() => setShowProgressScreen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFEEDD] hover:bg-[#FFD9B8]/70 text-[#D47220] font-bold text-xs border border-[#FFD9B8] transition-all active:scale-95 cursor-pointer"
-          >
-            <span>⚡ {totalXp} XP</span>
-            <span className="text-[#D47220]/40 text-[10px]">|</span>
-            <span>🏅 Badges</span>
-          </button>
+            {/* XP & Progress Screen Launcher */}
+            <button
+              type="button"
+              onClick={() => setShowProgressScreen(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFEEDD] hover:bg-[#FFD9B8]/70 text-[#D47220] font-bold text-xs border border-[#FFD9B8] transition-all active:scale-95 cursor-pointer"
+            >
+              <span>⚡ {totalXp} XP</span>
+              <span className="text-[#D47220]/40 text-[10px]">|</span>
+              <span>🏅 Badges</span>
+            </button>
 
-          {/* Sound Toggle */}
-          <button
-            type="button"
-            onClick={toggleSound}
-            aria-label={isMuted ? 'Unmute Sound' : 'Mute Sound'}
-            title={isMuted ? 'Unmute Sound' : 'Mute Sound'}
-            className="w-8 h-8 rounded-xl bg-[#FAF5EF] hover:bg-[#FFEEDD] border border-[#EFECE6] hover:border-[#FFD9B8] flex items-center justify-center text-xs text-[#352F2A] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#FA9C4D] focus-visible:outline-none"
-          >
-            {isMuted ? '🔇' : '🔊'}
-          </button>
+            {/* Sound Toggle */}
+            <button
+              type="button"
+              onClick={toggleSound}
+              aria-label={isMuted ? 'Unmute Sound' : 'Mute Sound'}
+              title={isMuted ? 'Unmute Sound' : 'Mute Sound'}
+              className="w-8 h-8 rounded-xl bg-[#FAF5EF] hover:bg-[#FFEEDD] border border-[#EFECE6] hover:border-[#FFD9B8] flex items-center justify-center text-xs text-[#352F2A] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[#FA9C4D] focus-visible:outline-none"
+            >
+              {isMuted ? '🔇' : '🔊'}
+            </button>
 
-          {/* Language Switcher */}
-          <div className="flex bg-[#FAF5EF] rounded-xl p-0.5 border border-[#EFECE6] text-xs">
-            {(['en', 'hi', 'kn'] as const).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => handleLanguageChange(code)}
-                className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
-                  currentLang === code
+            {/* Language Switcher */}
+            <div className="flex bg-[#FAF5EF] rounded-xl p-0.5 border border-[#EFECE6] text-xs">
+              {(['en', 'hi', 'kn'] as const).map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => handleLanguageChange(code)}
+                  className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${currentLang === code
                     ? 'bg-[#FA9C4D] text-white font-bold shadow-soft-sm'
                     : 'text-[#636160] hover:text-[#352F2A]'
-                }`}
-              >
-                {code === 'hi' ? 'हिन्दी' : code === 'kn' ? 'ಕನ್ನಡ' : 'EN'}
-              </button>
-            ))}
+                    }`}
+                >
+                  {code === 'hi' ? 'हिन्दी' : code === 'kn' ? 'ಕನ್ನಡ' : 'EN'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Floating Zone Interaction Prompt */}
-      <ZonePrompt lang={currentLang} />
+        {/* Row 2: Structured Non-Overlapping Secondary Bar (Discovery | Story | Events) */}
+        {!showStartScreen && !activeInteriorDef && !showRiceMill3D && (
+          <div className="flex flex-wrap items-start justify-between gap-2 w-full">
+            <div className="flex-shrink-0">
+              <FactBubble
+                embedded
+                studentGrade={currentGrade}
+                onExploreNcert={handleOpenNcertModal}
+              />
+            </div>
 
-      {/* Unified Hover Educational Card, Random Discovery Fact Bubble & Village Events */}
-      <HoverCard studentGrade={currentGrade} onExploreNcert={handleOpenNcertModal} />
-      <FactBubble studentGrade={currentGrade} onExploreNcert={handleOpenNcertModal} />
-      <VillageEventBanner lang={currentLang} onJoinEvent={handleJoinVillageEvent} />
+            <div className="flex flex-col items-center gap-1.5 mx-auto">
+              {resumeFacilityOffer && (
+                <div className="pointer-events-auto bg-[#FFFFFF]/95 backdrop-blur-md border-2 border-[#38BDF8] rounded-2xl px-4 py-1.5 shadow-soft-md flex items-center gap-3 text-xs text-[#352F2A]">
+                  <span className="font-extrabold">
+                    🏭 Resume {resumeFacilityOffer.name}?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      eventBus.emit('facility:enter', {
+                        id: resumeFacilityOffer.facilityId,
+                        resumeGridPos: resumeFacilityOffer.gridPos,
+                      });
+                      setResumeFacilityOffer(null);
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] text-white font-bold cursor-pointer"
+                  >
+                    Enter
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResumeFacilityOffer(null);
+                      void progressStore.clearActiveInteriorFacility();
+                    }}
+                    className="text-[#9E9B97] hover:text-[#352F2A] font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
 
-      {/* Optional Procedural Village Story Banner ("The Village Needs You") */}
-      {!showStartScreen && (
-        <QuestBanner
+              <QuestBanner
+                embedded
+                lang={currentLang}
+                snapshot={storySnapshot}
+                onOpenJournal={() => {
+                  setStoryModal('journal');
+                  eventBus.emit('lab:open', 'story_journal');
+                }}
+                onOpenInvestigation={() => {
+                  setFocusedClue(null);
+                  setStoryModal('investigation');
+                  eventBus.emit('lab:open', 'story_investigation');
+                }}
+                onOpenDecision={() => {
+                  setStoryModal('decision');
+                  eventBus.emit('lab:open', 'story_decision');
+                }}
+              />
+            </div>
+
+            <div className="flex-shrink-0">
+              <VillageEventBanner
+                embedded
+                lang={currentLang}
+                onJoinEvent={handleJoinVillageEvent}
+              />
+            </div>
+          </div>
+        )}
+        </div>
+      )}
+
+      {/* Floating Proximity-Only Interaction Prompt (shows only when near a facility/lab/station) */}
+      {!showRiceMill3D && (
+        <ZonePrompt
           lang={currentLang}
-          snapshot={storySnapshot}
-          onOpenJournal={() => {
-            setStoryModal('journal');
-            eventBus.emit('lab:open', 'story_journal');
-          }}
-          onOpenInvestigation={() => {
-            setFocusedClue(null);
-            setStoryModal('investigation');
-            eventBus.emit('lab:open', 'story_investigation');
-          }}
-          onOpenDecision={() => {
-            setStoryModal('decision');
-            eventBus.emit('lab:open', 'story_decision');
+          onEnterRiceMill3D={() => {
+            setShowRiceMill3D(true);
+            eventBus.emit('lab:open', 'rice_mill_3d');
           }}
         />
       )}
 
+      {/* Unified Hover Educational Card (Bottom-Right, Overworld only) */}
+      {!activeInteriorDef && !showRiceMill3D && (
+        <HoverCard studentGrade={currentGrade} onExploreNcert={handleOpenNcertModal} />
+      )}
+
       {/* Living Village Simulator Dock (KPIs, Missions, What-If, Dashboard, Farm Journey, Builder) */}
-      {!showStartScreen && (
+      {!showStartScreen && !activeInteriorDef && !showRiceMill3D && (
         <VillageSimulatorDock
           snapshot={simSnapshot}
           onOpenPanel={(panel) => {
@@ -491,6 +646,29 @@ export default function App(): React.JSX.Element {
             setShowMitraHelper(true);
           }}
           onDismissToast={() => villageSimStore.dismissMitraToast()}
+        />
+      )}
+
+      {/* Isolated Real-Time Low-Poly 3D Rice Mill Experience */}
+      {showRiceMill3D && (
+        <RiceMill3DExperience
+          avatarId={profile?.avatarId}
+          lang={currentLang}
+          grade={currentGrade}
+          aiEnabled={profile?.aiFeaturesEnabled ?? true}
+          xp={totalXp}
+          onXpUpdated={async () => {
+            const refreshed = await progressStore.getProfile();
+            if (refreshed) {
+              setTotalXp(refreshed.xp);
+              setProfile(refreshed);
+            }
+          }}
+          onOpenMitra={() => setShowMitraHelper(true)}
+          onExit={() => {
+            setShowRiceMill3D(false);
+            eventBus.emit('lab:close');
+          }}
         />
       )}
 
@@ -734,6 +912,64 @@ export default function App(): React.JSX.Element {
           onClose={() => {
             setStoryModal(null);
             eventBus.emit('lab:close');
+          }}
+        />
+      )}
+
+      {/* 2.5D Isometric Interior World HUD & Interactive Activity Overlays */}
+      {!showStartScreen && activeInteriorDef && (
+        <InteriorHUD
+          definition={activeInteriorDef}
+          progress={interiorProgress}
+          lang={currentLang}
+          onExit={() => eventBus.emit('interior:exitRequested', { facilityId: activeInteriorDef.id })}
+          onOpenMitra={() => setShowMitraHelper(true)}
+        />
+      )}
+      {activeInteriorDef && activeInteriorStation && (
+        <InteriorStationModal
+          facilityId={activeInteriorDef.id}
+          station={activeInteriorStation}
+          isAlreadyCompleted={(
+            interiorProgress.completedStationIds[activeInteriorDef.id] || []
+          ).includes(activeInteriorStation.id)}
+          lang={currentLang}
+          grade={currentGrade}
+          aiEnabled={profile?.aiFeaturesEnabled ?? true}
+          onComplete={async (resultSummary) => {
+            const res = await progressStore.recordInteriorStationComplete({
+              facilityId: activeInteriorDef.id,
+              stationId: activeInteriorStation.id,
+              totalStationsInFacility: activeInteriorDef.stations.length,
+              xpReward: activeInteriorStation.xpReward,
+              resultSummary,
+            });
+            setInteriorProgress(res.progress);
+            if (res.xpAwarded > 0) {
+              const refreshed = await progressStore.getProfile();
+              if (refreshed) {
+                setTotalXp(refreshed.xp);
+                setProfile(refreshed);
+              }
+            }
+            eventBus.emit('interior:stationCompleted', {
+              facilityId: activeInteriorDef.id,
+              stationId: activeInteriorStation.id,
+            });
+          }}
+          onClose={() => {
+            setActiveInteriorStation(null);
+            eventBus.emit('interior:modalClose');
+          }}
+        />
+      )}
+      {activeInteriorDef && activeInteriorNpc && (
+        <InteriorNpcModal
+          npc={activeInteriorNpc}
+          lang={currentLang}
+          onClose={() => {
+            setActiveInteriorNpc(null);
+            eventBus.emit('interior:modalClose');
           }}
         />
       )}

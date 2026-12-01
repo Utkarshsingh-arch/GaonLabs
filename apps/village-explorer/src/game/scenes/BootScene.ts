@@ -8,6 +8,8 @@ import { generateTreeSprites } from '../graphics/TreeGenerator';
 import { generateAvatarAssets } from '../graphics/AvatarGenerator';
 import { generateVehicleSprites } from '../graphics/VehicleGenerator';
 import { generateNpcSprites } from '../graphics/NpcGenerator';
+import { generateIsometricAssets } from '../interiors/core/IsometricRenderer';
+import { ensureInteriorsRegistered } from '../interiors/maps';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -38,6 +40,10 @@ export class BootScene extends Phaser.Scene {
     // Stage 4: Village Vehicles & Purposeful NPCs
     generateVehicleSprites(this);
     generateNpcSprites(this);
+
+    // Stage 5: 2.5D Isometric Facility Exteriors & Interior Assets
+    ensureInteriorsRegistered();
+    generateIsometricAssets(this);
 
     this.scene.start('VillageScene');
   }
