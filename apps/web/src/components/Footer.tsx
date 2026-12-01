@@ -5,7 +5,7 @@ import { ShieldCheck, Heart } from 'lucide-react';
 export const Footer: React.FC = () => {
   const location = useLocation();
 
-  if (location.pathname.startsWith('/app/')) {
+  if (location.pathname.startsWith('/app/') || location.pathname.startsWith('/engineering')) {
     return null;
   }
 

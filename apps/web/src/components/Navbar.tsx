@@ -9,8 +9,8 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const session = getDemoSession();
 
-  // If we are inside pages that render SkillUpSidebar (dashboard, stem-lens, village-builder), let the in-app sidebar and header handle navigation
-  const hasAppSidebar = ['/app/dashboard', '/app/stem-lens', '/app/village-builder'].some(
+  // If we are inside pages that render SkillUpSidebar (dashboard, stem-lens, village-builder, engineering), let the in-app sidebar and header handle navigation
+  const hasAppSidebar = ['/app/dashboard', '/app/stem-lens', '/app/village-builder', '/engineering'].some(
     (p) => location.pathname === p || location.pathname.startsWith(p + '/')
   );
   if (hasAppSidebar) {

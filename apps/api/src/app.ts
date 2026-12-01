@@ -14,6 +14,7 @@ import { villageBuilderRouter } from './modules/village-builder';
 import { readerRouter } from './modules/reader';
 import { topicRouter, videoStreamRouter } from './modules/topics/topic.router';
 import { experimentStudioRouter } from './modules/experiment-studio';
+import { engineeringRouter } from './modules/engineering';
 
 export function createApp(): Express {
   const app = express();
@@ -114,6 +115,7 @@ export function createApp(): Express {
   app.use('/api/v1/topics', topicRouter);
   app.use('/api/v1/videos', videoStreamRouter);
   app.use('/api/v1/experiments', experimentStudioRouter);
+  app.use('/api/v1/engineering', engineeringRouter);
 
   // 404 & Global Error Handling
   app.use(notFoundHandler);

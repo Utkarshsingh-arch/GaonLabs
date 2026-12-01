@@ -7,7 +7,8 @@ import {
   ArrowRight,
   AlertCircle,
   Compass,
-  FlaskConical
+  FlaskConical,
+  GraduationCap
 } from 'lucide-react';
 import {
   getDemoSession,
@@ -450,6 +451,92 @@ export const DashboardPage: React.FC = () => {
                     </div>
                     <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
                       <span>Explore Topics</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
+              </div>
+            </section>
+
+            {/* =================================================================
+                ENGINEERING LEARNING LAUNCHER (ADDITIVE EXTENSION)
+               ================================================================= */}
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-extrabold text-[#352F2A] tracking-tight flex items-center gap-2">
+                    <span>Engineering Learning</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#CEECDA] text-[#246A42]">
+                      CSE Sem 1 Active
+                    </span>
+                  </h2>
+                  <p className="text-xs text-[#9E9B97] mt-0.5">
+                    B.E. / B.Tech curriculum architecture with C Programming, Mathematics, Digital Logic & Computer Fundamentals
+                  </p>
+                </div>
+                <Link
+                  to="/engineering"
+                  className="text-xs font-bold text-[#FA9C4D] hover:text-[#D47220] transition-colors flex items-center gap-1"
+                >
+                  <span>All Branches</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <Link
+                  to="/engineering"
+                  className="bg-[#FFFFFF] rounded-3xl border border-[#EFECE6] p-5 hover:shadow-soft-md transition-all flex flex-col justify-between group hover:border-[#FFD9B8]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-12 h-12 rounded-2xl bg-[#FFEEDD] border border-[#FFD9B8] flex items-center justify-center text-[#FA9C4D] group-hover:scale-105 transition-transform">
+                        <GraduationCap className="w-6 h-6 stroke-[2.2]" />
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#FAF5EF] text-[#D47220] border border-[#FFD9B8]">
+                        6 Branches • 8 Semesters
+                      </span>
+                    </div>
+                    <h3 className="font-extrabold text-base text-[#352F2A] group-hover:text-[#FA9C4D] transition-colors">
+                      Engineering Curriculum Hub
+                    </h3>
+                    <p className="text-xs text-[#636160] mt-1.5 leading-relaxed">
+                      Browse Computer Science & Engineering (active) alongside planned tracks in ECE, Mechanical, Civil, Electrical, and Information Science.
+                    </p>
+                  </div>
+                  <div className="mt-5 pt-3 border-t border-[#EFECE6] flex items-center justify-between text-xs font-bold text-[#FA9C4D]">
+                    <span className="text-[11px] text-[#9E9B97] font-semibold">AICTE / NPTEL Aligned</span>
+                    <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                      <span>Explore Branches</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </Link>
+
+                <Link
+                  to="/engineering/cse/semester-1"
+                  className="bg-[#FFFFFF] rounded-3xl border border-[#EFECE6] p-5 hover:shadow-soft-md transition-all flex flex-col justify-between group hover:border-[#FFD9B8]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="w-12 h-12 rounded-2xl bg-[#CEECDA]/60 border border-[#A7DFC0] flex items-center justify-center text-[#246A42] group-hover:scale-105 transition-transform">
+                        <FlaskConical className="w-6 h-6 stroke-[2.2]" />
+                      </div>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#CEECDA] text-[#246A42]">
+                        4 Active Subjects
+                      </span>
+                    </div>
+                    <h3 className="font-extrabold text-base text-[#352F2A] group-hover:text-[#FA9C4D] transition-colors">
+                      CSE Semester 1 Workspace
+                    </h3>
+                    <p className="text-xs text-[#636160] mt-1.5 leading-relaxed">
+                      Jump directly into C Programming Basics, Engineering Mathematics, Digital Logic Design, and Computer Fundamentals with interactive labs.
+                    </p>
+                  </div>
+                  <div className="mt-5 pt-3 border-t border-[#EFECE6] flex items-center justify-between text-xs font-bold text-[#FA9C4D]">
+                    <span className="text-[11px] text-[#9E9B97] font-semibold">34 Structured Modules</span>
+                    <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform">
+                      <span>Open Semester 1</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </span>
                   </div>
