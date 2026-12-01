@@ -29,6 +29,11 @@ const CATEGORY_STYLES: Record<HoverEntityPayload['category'], { badge: string; b
     border: 'border-[#CEECDA]',
     label: 'Village Centre',
   },
+  interior_facility: {
+    badge: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]',
+    border: 'border-[#BAE6FD]',
+    label: '2.5D Isometric Facility',
+  },
   npc: {
     badge: 'bg-[#FFEEDD] text-[#D47220] border-[#FFD9B8]',
     border: 'border-[#FFD9B8]',

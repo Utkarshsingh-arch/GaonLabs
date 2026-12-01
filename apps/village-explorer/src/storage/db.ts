@@ -3,6 +3,8 @@ import { Lang, ZoneId } from '../learning/types';
 import { SupportedGrade } from '../learning/curriculum/ncertRegistry';
 import { VillageSimulationState } from '../simulation/simulationTypes';
 import { PersistedStoryEngineState } from '../story/StoryState';
+import { PersistedInteriorProgress } from '../game/interiors/core/InteriorDefinition';
+import { PersistedRiceMill3DState } from '../features/rice-mill-3d/learning/RiceMillMission';
 
 export interface UserProfileRecord {
   id: string; // 'current'
@@ -86,6 +88,8 @@ export class VillageExplorerDB extends Dexie {
   whatIfScenarios!: Table<SavedWhatIfRecord, string>;
   simQuestionHistory!: Table<SimQuestionHistoryRecord, number>;
   storyEngineState!: Table<PersistedStoryEngineState, string>;
+  interiorProgress!: Table<PersistedInteriorProgress, string>;
+  riceMill3dProgress!: Table<PersistedRiceMill3DState, string>;
 
   constructor() {
     super('VillageExplorerDB');
@@ -120,6 +124,35 @@ export class VillageExplorerDB extends Dexie {
       whatIfScenarios: 'id, createdAt',
       simQuestionHistory: '++id, contextKey, timestamp',
       storyEngineState: 'id',
+    });
+
+    // Backward-compatible additive version 4 for 2.5D Isometric Enterable Worlds
+    this.version(4).stores({
+      profile: 'id',
+      completedLabs: 'zoneId, completedAt',
+      conceptMastery: 'concept, zoneId, masteryScore',
+      badges: 'badgeId, zoneId, earnedAt',
+      villageSimState: 'id',
+      missionProgress: 'missionId, status',
+      whatIfScenarios: 'id, createdAt',
+      simQuestionHistory: '++id, contextKey, timestamp',
+      storyEngineState: 'id',
+      interiorProgress: 'id',
+    });
+
+    // Backward-compatible additive version 5 for isolated 3D Rice Mill Experience
+    this.version(5).stores({
+      profile: 'id',
+      completedLabs: 'zoneId, completedAt',
+      conceptMastery: 'concept, zoneId, masteryScore',
+      badges: 'badgeId, zoneId, earnedAt',
+      villageSimState: 'id',
+      missionProgress: 'missionId, status',
+      whatIfScenarios: 'id, createdAt',
+      simQuestionHistory: '++id, contextKey, timestamp',
+      storyEngineState: 'id',
+      interiorProgress: 'id',
+      riceMill3dProgress: 'id',
     });
   }
 }

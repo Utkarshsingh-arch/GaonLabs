@@ -17,6 +17,10 @@ import {
 import { generateAvatarAssets } from '../graphics/AvatarGenerator';
 import { decodeAvatarId } from '../graphics/avatarAppearance';
 import { eventBus } from '../eventBus';
+import { InteriorFacilityId } from '../interiors/core/InteriorDefinition';
+import { EXTERIOR_FACILITY_BUILDINGS } from '../interiors/core/InteriorRegistry';
+import { ensureInteriorsRegistered } from '../interiors/maps';
+import { interiorTransition } from '../interiors/core/InteriorTransition';
 
 export class VillageScene extends Phaser.Scene {
   private map!: Phaser.Tilemaps.Tilemap;
@@ -32,6 +36,7 @@ export class VillageScene extends Phaser.Scene {
   private trainWaitMs: number = 0;
   private factSystem!: ExplorationFactSystem;
   private isPausedForLab: boolean = false;
+  private isPausedForTransition: boolean = false;
   private dynamicSimMarkers: Phaser.GameObjects.Container | null = null;
   private storyClueMarkers: Phaser.GameObjects.Container | null = null;
   private scenarioTintRect: Phaser.GameObjects.Rectangle | null = null;
@@ -129,6 +134,12 @@ export class VillageScene extends Phaser.Scene {
       this.isPausedForLab = false;
     });
 
+    ensureInteriorsRegistered();
+    eventBus.on('facility:enter', (d?: { id?: InteriorFacilityId; resumeGridPos?: { x: number; y: number } }) => {
+      if (!d?.id || this.scene.isSleeping('VillageScene')) return;
+      void interiorTransition.enterFacility(this, d.id, { resumeGridPos: d.resumeGridPos });
+    });
+
     // Live character appearance sync when student picks/customises Boy or Girl avatar
     eventBus.on('avatar:update', (avatarId: string) => {
       const appearance = decodeAvatarId(avatarId);
@@ -196,14 +207,14 @@ export class VillageScene extends Phaser.Scene {
         b.type === 'solar_array'
           ? '☀️'
           : b.type === 'rainwater_harvester'
-          ? '🌧️'
-          : b.type === 'drainage_channel'
-          ? '〰️'
-          : b.type === 'water_tank_upgrade'
-          ? '🗼'
-          : b.type === 'grain_storage'
-          ? '🏬'
-          : '🏡';
+            ? '🌧️'
+            : b.type === 'drainage_channel'
+              ? '〰️'
+              : b.type === 'water_tank_upgrade'
+                ? '🗼'
+                : b.type === 'grain_storage'
+                  ? '🏬'
+                  : '🏡';
       const pill = this.add.text(wx, wy, `${icon} ${b.name}`, {
         fontSize: '10px',
         fontFamily: 'system-ui, sans-serif',
@@ -351,6 +362,54 @@ export class VillageScene extends Phaser.Scene {
         onActivate
       );
     });
+
+    // Additive 7 Enterable 2.5D Isometric Facilities on unobstructed overworld plots
+    EXTERIOR_FACILITY_BUILDINGS.forEach((fac) => {
+      const wx = fac.tileX * TILE_SIZE;
+      const wy = fac.tileY * TILE_SIZE;
+      const sprite = this.add.image(wx, wy, fac.textureKey);
+      sprite.setOrigin(0.5, 0.9);
+      sprite.setDepth(wy);
+
+      // Aligned solid collision footprint for upper building walls (keeps front doorway open!)
+      const wallCollider = this.add.zone(wx, wy - 48, 136, 68);
+      this.physics.add.existing(wallCollider, true);
+      this.physics.add.collider(this.avatar, wallCollider);
+
+      this.interactionSystem.registerFacilityProximity(fac);
+
+      const label = this.add.text(
+        wx,
+        wy - sprite.height * 0.9 - 4,
+        `${fac.icon} ${fac.name.en} (2.5D)`,
+        {
+          fontSize: '10px',
+          fontFamily: 'system-ui, sans-serif',
+          fontStyle: 'bold',
+          color: '#fef08a',
+          backgroundColor: '#1e293be8',
+          padding: { x: 6, y: 2 },
+        }
+      );
+      label.setOrigin(0.5, 1);
+      label.setDepth(1996);
+
+      this.interactionSystem.registerInteractive(
+        sprite,
+        {
+          id: fac.id,
+          name: fac.name.en,
+          icon: fac.icon,
+          category: 'interior_facility',
+          subject: fac.subject,
+          description: fac.description,
+          hint: 'Walk to entrance or click to enter 2.5D Isometric World',
+        },
+        () => {
+          eventBus.emit('facility:enter', { id: fac.id, name: fac.name.en });
+        }
+      );
+    });
   }
 
   private renderTrees(): void {
@@ -480,12 +539,12 @@ export class VillageScene extends Phaser.Scene {
 
   update(_time: number, delta: number): void {
     // Keep ambient vehicles & village express train moving smoothly when not paused
-    if (!this.isPausedForLab) {
+    if (!this.isPausedForLab && !this.isPausedForTransition) {
       this.vehicleSystem?.update(delta);
       this.updateExpressTrain(delta);
     }
 
-    if (this.isPausedForLab || !this.avatar || !this.inputSystem) {
+    if (this.isPausedForLab || this.isPausedForTransition || !this.avatar || !this.inputSystem) {
       return;
     }
 
@@ -540,6 +599,13 @@ export class VillageScene extends Phaser.Scene {
 
   public getNpcSystem(): NpcSystem {
     return this.npcSystem;
+  }
+
+  public setInteriorTransitionPaused(paused: boolean): void {
+    this.isPausedForTransition = paused;
+    if (paused && this.avatar) {
+      this.avatar.updateMovement(0, 0);
+    }
   }
 
   public getMap(): Phaser.Tilemaps.Tilemap {

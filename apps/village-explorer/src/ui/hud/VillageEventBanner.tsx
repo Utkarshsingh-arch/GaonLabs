@@ -5,6 +5,7 @@ import { VILLAGE_EVENTS, VillageEventDef } from '../../game/data/civicExpansionD
 interface VillageEventBannerProps {
   lang: Lang;
   onJoinEvent: (ev: VillageEventDef) => void;
+  embedded?: boolean;
 }
 
 /**
@@ -12,7 +13,11 @@ interface VillageEventBannerProps {
  * Railway Arrival, Market Day, Cooperative Savings Week, Science Exhibition).
  * Cycles gently every 45 seconds without obstructing gameplay or HUD controls.
  */
-export const VillageEventBanner: React.FC<VillageEventBannerProps> = ({ lang, onJoinEvent }) => {
+export const VillageEventBanner: React.FC<VillageEventBannerProps> = ({
+  lang,
+  onJoinEvent,
+  embedded = false,
+}) => {
   const [eventIdx, setEventIdx] = useState<number>(0);
   const [expanded, setExpanded] = useState<boolean>(false);
 
@@ -26,7 +31,13 @@ export const VillageEventBanner: React.FC<VillageEventBannerProps> = ({ lang, on
   const current = VILLAGE_EVENTS[eventIdx];
 
   return (
-    <div className="fixed top-20 right-3.5 z-20 flex flex-col items-end pointer-events-auto">
+    <div
+      className={
+        embedded
+          ? 'flex flex-col items-end pointer-events-auto relative z-20'
+          : 'fixed top-20 right-3.5 z-20 flex flex-col items-end pointer-events-auto'
+      }
+    >
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}

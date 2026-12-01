@@ -12,6 +12,16 @@ import { Lang, ZoneId } from '../learning/types';
 import { VillageSimulationState } from '../simulation/simulationTypes';
 import { hydrateCompatibleSimulationState } from '../simulation/VillageSimulationEngine';
 import { PersistedStoryEngineState } from '../story/StoryState';
+import {
+  ExteriorReturnState,
+  GridPoint,
+  InteriorFacilityId,
+  PersistedInteriorProgress,
+} from '../game/interiors/core/InteriorDefinition';
+import {
+  createDefaultRiceMill3DState,
+  PersistedRiceMill3DState,
+} from '../features/rice-mill-3d/learning/RiceMillMission';
 
 export const BADGE_DEFINITIONS: Record<
   ZoneId,
@@ -107,6 +117,56 @@ const memMissions: Map<string, MissionProgressRecord> = new Map();
 const memWhatIfs: Map<string, SavedWhatIfRecord> = new Map();
 const memSimQuestions: SimQuestionHistoryRecord[] = [];
 let memStoryState: PersistedStoryEngineState | null = null;
+let memInteriorProgress: PersistedInteriorProgress | null = null;
+let memRiceMill3dState: PersistedRiceMill3DState | null = null;
+
+export function hydrateCompatibleRiceMill3dProgress(
+  raw?: Partial<PersistedRiceMill3DState> | null
+): PersistedRiceMill3DState {
+  const base = createDefaultRiceMill3DState();
+  if (!raw) return base;
+  return {
+    ...base,
+    ...raw,
+    completedStationIds: Array.isArray(raw.completedStationIds) ? raw.completedStationIds : [],
+    answerHistory: Array.isArray(raw.answerHistory) ? raw.answerHistory : [],
+    inputs: { ...base.inputs, ...(raw.inputs || {}) },
+    playerPosition: raw.playerPosition || base.playerPosition,
+  };
+}
+
+export function createDefaultInteriorProgress(): PersistedInteriorProgress {
+  return {
+    id: 'current',
+    activeFacilityId: null,
+    visitedFacilityIds: [],
+    completedStationIds: {},
+    completedMissionIds: [],
+    experimentResults: {},
+    updatedAt: Date.now(),
+  };
+}
+
+export function hydrateCompatibleInteriorProgress(
+  raw?: Partial<PersistedInteriorProgress> | null
+): PersistedInteriorProgress {
+  const base = createDefaultInteriorProgress();
+  if (!raw) return base;
+  return {
+    ...base,
+    ...raw,
+    visitedFacilityIds: Array.isArray(raw.visitedFacilityIds) ? raw.visitedFacilityIds : [],
+    completedStationIds:
+      raw.completedStationIds && typeof raw.completedStationIds === 'object'
+        ? raw.completedStationIds
+        : {},
+    completedMissionIds: Array.isArray(raw.completedMissionIds) ? raw.completedMissionIds : [],
+    experimentResults:
+      raw.experimentResults && typeof raw.experimentResults === 'object'
+        ? raw.experimentResults
+        : {},
+  };
+}
 
 export function createDefaultStoryState(): PersistedStoryEngineState {
   return {
@@ -422,6 +482,154 @@ export const progressStore = {
         await db.storyEngineState.put(clean);
       } catch {
         // Fallback already stored in memStoryState
+      }
+    }
+  },
+
+  // ---------------------------------------------------------------------------
+  // 2.5D ISOMETRIC ENTERABLE WORLDS PERSISTENCE (Dexie v4, Backward-Compatible)
+  // ---------------------------------------------------------------------------
+  async getInteriorProgress(): Promise<PersistedInteriorProgress> {
+    if (!isIndexedDbAvailable()) {
+      return hydrateCompatibleInteriorProgress(memInteriorProgress);
+    }
+    try {
+      const saved = await db.interiorProgress.get('current');
+      return hydrateCompatibleInteriorProgress(saved);
+    } catch {
+      return hydrateCompatibleInteriorProgress(memInteriorProgress);
+    }
+  },
+
+  async saveInteriorProgress(next: PersistedInteriorProgress): Promise<void> {
+    const clean = hydrateCompatibleInteriorProgress({
+      ...next,
+      id: 'current',
+      updatedAt: Date.now(),
+    });
+    memInteriorProgress = structuredClone(clean);
+    if (isIndexedDbAvailable()) {
+      try {
+        await db.interiorProgress.put(clean);
+      } catch {
+        // Fallback already stored in memInteriorProgress
+      }
+    }
+  },
+
+  async recordInteriorVisit(
+    facilityId: InteriorFacilityId,
+    exteriorReturn?: ExteriorReturnState
+  ): Promise<PersistedInteriorProgress> {
+    const curr = await this.getInteriorProgress();
+    const visited = curr.visitedFacilityIds.includes(facilityId)
+      ? curr.visitedFacilityIds
+      : [...curr.visitedFacilityIds, facilityId];
+    const next: PersistedInteriorProgress = {
+      ...curr,
+      activeFacilityId: facilityId,
+      exteriorReturn: exteriorReturn ?? curr.exteriorReturn,
+      visitedFacilityIds: visited,
+      updatedAt: Date.now(),
+    };
+    await this.saveInteriorProgress(next);
+    return next;
+  },
+
+  async saveInteriorPosition(
+    facilityId: InteriorFacilityId,
+    gridPos: GridPoint
+  ): Promise<void> {
+    const curr = await this.getInteriorProgress();
+    if (curr.activeFacilityId !== facilityId) return;
+    await this.saveInteriorProgress({
+      ...curr,
+      playerGridPos: { x: Math.round(gridPos.x * 100) / 100, y: Math.round(gridPos.y * 100) / 100 },
+    });
+  },
+
+  async clearActiveInteriorFacility(): Promise<void> {
+    const curr = await this.getInteriorProgress();
+    await this.saveInteriorProgress({
+      ...curr,
+      activeFacilityId: null,
+      playerGridPos: undefined,
+    });
+  },
+
+  async recordInteriorStationComplete(params: {
+    facilityId: InteriorFacilityId;
+    stationId: string;
+    totalStationsInFacility: number;
+    xpReward: number;
+    resultSummary: string;
+  }): Promise<{ progress: PersistedInteriorProgress; xpAwarded: number; missionCompletedNow: boolean }> {
+    const curr = await this.getInteriorProgress();
+    const existingList = curr.completedStationIds[params.facilityId] || [];
+    const newlyCompleted = !existingList.includes(params.stationId);
+    const updatedList = newlyCompleted ? [...existingList, params.stationId] : existingList;
+
+    const allStationsDone = updatedList.length >= params.totalStationsInFacility;
+    const missionNewlyCompleted =
+      allStationsDone && !curr.completedMissionIds.includes(params.facilityId);
+    const completedMissions = missionNewlyCompleted
+      ? [...curr.completedMissionIds, params.facilityId]
+      : curr.completedMissionIds;
+
+    const xpToAward =
+      (newlyCompleted ? params.xpReward : 0) + (missionNewlyCompleted ? 75 : 0);
+
+    if (xpToAward > 0) {
+      await this.addXp(xpToAward);
+    }
+
+    const next: PersistedInteriorProgress = {
+      ...curr,
+      completedStationIds: {
+        ...curr.completedStationIds,
+        [params.facilityId]: updatedList,
+      },
+      completedMissionIds: completedMissions,
+      experimentResults: {
+        ...curr.experimentResults,
+        [params.stationId]: {
+          summary: params.resultSummary,
+          timestamp: Date.now(),
+        },
+      },
+      updatedAt: Date.now(),
+    };
+    await this.saveInteriorProgress(next);
+    return {
+      progress: next,
+      xpAwarded: xpToAward,
+      missionCompletedNow: missionNewlyCompleted,
+    };
+  },
+
+  // ---------------------------------------------------------------------------
+  // ISOLATED 3D RICE MILL EXPERIENCE PERSISTENCE (Dexie v5)
+  // ---------------------------------------------------------------------------
+  async getRiceMill3dProgress(): Promise<PersistedRiceMill3DState> {
+    if (!isIndexedDbAvailable()) {
+      return hydrateCompatibleRiceMill3dProgress(memRiceMill3dState);
+    }
+    try {
+      const saved = await db.riceMill3dProgress.get('current');
+      return hydrateCompatibleRiceMill3dProgress(saved);
+    } catch {
+      return hydrateCompatibleRiceMill3dProgress(memRiceMill3dState);
+    }
+  },
+
+  async saveRiceMill3dProgress(next: PersistedRiceMill3DState): Promise<void> {
+    const clean = hydrateCompatibleRiceMill3dProgress({ ...next, id: 'current' });
+    memRiceMill3dState = structuredClone(clean);
+    if (isIndexedDbAvailable()) {
+      try {
+        await db.riceMill3dProgress.put(clean);
+      } catch {
+        // Fallback already stored in memRiceMill3dState
       }
     }
   },

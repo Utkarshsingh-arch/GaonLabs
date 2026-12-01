@@ -9,6 +9,7 @@ interface QuestBannerProps {
   onOpenJournal: () => void;
   onOpenInvestigation: () => void;
   onOpenDecision: () => void;
+  embedded?: boolean;
 }
 
 export const QuestBanner: React.FC<QuestBannerProps> = ({
@@ -17,6 +18,7 @@ export const QuestBanner: React.FC<QuestBannerProps> = ({
   onOpenJournal,
   onOpenInvestigation,
   onOpenDecision,
+  embedded = false,
 }) => {
   const { activeStory } = snapshot.storyState;
   const offer = snapshot.recommendedPreview;
@@ -54,8 +56,14 @@ export const QuestBanner: React.FC<QuestBannerProps> = ({
         </div>
       )}
 
-      {/* Compact Top-Center Story / Adventure Pill */}
-      <div className="fixed top-20 sm:top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none flex justify-center w-auto max-w-[94vw]">
+      {/* Compact Story / Adventure Pill */}
+      <div
+        className={
+          embedded
+            ? 'pointer-events-none flex justify-center w-auto max-w-full'
+            : 'fixed top-20 sm:top-4 left-1/2 -translate-x-1/2 z-20 pointer-events-none flex justify-center w-auto max-w-[94vw]'
+        }
+      >
         {activeStory ? (
           (() => {
             const evalRes = QuestEvaluator.evaluate(activeStory);

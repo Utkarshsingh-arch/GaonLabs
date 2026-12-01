@@ -11,6 +11,7 @@ import { NcertModalTarget } from '../curriculum/NcertConceptModal';
 interface FactBubbleProps {
   studentGrade: SupportedGrade;
   onExploreNcert?: (target: NcertModalTarget) => void;
+  embedded?: boolean;
 }
 
 const CATEGORY_COLORS: Record<ExplorationFact['category'], string> = {
@@ -21,7 +22,11 @@ const CATEGORY_COLORS: Record<ExplorationFact['category'], string> = {
   Environment: 'bg-[#E8F7EE] text-[#389461] border-[#CEECDA]',
 };
 
-export const FactBubble: React.FC<FactBubbleProps> = ({ studentGrade, onExploreNcert }) => {
+export const FactBubble: React.FC<FactBubbleProps> = ({
+  studentGrade,
+  onExploreNcert,
+  embedded = false,
+}) => {
   const [fact, setFact] = useState<ExplorationFact | null>(null);
 
   useEffect(() => {
@@ -58,7 +63,11 @@ export const FactBubble: React.FC<FactBubbleProps> = ({ studentGrade, onExploreN
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-20 left-4 z-20 max-w-xs sm:max-w-sm pointer-events-auto"
+      className={
+        embedded
+          ? 'max-w-xs sm:max-w-sm pointer-events-auto'
+          : 'fixed top-20 left-4 z-20 max-w-xs sm:max-w-sm pointer-events-auto'
+      }
     >
       <div className="bg-[#FFFFFF]/95 backdrop-blur-md border border-[#EFECE6] rounded-2xl px-3.5 py-2.5 shadow-soft-lg flex items-start gap-2.5 text-[#352F2A]">
         <span className="text-lg leading-none mt-0.5 shrink-0">{fact.icon}</span>
