@@ -52,9 +52,8 @@ export const Navbar: React.FC = () => {
   };
 
   const headerPositionClass = isLandingPage
-    ? `fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
-        isScrolled ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
-      }`
+    ? `fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${isScrolled ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
+    }`
     : 'sticky top-0 z-40';
 
   return (
