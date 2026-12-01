@@ -222,7 +222,7 @@ export async function fetchFeatureCatalogue(): Promise<ApiResult<FeatureModuleIt
 
 export async function fetchStemLensStatus(): Promise<ApiResult<any>> {
   try {
-    const res = await fetch('/api/v1/stem-lens/status');
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/stem-lens/status`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data, isFallback: false };
@@ -233,7 +233,7 @@ export async function fetchStemLensStatus(): Promise<ApiResult<any>> {
 
 export async function fetchVillageBuilderStatus(): Promise<ApiResult<any>> {
   try {
-    const res = await fetch('/api/v1/village-builder/status');
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/village-builder/status`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data, isFallback: false };
@@ -244,7 +244,7 @@ export async function fetchVillageBuilderStatus(): Promise<ApiResult<any>> {
 
 export async function fetchBookDetails(editionId: string): Promise<ApiResult<ReaderBookDetail | null>> {
   try {
-    const res = await fetch(`/api/v1/reader/books/${editionId}`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/reader/books/${editionId}`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data, isFallback: false };
@@ -293,7 +293,7 @@ export async function fetchBookDetails(editionId: string): Promise<ApiResult<Rea
 
 export async function fetchChapterDetails(chapterId: string): Promise<ApiResult<ReaderChapterDetail | null>> {
   try {
-    const res = await fetch(`/api/v1/reader/chapters/${chapterId}`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/reader/chapters/${chapterId}`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data, isFallback: false };
@@ -316,7 +316,7 @@ export async function fetchChapterDetails(chapterId: string): Promise<ApiResult<
 
 export async function fetchReaderDocument(documentId: string): Promise<ApiResult<ReaderDocument | null>> {
   try {
-    const res = await fetch(`/api/v1/reader/documents/${documentId}`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/reader/documents/${documentId}`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data, isFallback: false };
@@ -345,7 +345,7 @@ export async function fetchReaderDocument(documentId: string): Promise<ApiResult
 
 export async function fetchChapterExplanations(chapterId: string): Promise<ApiResult<ContextualExplanation[]>> {
   try {
-    const res = await fetch(`/api/v1/reader/chapters/${chapterId}/explanations`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/reader/chapters/${chapterId}/explanations`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data || [], isFallback: false };
@@ -361,7 +361,7 @@ export async function explainSelectedText(payload: {
   grade?: number;
 }): Promise<ApiResult<ContextualExplanation | null>> {
   try {
-    const res = await fetch('/api/v1/reader/explain', {
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/reader/explain`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -617,7 +617,7 @@ export async function fetchExploreTopics(filters: TopicFilterParams = {}): Promi
   if (filters.academicYear) query.set('academicYear', filters.academicYear);
 
   try {
-    const res = await fetch(`/api/v1/topics?${query.toString()}`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/topics?${query.toString()}`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data || [], isFallback: false };
@@ -633,7 +633,7 @@ export async function fetchExploreTopics(filters: TopicFilterParams = {}): Promi
 
 export async function fetchTopicDetail(topicId: string): Promise<ApiResult<TopicDetail | null>> {
   try {
-    const res = await fetch(`/api/v1/topics/${topicId}`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/topics/${topicId}`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data, isFallback: false };
@@ -651,7 +651,7 @@ export async function fetchTopicDetail(topicId: string): Promise<ApiResult<Topic
 export async function fetchTopicLesson(topicId: string, lang?: string): Promise<ApiResult<TopicLesson | null>> {
   try {
     const q = lang ? `?lang=${encodeURIComponent(lang)}` : '';
-    const res = await fetch(`/api/v1/topics/${topicId}/lesson${q}`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/topics/${topicId}/lesson${q}`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data, isFallback: false };
@@ -664,7 +664,7 @@ export async function fetchTopicLesson(topicId: string, lang?: string): Promise<
 export async function fetchTopicVideo(topicId: string, lang?: string): Promise<ApiResult<TopicVideoMeta | null>> {
   try {
     const q = lang ? `?lang=${encodeURIComponent(lang)}` : '';
-    const res = await fetch(`/api/v1/topics/${topicId}/video${q}`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/topics/${topicId}/video${q}`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data, isFallback: false };
@@ -676,7 +676,7 @@ export async function fetchTopicVideo(topicId: string, lang?: string): Promise<A
 
 export async function fetchTopicResources(topicId: string): Promise<ApiResult<TopicOfficialResource[]>> {
   try {
-    const res = await fetch(`/api/v1/topics/${topicId}/resources`);
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/topics/${topicId}/resources`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const json = await res.json();
     return { data: json.data || [], isFallback: false };
@@ -694,7 +694,7 @@ export async function matchTopicExplanation(payload: {
   medium?: string;
 }): Promise<ApiResult<TopicMatchResult | null>> {
   try {
-    const res = await fetch('/api/v1/topics/match', {
+    const res = await fetch(`${getApiBaseUrl()}/api/v1/topics/match`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),

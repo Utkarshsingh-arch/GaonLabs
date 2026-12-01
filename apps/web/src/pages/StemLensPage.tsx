@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import {
   Send,
   Plus,
-  Image as ImageIcon,
   Sparkles,
   Camera,
   X,
@@ -16,7 +15,6 @@ import {
   ChevronRight,
   RefreshCw,
   Search,
-  BookOpen,
   ArrowLeft,
   Mic,
   MicOff,
@@ -626,26 +624,6 @@ export const StemLensPage: React.FC = () => {
             </div>
           </div>
 
-          {/* STEM Quick Navigation */}
-          <div className="mt-3 pt-2 border-t border-[#EFECE6] space-y-1">
-            <button
-              onClick={() => {
-                setIsImageMode(true);
-                handleNewChat();
-              }}
-              className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#636160] hover:bg-[#FAF5EF] hover:text-[#FA9C4D] transition-colors text-left"
-            >
-              <ImageIcon className="w-4 h-4 text-[#FA9C4D]" />
-              <span>Generate STEM Diagrams</span>
-            </button>
-            <Link
-              to="/app/dashboard"
-              className="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-[#636160] hover:bg-[#FAF5EF] hover:text-[#FA9C4D] transition-colors text-left"
-            >
-              <BookOpen className="w-4 h-4 text-[#FFCF4F]" />
-              <span>NCERT Curriculum Map</span>
-            </Link>
-          </div>
 
           {/* Recents List from Supabase */}
           <div className="mt-3 flex-1 overflow-y-auto pr-1">

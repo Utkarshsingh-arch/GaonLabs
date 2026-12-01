@@ -1,5 +1,5 @@
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { DemoProfile } from '../types';
+import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import { AccountPortalType, DemoProfile } from '../types';
 import { setDemoSession, clearDemoSession, getDemoSession } from './demoAuth';
 
 function cleanEnvString(val: any, fallback: string): string {
@@ -46,7 +46,64 @@ function createSafeSupabaseClient(): SupabaseClient {
 
 export const supabase: SupabaseClient = createSafeSupabaseClient();
 
+const LANGUAGE_LABELS: Record<'en' | 'hi' | 'kn', string> = {
+  en: 'English',
+  hi: 'हिन्दी (Hindi)',
+  kn: 'Kannada (ಕನ್ನಡ)',
+};
+
+function parseAccountType(value: unknown): AccountPortalType {
+  if (value === 'ADULT_WORKER' || value === 'EMPLOYER' || value === 'LEARNER') {
+    return value;
+  }
+  return 'LEARNER';
+}
+
+function parsePreferredLanguage(value: unknown): 'en' | 'hi' | 'kn' {
+  if (value === 'hi' || value === 'kn' || value === 'en') {
+    return value;
+  }
+  return 'en';
+}
+
+function buildProfileFromSupabaseUser(user: User, fallbackEmail?: string): DemoProfile {
+  const meta = user.user_metadata || {};
+  const accountType = parseAccountType(meta.accountType);
+  const medium = typeof meta.medium === 'string' && meta.medium ? meta.medium : parsePreferredLanguage(meta.preferredLanguage);
+  const mediumName =
+    typeof meta.mediumName === 'string' && meta.mediumName
+      ? meta.mediumName
+      : LANGUAGE_LABELS[parsePreferredLanguage(medium)];
+
+  return {
+    accountType,
+    accountId: meta.accountId || user.id || user.email || fallbackEmail,
+    name: meta.name || meta.organizationName || user.email?.split('@')[0] || 'User',
+    email: user.email || fallbackEmail || '',
+    boardId: meta.boardId || (accountType === 'LEARNER' ? 'CBSE' : 'KAUSHAL'),
+    boardName:
+      meta.boardName ||
+      (accountType === 'LEARNER' ? 'Central Board of Secondary Education' : 'GaonLab Kaushal'),
+    grade: accountType === 'LEARNER' ? Number(meta.grade) || 8 : 0,
+    medium,
+    mediumName,
+    subjects: Array.isArray(meta.subjects)
+      ? meta.subjects
+      : accountType === 'LEARNER'
+        ? ['Mathematics', 'Science']
+        : ['Electrical'],
+    schoolName: meta.schoolName,
+    district: meta.district,
+    town: meta.town,
+    preferredLanguage: meta.preferredLanguage ? parsePreferredLanguage(meta.preferredLanguage) : undefined,
+    isAdultConfirmed: typeof meta.isAdultConfirmed === 'boolean' ? meta.isAdultConfirmed : undefined,
+    organizationName: meta.organizationName,
+    businessType: meta.businessType,
+  };
+}
+
 export interface SignUpStudentParams {
+  accountType?: AccountPortalType;
   name: string;
   email: string;
   password: string;
@@ -56,46 +113,98 @@ export interface SignUpStudentParams {
   medium: string;
   mediumName: string;
   schoolName?: string;
+  district?: string;
+  town?: string;
+  preferredLanguage?: 'en' | 'hi' | 'kn';
+  isAdultConfirmed?: boolean;
+  organizationName?: string;
+  businessType?: string;
+}
+
+export interface SignUpKaushalParams {
+  accountType: 'ADULT_WORKER' | 'EMPLOYER';
+  name: string;
+  email: string;
+  password: string;
+  district: string;
+  town: string;
+  preferredLanguage?: 'en' | 'hi' | 'kn';
+  isAdultConfirmed?: boolean;
+  organizationName?: string;
+  businessType?: string;
 }
 
 /**
  * Register a new individual student with Supabase Auth and save profile metadata.
  */
 export async function signUpStudent(params: SignUpStudentParams) {
-  const { name, email, password, boardId, boardName, grade, medium, mediumName, schoolName } = params;
+  const {
+    accountType = 'LEARNER',
+    name,
+    email,
+    password,
+    boardId,
+    boardName,
+    grade,
+    medium,
+    mediumName,
+    schoolName,
+    district,
+    town,
+    preferredLanguage,
+    isAdultConfirmed,
+    organizationName,
+    businessType,
+  } = params;
+
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim();
+  const metadata = {
+    accountType,
+    name: trimmedName,
+    boardId,
+    boardName,
+    grade,
+    medium,
+    mediumName,
+    schoolName: accountType === 'LEARNER' ? schoolName || 'Rural Model School' : undefined,
+    subjects: accountType === 'LEARNER' ? ['Mathematics', 'Science'] : ['Electrical'],
+    district: district?.trim(),
+    town: town?.trim(),
+    preferredLanguage,
+    isAdultConfirmed,
+    organizationName: organizationName?.trim(),
+    businessType: businessType?.trim(),
+  };
 
   const { data, error } = await supabase.auth.signUp({
-    email: email.trim(),
+    email: trimmedEmail,
     password,
-    options: {
-      data: {
-        name: name.trim(),
-        boardId,
-        boardName,
-        grade,
-        medium,
-        mediumName,
-        schoolName: schoolName || 'Rural Model School',
-        subjects: ['Mathematics', 'Science'],
-      },
-    },
+    options: { data: metadata },
   });
 
   if (error) {
     throw error;
   }
 
-  // Build the active student profile
   const profile: DemoProfile = {
-    name: name.trim(),
-    email: email.trim(),
+    accountType,
+    accountId: data.user?.id || trimmedEmail.toLowerCase(),
+    name: trimmedName,
+    email: trimmedEmail,
     boardId,
     boardName,
     grade,
     medium,
     mediumName,
-    subjects: ['Mathematics', 'Science'],
-    schoolName: schoolName || 'Rural Model School',
+    subjects: metadata.subjects,
+    schoolName: metadata.schoolName,
+    district: metadata.district,
+    town: metadata.town,
+    preferredLanguage,
+    isAdultConfirmed,
+    organizationName: metadata.organizationName,
+    businessType: metadata.businessType,
   };
 
   setDemoSession(profile);
@@ -103,9 +212,33 @@ export async function signUpStudent(params: SignUpStudentParams) {
 }
 
 /**
- * Sign in an existing individual student with email & password.
+ * Register an adult worker or employer account with Supabase Auth and Kaushal role metadata.
  */
-export async function signInStudent(email: string, password: string) {
+export async function signUpKaushalUser(params: SignUpKaushalParams) {
+  const lang = params.preferredLanguage ?? 'en';
+  return signUpStudent({
+    accountType: params.accountType,
+    name: params.organizationName?.trim() || params.name,
+    email: params.email,
+    password: params.password,
+    boardId: 'KAUSHAL',
+    boardName: 'GaonLab Kaushal',
+    grade: 0,
+    medium: lang,
+    mediumName: LANGUAGE_LABELS[lang],
+    district: params.district,
+    town: params.town,
+    preferredLanguage: lang,
+    isAdultConfirmed: params.accountType === 'ADULT_WORKER' ? Boolean(params.isAdultConfirmed) : undefined,
+    organizationName: params.organizationName,
+    businessType: params.businessType,
+  });
+}
+
+/**
+ * Sign in an existing user with email & password.
+ */
+export async function signInStudent(email: string, password: string, fallbackAccountType?: AccountPortalType) {
   const { data, error } = await supabase.auth.signInWithPassword({
     email: email.trim(),
     password,
@@ -116,26 +249,17 @@ export async function signInStudent(email: string, password: string) {
   }
 
   const user = data.user;
-  const meta = user.user_metadata || {};
-
-  const profile: DemoProfile = {
-    name: meta.name || email.split('@')[0],
-    email: user.email || email.trim(),
-    boardId: meta.boardId || 'CBSE',
-    boardName: meta.boardName || 'Central Board of Secondary Education',
-    grade: Number(meta.grade) || 8,
-    medium: meta.medium || 'en',
-    mediumName: meta.mediumName || (meta.medium === 'kn' ? 'Kannada (ಕನ್ನಡ)' : 'English'),
-    subjects: meta.subjects || ['Mathematics', 'Science'],
-    schoolName: meta.schoolName || 'Rural Model School',
-  };
+  const profile = buildProfileFromSupabaseUser(user, email.trim());
+  if (!user.user_metadata?.accountType && fallbackAccountType) {
+    profile.accountType = fallbackAccountType;
+  }
 
   setDemoSession(profile);
   return { user: data.user, session: data.session, profile };
 }
 
 /**
- * Sign out current student from Supabase and clear session.
+ * Sign out current user from Supabase and clear session.
  */
 export async function signOutStudent() {
   try {
@@ -148,25 +272,13 @@ export async function signOutStudent() {
 }
 
 /**
- * Check if a student is authenticated via Supabase session or demo session.
+ * Check if a user is authenticated via Supabase session or demo session.
  */
 export async function getActiveStudentSession(): Promise<DemoProfile | null> {
   try {
     const { data } = await supabase.auth.getSession();
     if (data?.session?.user) {
-      const user = data.session.user;
-      const meta = user.user_metadata || {};
-      const profile: DemoProfile = {
-        name: meta.name || user.email?.split('@')[0] || 'Student',
-        email: user.email || '',
-        boardId: meta.boardId || 'CBSE',
-        boardName: meta.boardName || 'Central Board of Secondary Education',
-        grade: Number(meta.grade) || 8,
-        medium: meta.medium || 'en',
-        mediumName: meta.mediumName || 'English',
-        subjects: meta.subjects || ['Mathematics', 'Science'],
-        schoolName: meta.schoolName,
-      };
+      const profile = buildProfileFromSupabaseUser(data.session.user);
       setDemoSession(profile);
       return profile;
     }

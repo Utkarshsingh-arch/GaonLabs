@@ -1,0 +1,211 @@
+{
+  "id": "kaushal-elec-two-way-switch",
+  "taskCode": "KAUSHAL_ELEC_TWO_WAY_SWITCH",
+  "version": "1.0.0",
+  "trade": "Electrical",
+  "tradeCode": "ELECTRICAL",
+  "tradeName": "Electrical",
+  "competencyId": "elec-two-way-switch-training-board",
+  "skillCode": "elec-two-way-switch-training-board",
+  "skillTitle": "Two-Way Switch Circuit Wiring (De-Energised Training Board)",
+  "assessmentMode": "PRACTICAL",
+  "title": "Two-Way Switch Circuit Wiring on De-Energised Training Board",
+  "titleInLanguage": {
+    "en": "Two-Way Switch Circuit Wiring on De-Energised Training Board",
+    "hi": "विद्युत-रहित प्रशिक्षण बोर्ड पर टू-वे स्विच परिपथ वायरिंग",
+    "kn": "ವಿದ್ಯುತ್ ರಹಿತ ತರಬೇತಿ ಬೋರ್ಡ್‌ನಲ್ಲಿ ಟು-ವೇ ಸ್ವಿಚ್ ಸರ್ಕ್ಯೂಟ್ ವೈರಿಂಗ್"
+  },
+  "summary": "Wire and continuity-test a two-way (staircase) lamp control circuit using two SPDT switches on a completely de-energised, isolated training board before any supervised low-voltage bench test.",
+  "estimatedDurationMin": 25,
+  "supportedLanguages": ["en", "hi", "kn"],
+  "offlineCapable": true,
+  "requiredChallengePrompt": "Place your handwritten 6-character session challenge code card beside the de-energised training board terminals so it is clearly visible in safety, strappers, and continuity check captures.",
+  "safetyRequirements": [
+    "Training board must remain completely de-energised and physically disconnected from 230V AC mains throughout stripping, termination, and continuity verification.",
+    "Verify 0 V across supply input terminals using a multimeter or calibrated voltage tester on camera before touching any conductor.",
+    "Never energise from live household AC mains during unverified practice; perform functional toggle checks strictly with a continuity buzzer or supervised isolated low-voltage bench DC supply.",
+    "Wear dry insulated footwear, keep work area dry, use insulated screwdrivers/wire strippers, and ensure zero stray copper strands extend outside terminal collars."
+  ],
+  "recommendedLearningModules": [
+    {
+      "moduleCode": "KAUSHAL_ELEC_SAFETY_01",
+      "title": "Electrical Isolation, Zero-Energy Verification & PPE"
+    },
+    {
+      "moduleCode": "KAUSHAL_ELEC_TWOWAY_01",
+      "title": "SPDT Two-Way Switch Logic & Strapper Wiring"
+    }
+  ],
+  "steps": [
+    {
+      "stepId": "step-1-safety-isolation",
+      "stepOrder": 1,
+      "title": "Confirm De-Energised Training Board & Zero-Volt Check",
+      "titleInLanguage": {
+        "en": "Confirm De-Energised Training Board & Zero-Volt Check",
+        "hi": "विद्युत-रहित प्रशिक्षण बोर्ड और शून्य-वोल्ट जांच की पुष्टि करें",
+        "kn": "ವಿದ್ಯುತ್ ರಹಿತ ತರಬೇತಿ ಬೋರ್ಡ್ ಮತ್ತು ಶೂನ್ಯ-ವೋಲ್ಟ್ ಪರಿಶೀಲನೆಯನ್ನು ದೃಢೀಕರಿಸಿ"
+      },
+      "instruction": "Show the disconnected supply plug/isolator in OFF state, probe the board input terminals with a multimeter showing 0 V, and display the handwritten challenge code card next to the board.",
+      "instructionInLanguage": {
+        "en": "Show the disconnected supply plug/isolator in OFF state, probe the board input terminals with a multimeter showing 0 V, and display the handwritten challenge code card next to the board.",
+        "hi": "बंद (OFF) आइसोलेटर/डिस्कनेक्टेड प्लग दिखाएं, मल्टीमीटर से इनपुट टर्मिनलों पर 0 V जांचें, और बोर्ड के पास हाथ से लिखा चैलेंज कोड कार्ड रखें।",
+        "kn": "ಆಫ್ ಸ್ಥಿತಿಯಲ್ಲಿರುವ ಐಸೊಲೇಟರ್/ಪ್ರತ್ಯೇಕಿಸಿದ ಪ್ಲಗ್ ತೋರಿಸಿ, ಮಲ್ಟಿಮೀಟರ್ ಮೂಲಕ ಇನ್‌ಪುಟ್ ಟರ್ಮಿನಲ್‌ಗಳಲ್ಲಿ 0 V ಪರಿಶೀಲಿಸಿ, ಮತ್ತು ಬೋರ್ಡ್ ಪಕ್ಕದಲ್ಲಿ ಕೈಬರಹದ ಚಾಲೆಂಜ್ ಕೋಡ್ ಕಾರ್ಡ್ ಇಡಿ."
+      },
+      "requiredEvidenceType": "PHOTO",
+      "requiresChallengeCode": true,
+      "safetyNotes": [
+        "Board must be completely disconnected from any AC mains outlet.",
+        "Confirm meter probes and leads are intact before zero-volt verification."
+      ],
+      "maxDurationSec": 30
+    },
+    {
+      "stepId": "step-2-common-terminals",
+      "stepOrder": 2,
+      "title": "Wire Phase Feed & Lamp Return to Switch COM Terminals",
+      "titleInLanguage": {
+        "en": "Wire Phase Feed & Lamp Return to Switch COM Terminals",
+        "hi": "स्विच COM टर्मिनलों पर फेज फीड और लैंप रिटर्न जोड़ें",
+        "kn": "ಸ್ವಿಚ್ COM ಟರ್ಮಿನಲ್‌ಗಳಿಗೆ ಫೇಸ್ ಫೀಡ್ ಮತ್ತು ಲ್ಯಾಂಪ್ ರಿಟರ್ನ್ ಸಂಪರ್ಕಿಸಿ"
+      },
+      "instruction": "Keep the board de-energised. Terminate the incoming phase/positive feed wire cleanly into Switch 1 COM terminal and the lamp holder switched-live wire into Switch 2 COM terminal, plus neutral return directly to the lamp neutral terminal.",
+      "instructionInLanguage": {
+        "en": "Keep the board de-energised. Terminate the incoming phase/positive feed wire cleanly into Switch 1 COM terminal and the lamp holder switched-live wire into Switch 2 COM terminal, plus neutral return directly to the lamp neutral terminal.",
+        "hi": "बोर्ड को विद्युत-रहित रखें। स्विच 1 के COM टर्मिनल में इनकमिंग फेज तार और स्विच 2 के COM टर्मिनल में लैंप स्विच-लाइव तार जोड़ें, तथा न्यूट्रल तार सीधे लैंप होल्डर से जोड़ें।",
+        "kn": "ಬೋರ್ಡ್ ವಿದ್ಯುತ್ ರಹಿತವಾಗಿರಲಿ. ಸ್ವಿಚ್ 1 ರ COM ಟರ್ಮಿನಲ್‌ಗೆ ಫೇಸ್ ತಂತಿ ಮತ್ತು ಸ್ವಿಚ್ 2 ರ COM ಟರ್ಮಿನಲ್‌ಗೆ ಲ್ಯಾಂಪ್ ತಂತಿಯನ್ನು ಜೋಡಿಸಿ, ಹಾಗೂ ನ್ಯೂಟ್ರಲ್ ಅನ್ನು ನೇರವಾಗಿ ಲ್ಯಾಂಪ್ ಹೋಲ್ಡರ್‌ಗೆ ಜೋಡಿಸಿ."
+      },
+      "requiredEvidenceType": "PHOTO",
+      "requiresChallengeCode": false,
+      "safetyNotes": [
+        "Strip 6–8 mm insulation only so bare copper does not protrude outside brass terminal collars.",
+        "Perform gentle tug test on each screwed terminal to ensure tight mechanical contact."
+      ],
+      "maxDurationSec": 60
+    },
+    {
+      "stepId": "step-3-strapper-conductors",
+      "stepOrder": 3,
+      "title": "Terminate L1-to-L1 and L2-to-L2 Traveller Conductors",
+      "titleInLanguage": {
+        "en": "Terminate L1-to-L1 and L2-to-L2 Traveller Conductors",
+        "hi": "L1-से-L1 और L2-से-L2 स्ट्रैपर तार जोड़ें",
+        "kn": "L1-ನಿಂದ-L1 ಮತ್ತು L2-ನಿಂದ-L2 ಟ್ರಾವೆಲರ್ ತಂತಿಗಳನ್ನು ಜೋಡಿಸಿ"
+      },
+      "instruction": "Connect Switch 1 L1 to Switch 2 L1 and Switch 1 L2 to Switch 2 L2 on the de-energised board using clearly colour-coded insulated conductors. Capture a close-up photo with the challenge code card visible.",
+      "instructionInLanguage": {
+        "en": "Connect Switch 1 L1 to Switch 2 L1 and Switch 1 L2 to Switch 2 L2 on the de-energised board using clearly colour-coded insulated conductors. Capture a close-up photo with the challenge code card visible.",
+        "hi": "विद्युत-रहित बोर्ड पर स्विच 1 L1 को स्विच 2 L1 से और स्विच 1 L2 को स्विच 2 L2 से रंग-कोडित इंसुलेटेड तारों द्वारा जोड़ें। चैलेंज कोड कार्ड के साथ स्पष्ट फोटो लें।",
+        "kn": "ವಿದ್ಯುತ್ ರಹಿತ ಬೋರ್ಡ್‌ನಲ್ಲಿ ಸ್ವಿಚ್ 1 L1 ಅನ್ನು ಸ್ವಿಚ್ 2 L1 ಗೆ ಮತ್ತು ಸ್ವಿಚ್ 1 L2 ಅನ್ನು ಸ್ವಿಚ್ 2 L2 ಗೆ ಬಣ್ಣ-ಕೋಡೆಡ್ ತಂತಿಗಳಿಂದ ಜೋಡಿಸಿ. ಚಾಲೆಂಜ್ ಕೋಡ್ ಕಾರ್ಡ್ ಕಾಣುವಂತೆ ಸ್ಪಷ್ಟ ಫೋಟೋ ತೆಗೆಯಿರಿ."
+      },
+      "requiredEvidenceType": "PHOTO",
+      "requiresChallengeCode": true,
+      "safetyNotes": [
+        "Maintain conductor routing neatness and keep live/traveller wiring separated from exposed metal brackets."
+      ],
+      "maxDurationSec": 60
+    },
+    {
+      "stepId": "step-4-continuity-verification",
+      "stepOrder": 4,
+      "title": "Record De-Energised Continuity Check Across All 4 Switch States",
+      "titleInLanguage": {
+        "en": "Record De-Energised Continuity Check Across All 4 Switch States",
+        "hi": "सभी 4 स्विच स्थितियों में विद्युत-रहित कंटिन्यूटी जांच रिकॉर्ड करें",
+        "kn": "ಎಲ್ಲಾ 4 ಸ್ವಿಚ್ ಸ್ಥಿತಿಗಳಲ್ಲಿ ವಿದ್ಯುತ್ ರಹಿತ ಕಂಟಿನ್ಯುಟಿ ಪರೀಕ್ಷೆಯನ್ನು ದಾಖಲಿಸಿ"
+      },
+      "instruction": "With the board still completely de-energised, place multimeter in continuity/buzzer mode across Switch 1 COM and Switch 2 COM (or lamp live). Record a continuous video toggling both switches through (ON/ON, ON/OFF, OFF/ON, OFF/OFF) while keeping the challenge card in frame.",
+      "instructionInLanguage": {
+        "en": "With the board still completely de-energised, place multimeter in continuity/buzzer mode across Switch 1 COM and Switch 2 COM (or lamp live). Record a continuous video toggling both switches through (ON/ON, ON/OFF, OFF/ON, OFF/OFF) while keeping the challenge card in frame.",
+        "hi": "बोर्ड को विद्युत-रहित रखते हुए, मल्टीमीटर को कंटिन्यूटी/बजर मोड में रखकर स्विच 1 COM और स्विच 2 COM के बीच चारों स्विच संयोजनों (ON/ON, ON/OFF, OFF/ON, OFF/OFF) की जांच का वीडियो रिकॉर्ड करें।",
+        "kn": "ಬೋರ್ಡ್ ವಿದ್ಯುತ್ ರಹಿತವಾಗಿರುವಾಗಲೇ, ಮಲ್ಟಿಮೀಟರ್ ಅನ್ನು ಕಂಟಿನ್ಯುಟಿ/ಬಜರ್ ಮೋಡ್‌ನಲ್ಲಿಟ್ಟು ಎರಡೂ ಸ್ವಿಚ್‌ಗಳ ನಾಲ್ಕು ಸಂಯೋಜನೆಗಳನ್ನು (ON/ON, ON/OFF, OFF/ON, OFF/OFF) ಪರೀಕ್ಷಿಸುವ ವೀಡಿಯೊ ರೆಕಾರ್ಡ್ ಮಾಡಿ."
+      },
+      "requiredEvidenceType": "VIDEO",
+      "requiresChallengeCode": true,
+      "safetyNotes": [
+        "Never use continuity mode on a powered circuit.",
+        "Confirm short-circuit check shows open circuit (no beep) between live feed and neutral return."
+      ],
+      "maxDurationSec": 45
+    },
+    {
+      "stepId": "step-5-low-voltage-functional-test",
+      "stepOrder": 5,
+      "title": "Supervised Low-Voltage Bench Functional Toggle Demonstration",
+      "titleInLanguage": {
+        "en": "Supervised Low-Voltage Bench Functional Toggle Demonstration",
+        "hi": "निगरानी में लो-वोल्टेज बेंच फंक्शनल टॉगल प्रदर्शन",
+        "kn": "ಮೇಲ್ವಿಚಾರಣೆಯ ಲೋ-ವೋಲ್ಟೇಜ್ ಬೆಂಚ್ ಟಾಗಲ್ ಪ್ರದರ್ಶನ"
+      },
+      "instruction": "Under low-voltage (12V DC) bench test supply or assessor supervision after insulation verification, demonstrate that toggling either Switch 1 or Switch 2 independently turns the indicator lamp ON and OFF from any state, with the challenge code card visible.",
+      "instructionInLanguage": {
+        "en": "Under low-voltage (12V DC) bench test supply or assessor supervision after insulation verification, demonstrate that toggling either Switch 1 or Switch 2 independently turns the indicator lamp ON and OFF from any state, with the challenge code card visible.",
+        "hi": "इंसुलेशन जांच के बाद लो-वोल्टेज (12V DC) बेंच टेस्ट सप्लाई या परीक्षक की निगरानी में दिखाएं कि स्विच 1 या स्विच 2 में से किसी को भी दबाने पर लैंप चालू और बंद होता है।",
+        "kn": "ಇನ್ಸುಲೇಷನ್ ಪರಿಶೀಲನೆಯ ನಂತರ ಲೋ-ವೋಲ್ಟೇಜ್ (12V DC) ಬೆಂಚ್ ಸಪ್ಲೈ ಅಥವಾ ಮೌಲ್ಯಮಾಪಕರ ಮೇಲ್ವಿಚಾರಣೆಯಲ್ಲಿ ಸ್ವಿಚ್ 1 ಅಥವಾ ಸ್ವಿಚ್ 2 ಅನ್ನು ಒತ್ತುವುದರಿಂದ ದೀಪ ಆನ್ ಮತ್ತು ಆಫ್ ಆಗುವುದನ್ನು ತೋರಿಸಿ."
+      },
+      "requiredEvidenceType": "VIDEO",
+      "requiresChallengeCode": true,
+      "safetyNotes": [
+        "Ensure all training board covers/insulated shields are secured before applying low-voltage test supply.",
+        "Disconnect test supply immediately after recording demonstration."
+      ],
+      "maxDurationSec": 45
+    }
+  ],
+  "rubricCriteria": [
+    {
+      "criterionId": "crit-1-deenergised-isolation",
+      "code": "SAFETY_DEENERGISED_BOARD",
+      "label": "De-Energised Training Board & Zero-Volt Verification",
+      "description": "Worker verifies 0 V on disconnected training board input terminals before beginning wiring or continuity checks.",
+      "weight": 25,
+      "isCriticalSafetyCheck": true,
+      "passingStandard": "Supply isolator disconnected and multimeter reading 0 V clearly documented prior to conductor handling.",
+      "evidenceStepIds": ["step-1-safety-isolation"]
+    },
+    {
+      "criterionId": "crit-2-clean-terminations",
+      "code": "SAFETY_INSULATION_TERMINATION",
+      "label": "Safe Strip Length & Zero Exposed Copper Strands",
+      "description": "Conductor insulation reaches terminal entry cleanly with tight screw terminations and no exposed copper whiskers.",
+      "weight": 20,
+      "isCriticalSafetyCheck": true,
+      "passingStandard": "All COM, L1, L2, and lamp terminals have snug insulation entry and pass mechanical tug check without short-circuit risk.",
+      "evidenceStepIds": ["step-2-common-terminals", "step-3-strapper-conductors"]
+    },
+    {
+      "criterionId": "crit-3-two-way-topology",
+      "code": "WIRING_TWO_WAY_TOPOLOGY",
+      "label": "Correct SPDT Two-Way Switch Circuit Topology",
+      "description": "Incoming phase routed to Switch 1 COM, switched output from Switch 2 COM to lamp, neutral to lamp return, and L1-L1 / L2-L2 travellers wired accurately.",
+      "weight": 25,
+      "isCriticalSafetyCheck": false,
+      "passingStandard": "Correct terminal assignment across both SPDT switches and lamp holder verified visually.",
+      "evidenceStepIds": ["step-2-common-terminals", "step-3-strapper-conductors"]
+    },
+    {
+      "criterionId": "crit-4-continuity-logic",
+      "code": "TEST_CONTINUITY_LOGIC",
+      "label": "De-Energised Continuity Logic Across All 4 Switch States",
+      "description": "Continuity buzzer confirms closed circuit in matching switch positions and open circuit in opposing positions (or vice versa) with zero phase-to-neutral short.",
+      "weight": 15,
+      "isCriticalSafetyCheck": false,
+      "passingStandard": "Two states conduct and two states open cleanly during continuous video with challenge card visible.",
+      "evidenceStepIds": ["step-4-continuity-verification"]
+    },
+    {
+      "criterionId": "crit-5-functional-toggle",
+      "code": "TEST_FUNCTIONAL_TOGGLE",
+      "label": "Independent Two-Point Lamp Switching Verification",
+      "description": "Toggling either Switch 1 or Switch 2 reverses the lamp state reliably under safe low-voltage test supply.",
+      "weight": 15,
+      "isCriticalSafetyCheck": false,
+      "passingStandard": "Lamp toggles ON/OFF independently from both switches without flicker or loose terminal arcs.",
+      "evidenceStepIds": ["step-5-low-voltage-functional-test"]
+    }
+  ],
+  "isActive": true,
+  "publishedAt": "2026-12-01T00:00:00.000Z",
+  "createdAt": "2026-12-01T00:00:00.000Z",
+  "updatedAt": "2026-12-01T00:00:00.000Z"
+}

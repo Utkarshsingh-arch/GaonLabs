@@ -10,7 +10,10 @@ export type AccountType =
   | 'GUARDIAN'
   | 'TEACHER'
   | 'SCHOOL_ADMIN'
-  | 'PLATFORM_ADMIN';
+  | 'PLATFORM_ADMIN'
+  | 'ADULT_WORKER'
+  | 'TRADE_ASSESSOR'
+  | 'EMPLOYER';
 
 export type ExternalIdentifierType =
   | 'APAAR'                 // Optional academic ID under NEP 2020 (Not for authentication)

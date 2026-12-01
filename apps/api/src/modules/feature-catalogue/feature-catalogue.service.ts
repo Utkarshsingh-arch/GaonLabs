@@ -2,6 +2,7 @@ import { IFeatureCatalogueService } from './feature-catalogue.contracts';
 import { stemLensService } from '../stem-lens';
 import { villageBuilderService } from '../village-builder';
 import { experimentCatalogueService } from '../experiment-studio';
+import { kaushalService } from '../kaushal';
 import { featureFlagsService } from '../feature-flags';
 import { FeatureCatalogueResponse, FeatureModuleManifest, LearnerContext } from '@gaonlab/shared-types';
 
@@ -10,6 +11,7 @@ export class FeatureCatalogueService implements IFeatureCatalogueService {
     stemLensService.getManifest(),
     villageBuilderService.getManifest(),
     experimentCatalogueService.getManifest(),
+    kaushalService.getManifest(),
   ];
 
   getFeatureById(featureId: string): FeatureModuleManifest | null {

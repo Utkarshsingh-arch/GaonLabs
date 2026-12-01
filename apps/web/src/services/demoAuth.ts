@@ -1,7 +1,9 @@
-import { DemoProfile } from '../types';
+import { AccountPortalType, DemoProfile } from '../types';
 
 export const DEMO_PROFILES: Record<string, DemoProfile & { passwordHint: string }> = {
   asha: {
+    accountType: 'LEARNER',
+    accountId: 'learner-demo-asha',
     name: 'Asha Rao',
     email: 'asha.cbse@gaonlab.demo',
     passwordHint: 'Demo@123',
@@ -15,6 +17,8 @@ export const DEMO_PROFILES: Record<string, DemoProfile & { passwordHint: string 
     interests: 'Robotics, Plant Biology, Star Gazing',
   },
   kavya: {
+    accountType: 'LEARNER',
+    accountId: 'learner-demo-kavya',
     name: 'Kavya Hegde',
     email: 'kavya.ktbs@gaonlab.demo',
     passwordHint: 'Demo@123',
@@ -27,7 +31,54 @@ export const DEMO_PROFILES: Record<string, DemoProfile & { passwordHint: string 
     schoolName: 'GHS Sirsi, Uttara Kannada',
     interests: 'Soil Science, Farming Tools, Arithmetic Puzzles',
   },
+  ramesh: {
+    accountType: 'ADULT_WORKER',
+    accountId: 'kaushal-demo-worker',
+    name: 'Ramesh Kumar',
+    email: 'ramesh.kaushal@gaonlab.demo',
+    passwordHint: 'Demo@123',
+    boardId: 'KAUSHAL',
+    boardName: 'GaonLab Kaushal',
+    grade: 0,
+    medium: 'kn',
+    mediumName: 'Kannada (ಕನ್ನಡ)',
+    subjects: ['Electrical'],
+    district: 'Mandya',
+    town: 'Maddur',
+    preferredLanguage: 'kn',
+    isAdultConfirmed: true,
+    interests: 'Two-Way Switch Wiring, Rural Electrical Maintenance',
+  },
+  suresh: {
+    accountType: 'EMPLOYER',
+    accountId: 'kaushal-demo-employer',
+    name: 'Suresh Electricals',
+    email: 'suresh.employer@gaonlab.demo',
+    passwordHint: 'Demo@123',
+    boardId: 'KAUSHAL',
+    boardName: 'GaonLab Kaushal',
+    grade: 0,
+    medium: 'en',
+    mediumName: 'English',
+    subjects: ['Electrical'],
+    district: 'Mandya',
+    town: 'Maddur',
+    preferredLanguage: 'en',
+    organizationName: 'Suresh Electricals',
+    businessType: 'Electrical Contractor',
+  },
 };
+
+const PORTAL_ROUTES: Record<AccountPortalType, string> = {
+  LEARNER: '/app/dashboard',
+  ADULT_WORKER: '/kaushal/passport',
+  EMPLOYER: '/kaushal/employer',
+};
+
+export function getPortalRouteForAccountType(accountType?: AccountPortalType): string {
+  if (!accountType) return PORTAL_ROUTES.LEARNER;
+  return PORTAL_ROUTES[accountType] ?? PORTAL_ROUTES.LEARNER;
+}
 
 const STORAGE_KEY = 'gaonlab_demo_session';
 

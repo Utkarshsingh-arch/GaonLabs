@@ -18,6 +18,13 @@ import {
   ExperimentDetailsPage,
   ExperimentLabPage,
 } from './features/experiment-studio';
+import {
+  AssessorQueuePage,
+  CredentialVerifyPage,
+  EmployerPortalPage,
+  KaushalPassportPage,
+  TaskCardWorkLensPage,
+} from './features/kaushal';
 
 const AppContent: React.FC = () => {
   const location = useLocation();
@@ -46,6 +53,11 @@ const AppContent: React.FC = () => {
           <Route path="/app/experiments" element={<ExperimentCataloguePage />} />
           <Route path="/app/experiments/:id" element={<ExperimentDetailsPage />} />
           <Route path="/app/experiments/:id/lab" element={<ExperimentLabPage />} />
+          <Route path="/kaushal/passport" element={<KaushalPassportPage />} />
+          <Route path="/kaushal/tasks/:taskId" element={<TaskCardWorkLensPage />} />
+          <Route path="/kaushal/assessor" element={<AssessorQueuePage />} />
+          <Route path="/kaushal/employer" element={<EmployerPortalPage />} />
+          <Route path="/verify/:credentialId" element={<CredentialVerifyPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

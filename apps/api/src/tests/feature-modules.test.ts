@@ -49,23 +49,37 @@ describe('Feature Modules & Integration Registry (Stage 3 Expansion)', () => {
         allowedOrganisations: [],
       },
     });
+
+    await prisma.featureFlag.upsert({
+      where: { key: 'KAUSHAL_ENABLED' },
+      update: { isEnabledGlobally: true },
+      create: {
+        key: 'KAUSHAL_ENABLED',
+        description: 'GaonLab Kaushal adult vocational skills feature flag',
+        isEnabledGlobally: true,
+        enabledEnvironments: ['development', 'staging', 'production'],
+        allowedCategories: ['POST_SCHOOL'],
+        allowedOrganisations: [],
+      },
+    });
   });
 
   afterAll(async () => {
     await prisma.$disconnect();
   });
 
-  it('GET /api/v1/features/catalogue returns both registered feature modules', async () => {
+  it('GET /api/v1/features/catalogue returns all registered feature modules', async () => {
     const res = await request(app).get('/api/v1/features/catalogue');
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.features).toHaveLength(3);
+    expect(res.body.data.features).toHaveLength(4);
 
     const featureIds = res.body.data.features.map((f: any) => f.featureId);
     expect(featureIds).toContain('STEM_LENS');
     expect(featureIds).toContain('VILLAGE_BUILDER');
     expect(featureIds).toContain('EXPERIMENT_STUDIO');
+    expect(featureIds).toContain('KAUSHAL');
 
     const lens = res.body.data.features.find((f: any) => f.featureId === 'STEM_LENS');
     expect(lens.name).toBe('STEM Lens');
