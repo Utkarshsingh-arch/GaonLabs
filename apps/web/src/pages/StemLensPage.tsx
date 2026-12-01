@@ -85,11 +85,19 @@ export const StemLensPage: React.FC = () => {
       setSupabaseConnected(!res.isFallback);
 
       if (res.data && res.data.length > 0) {
+        const targetId =
+          preferredId && res.data.some((s) => s.id === preferredId)
+            ? preferredId
+            : res.data[0].id;
         setSessions(res.data);
-        if (preferredId && res.data.some((s) => s.id === preferredId)) {
-          setActiveSessionId(preferredId);
-        } else {
-          setActiveSessionId(res.data[0].id);
+        setActiveSessionId(targetId);
+
+        const activeRes = await fetchStemLensSessionById(targetId);
+        if (activeRes.data) {
+          const activeSession = activeRes.data;
+          setSessions((prev) =>
+            prev.map((s) => (s.id === targetId ? activeSession : s))
+          );
         }
       } else {
         // Create an initial persistent session in Supabase if brand new
@@ -278,7 +286,7 @@ export const StemLensPage: React.FC = () => {
       } else {
         setSessions(remaining);
         if (activeSessionId === sessionId) {
-          setActiveSessionId(remaining[0].id);
+          await handleSelectSession(remaining[0].id);
         }
       }
     } catch (err) {
