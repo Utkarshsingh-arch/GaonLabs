@@ -8,31 +8,45 @@ import { eventBus } from '../../game/eventBus';
 import { SupportedGrade } from '../../learning/curriculum/ncertRegistry';
 import {
   formatCompactNcertCitation,
-  resolveCurriculumForConcept,
-  resolveCurriculumForEntity,
 } from '../../learning/curriculum/curriculumMapper';
+import {
+  WorldBinder,
+  resolveBoundCurriculumEntry,
+  resolveBoundQuestionEntry,
+} from '../../learning/curriculum/worldBinder';
 import { NcertModalTarget } from '../curriculum/NcertConceptModal';
 
 interface LabPanelProps {
   zoneId: ZoneId;
   lang: Lang;
   studentGrade?: SupportedGrade;
+  worldBinder?: WorldBinder;
   onClose: () => void;
   onQuestionAnswered?: (question: Question, evalResult: Evaluation) => void;
   onExploreNcert?: (target: NcertModalTarget) => void;
+  onDemoEvaluate?: (zoneId: ZoneId, result: { passed: boolean; metrics: Record<string, number> }) => void;
 }
 
 export const LabPanel: React.FC<LabPanelProps> = ({
   zoneId,
   lang,
   studentGrade = 7,
+  worldBinder,
   onClose,
   onQuestionAnswered,
   onExploreNcert,
+  onDemoEvaluate,
 }) => {
   const zoneDef = ZONE_DEFINITIONS[zoneId];
-  const questions = QUESTION_BANK.filter((q) => q.zone === zoneId);
-  const labNcertEntry = resolveCurriculumForEntity(zoneId, studentGrade);
+  const questions = worldBinder
+    ? worldBinder.getQuestionsForZone(zoneId)
+    : QUESTION_BANK.filter((q) => q.zone === zoneId);
+  const { entry: labNcertEntry, frameworkLabel } = resolveBoundCurriculumEntry(
+    zoneId,
+    studentGrade,
+    lang,
+    worldBinder
+  );
 
   const [activeTab, setActiveTab] = useState<'experiment' | 'questions'>('experiment');
   const [currentIndex, setCurrentIndex] = useState<number>(0);
@@ -189,7 +203,7 @@ export const LabPanel: React.FC<LabPanelProps> = ({
                   {labNcertEntry && (
                     <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-700/60">
                       <span className="text-[11px] text-emerald-300 font-semibold">
-                        NCERT: {formatCompactNcertCitation(labNcertEntry)}
+                        {frameworkLabel}: {formatCompactNcertCitation(labNcertEntry)}
                       </span>
                       {onExploreNcert && (
                         <button
@@ -203,7 +217,7 @@ export const LabPanel: React.FC<LabPanelProps> = ({
                           }
                           className="text-[10px] font-bold text-amber-300 hover:text-amber-200 underline shrink-0 cursor-pointer"
                         >
-                          Explore NCERT Concept
+                          Explore {frameworkLabel} Concept
                         </button>
                       )}
                     </div>
@@ -211,7 +225,7 @@ export const LabPanel: React.FC<LabPanelProps> = ({
                 </div>
               </div>
 
-              <LabDemoRenderer zoneId={zoneId} lang={lang} />
+              <LabDemoRenderer zoneId={zoneId} lang={lang} onEvaluate={onDemoEvaluate} />
 
               <div className="pt-2 flex justify-end">
                 <button
@@ -260,12 +274,14 @@ export const LabPanel: React.FC<LabPanelProps> = ({
 
               {/* Question Body */}
               {(() => {
-                const qNcert = activeQuestion ? resolveCurriculumForConcept(activeQuestion.concept) : null;
+                const qNcert = activeQuestion
+                  ? resolveBoundQuestionEntry(activeQuestion, lang, worldBinder)
+                  : null;
                 if (!qNcert) return null;
                 return (
                   <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-[11px]">
                     <span className="text-emerald-300 font-medium truncate">
-                      📖 NCERT: {formatCompactNcertCitation(qNcert)}
+                      📖 {frameworkLabel}: {formatCompactNcertCitation(qNcert)}
                     </span>
                     {onExploreNcert && (
                       <button

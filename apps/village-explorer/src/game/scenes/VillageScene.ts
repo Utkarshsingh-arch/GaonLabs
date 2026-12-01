@@ -21,6 +21,7 @@ import { InteriorFacilityId } from '../interiors/core/InteriorDefinition';
 import { EXTERIOR_FACILITY_BUILDINGS } from '../interiors/core/InteriorRegistry';
 import { ensureInteriorsRegistered } from '../interiors/maps';
 import { interiorTransition } from '../interiors/core/InteriorTransition';
+import type { VillageWorldState } from '../../learning/worldStateEngine';
 
 export class VillageScene extends Phaser.Scene {
   private map!: Phaser.Tilemaps.Tilemap;
@@ -40,6 +41,13 @@ export class VillageScene extends Phaser.Scene {
   private dynamicSimMarkers: Phaser.GameObjects.Container | null = null;
   private storyClueMarkers: Phaser.GameObjects.Container | null = null;
   private scenarioTintRect: Phaser.GameObjects.Rectangle | null = null;
+  private nightOverlay?: Phaser.GameObjects.Rectangle;
+  private streetLamps: Array<{ sprite: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Arc }> = [];
+  private waterPumpSprite?: Phaser.GameObjects.Image;
+  private pumpStatusLabel?: Phaser.GameObjects.Text;
+  private pumpWaterStream?: Phaser.GameObjects.Ellipse;
+  private solarStatusBadge?: Phaser.GameObjects.Text;
+  private lightsPowered: boolean = false;
 
   constructor() {
     super('VillageScene');
@@ -111,6 +119,7 @@ export class VillageScene extends Phaser.Scene {
     this.vehicleSystem = new VehicleSystem(this, this.avatar, this.interactionSystem);
     this.npcSystem = new NpcSystem(this, this.interactionSystem);
     this.spawnVillageExpressTrain();
+    this.createReactiveWorldObjects(mapW, mapH);
 
     // 10. Stage 5: Random Context-Aware Exploration Fact Controller
     this.factSystem = new ExplorationFactSystem({
@@ -168,6 +177,23 @@ export class VillageScene extends Phaser.Scene {
       this.syncStoryClueVisuals(null);
     });
 
+    const onWorldStateUpdated = (worldState: VillageWorldState) => {
+      this.applyWorldState(worldState);
+    };
+    const onEntityStateChanged = (payload: { target: string; state: string }) => {
+      if (payload.target === 'village_lights') {
+        this.setVillageLightsPowered(payload.state === 'powered');
+      } else if (payload.target === 'pump_01') {
+        this.setWaterPumpRunning(payload.state === 'running');
+      }
+    };
+    eventBus.on('world:state-updated', onWorldStateUpdated);
+    eventBus.on('world:entity-state-changed', onEntityStateChanged);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      eventBus.off('world:state-updated', onWorldStateUpdated);
+      eventBus.off('world:entity-state-changed', onEntityStateChanged);
+    });
+
     // Notify UI that the village scene is live
     eventBus.emit('scene:ready', {
       mapWidth: mapW,
@@ -175,6 +201,108 @@ export class VillageScene extends Phaser.Scene {
       avatarX: this.avatar.x,
       avatarY: this.avatar.y,
     });
+  }
+
+  private createReactiveWorldObjects(mapW: number, mapH: number): void {
+    this.nightOverlay = this.add.rectangle(0, 0, mapW, mapH, 0x0b1120, 0);
+    this.nightOverlay.setOrigin(0, 0);
+    this.nightOverlay.setDepth(1900);
+
+    const pumpX = 25.0 * TILE_SIZE;
+    const pumpY = 16.5 * TILE_SIZE;
+    this.waterPumpSprite = this.add.image(pumpX, pumpY, 'prop_pump_idle');
+    this.waterPumpSprite.setOrigin(0.5, 0.85);
+    this.waterPumpSprite.setDepth(pumpY + 2);
+
+    this.pumpWaterStream = this.add.ellipse(pumpX + 12, pumpY + 2, 16, 7, 0x38bdf8, 0);
+    this.pumpWaterStream.setDepth(pumpY + 1);
+    this.tweens.add({
+      targets: this.pumpWaterStream,
+      scaleX: { from: 0.9, to: 1.35 },
+      scaleY: { from: 0.9, to: 1.25 },
+      duration: 650,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    this.pumpStatusLabel = this.add.text(pumpX, pumpY - 30, '⏸️ PUMP IDLE', {
+      fontSize: '9px',
+      fontFamily: 'system-ui, sans-serif',
+      fontStyle: 'bold',
+      color: '#cbd5e1',
+      backgroundColor: '#0f172ad9',
+      padding: { x: 5, y: 2 },
+    });
+    this.pumpStatusLabel.setOrigin(0.5, 1);
+    this.pumpStatusLabel.setDepth(1992);
+
+    this.interactionSystem.registerInteractive(
+      this.waterPumpSprite,
+      {
+        id: 'well',
+        name: 'Solar Water Pump (pump_01)',
+        icon: '🚰',
+        category: 'core_lab',
+        subject: 'Physics & Renewable Energy • 300 W Solar DC Pump',
+        description:
+          'Pumps groundwater for village homes & farm irrigation when the Solar Energy Lab generates at least 300 W.',
+        hint: 'Click to visit Solar Lab or check pump power',
+      },
+      () => {
+        eventBus.emit('zone:enter', { id: 'solar', name: 'Solar Energy Lab' });
+      }
+    );
+
+    this.solarStatusBadge = this.add.text(22.5 * TILE_SIZE, 33.8 * TILE_SIZE, '⚡ SOLAR GRID ONLINE', {
+      fontSize: '9px',
+      fontFamily: 'system-ui, sans-serif',
+      fontStyle: 'bold',
+      color: '#fef08a',
+      backgroundColor: '#065f46e6',
+      padding: { x: 6, y: 2 },
+    });
+    this.solarStatusBadge.setOrigin(0.5, 1);
+    this.solarStatusBadge.setDepth(2001);
+    this.solarStatusBadge.setVisible(false);
+
+    this.setVillageLightsPowered(false);
+    this.setWaterPumpRunning(false);
+  }
+
+  private setVillageLightsPowered(powered: boolean): void {
+    this.lightsPowered = powered;
+    this.streetLamps.forEach(({ sprite, glow }) => {
+      if (powered) {
+        sprite.clearTint();
+        glow.setAlpha(0.65);
+      } else {
+        sprite.setTint(0x94a3b8);
+        glow.setAlpha(0);
+      }
+    });
+  }
+
+  private setWaterPumpRunning(running: boolean): void {
+    if (!this.waterPumpSprite || !this.pumpStatusLabel) return;
+    this.waterPumpSprite.setTexture(running ? 'prop_pump_running' : 'prop_pump_idle');
+    this.pumpStatusLabel.setText(running ? '💧 PUMP RUNNING' : '⏸️ PUMP IDLE');
+    this.pumpStatusLabel.setColor(running ? '#6ee7b7' : '#cbd5e1');
+    this.pumpStatusLabel.setBackgroundColor(running ? '#064e3be6' : '#0f172ad9');
+    this.pumpWaterStream?.setAlpha(running ? 0.72 : 0);
+  }
+
+  private applyWorldState(worldState: VillageWorldState): void {
+    const isNight = Boolean(worldState.isNightMode);
+    this.nightOverlay?.setAlpha(isNight ? 0.48 : 0);
+    const lightsOn = worldState.entityStates.village_lights === 'powered';
+    const pumpRunning = worldState.entityStates.pump_01 === 'running';
+    this.setVillageLightsPowered(lightsOn);
+    this.setWaterPumpRunning(pumpRunning);
+    this.solarStatusBadge?.setVisible(Boolean(worldState.flags['solar.installed']));
+    if (lightsOn && isNight) {
+      this.streetLamps.forEach(({ glow }) => glow.setAlpha(0.82));
+    }
   }
 
   private syncSimulationVisuals(state?: {
@@ -299,12 +427,27 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private renderEnvironmentProps(): void {
-    VILLAGE_PROPS.forEach((prop) => {
+    this.streetLamps = [];
+    VILLAGE_PROPS.forEach((prop, index) => {
       const wx = prop.tileX * TILE_SIZE;
       const wy = prop.tileY * TILE_SIZE;
       const sprite = this.add.image(wx, wy, prop.textureKey);
       sprite.setOrigin(0.5, 0.88);
       sprite.setDepth(wy + (prop.depthOffset ?? 0));
+
+      if (prop.textureKey === 'prop_lamp') {
+        const glow = this.add.circle(wx, wy - 36, 28, 0xfde047, 0);
+        glow.setDepth(1910);
+        this.tweens.add({
+          targets: glow,
+          scale: { from: 0.92, to: 1.16 },
+          duration: 1300 + (index % 3) * 200,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+        this.streetLamps.push({ sprite, glow });
+      }
     });
   }
 
@@ -610,5 +753,9 @@ export class VillageScene extends Phaser.Scene {
 
   public getMap(): Phaser.Tilemaps.Tilemap {
     return this.map;
+  }
+
+  public areLightsPowered(): boolean {
+    return this.lightsPowered;
   }
 }

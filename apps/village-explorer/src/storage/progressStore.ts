@@ -235,6 +235,7 @@ export const progressStore = {
       avatarId: data.avatarId || existing?.avatarId || 'avatar_1',
       lang: data.lang || existing?.lang || 'en',
       grade: data.grade || existing?.grade || 7,
+      framework: data.framework || existing?.framework || 'ncert',
       xp: data.xp !== undefined ? data.xp : existing?.xp || 0,
       aiFeaturesEnabled:
         data.aiFeaturesEnabled !== undefined

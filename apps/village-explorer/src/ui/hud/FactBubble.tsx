@@ -4,12 +4,18 @@ import { ExplorationFact } from '../../game/data/villageEntities';
 import { SupportedGrade } from '../../learning/curriculum/ncertRegistry';
 import {
   formatCompactNcertCitation,
-  resolveCurriculumForEntity,
 } from '../../learning/curriculum/curriculumMapper';
+import {
+  WorldBinder,
+  resolveBoundCurriculumEntry,
+} from '../../learning/curriculum/worldBinder';
+import { Lang } from '../../learning/types';
 import { NcertModalTarget } from '../curriculum/NcertConceptModal';
 
 interface FactBubbleProps {
   studentGrade: SupportedGrade;
+  lang?: Lang;
+  worldBinder?: WorldBinder;
   onExploreNcert?: (target: NcertModalTarget) => void;
   embedded?: boolean;
 }
@@ -24,6 +30,8 @@ const CATEGORY_COLORS: Record<ExplorationFact['category'], string> = {
 
 export const FactBubble: React.FC<FactBubbleProps> = ({
   studentGrade,
+  lang = 'en',
+  worldBinder,
   onExploreNcert,
   embedded = false,
 }) => {
@@ -57,7 +65,12 @@ export const FactBubble: React.FC<FactBubbleProps> = ({
 
   if (!fact) return null;
 
-  const ncertEntry = resolveCurriculumForEntity(fact.id, studentGrade);
+  const { entry: ncertEntry, frameworkLabel } = resolveBoundCurriculumEntry(
+    fact.id,
+    studentGrade,
+    lang,
+    worldBinder
+  );
 
   return (
     <div
@@ -86,7 +99,7 @@ export const FactBubble: React.FC<FactBubbleProps> = ({
           {ncertEntry && (
             <div className="mt-1.5 flex items-center justify-between gap-2">
               <span className="text-[10px] font-semibold text-[#389461] truncate">
-                📖 NCERT {formatCompactNcertCitation(ncertEntry)}
+                📖 {frameworkLabel} {formatCompactNcertCitation(ncertEntry)}
               </span>
               {onExploreNcert && (
                 <button

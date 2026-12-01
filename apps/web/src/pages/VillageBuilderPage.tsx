@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Building2,
@@ -22,17 +22,46 @@ export const VillageBuilderPage: React.FC = () => {
   const explorerUrl = useMemo(() => {
     const params = new URLSearchParams();
     params.set('embed', '1');
-    if (profile?.name) {
-      params.set('name', profile.name.split(' ')[0]);
-    }
-    if (profile?.grade && profile.grade >= 6 && profile.grade <= 12) {
-      params.set('grade', String(profile.grade));
-    }
     if (reloadNonce > 0) {
       params.set('r', String(reloadNonce));
     }
     return `/village-explorer/index.html?${params.toString()}`;
-  }, [profile?.name, profile?.grade, reloadNonce]);
+  }, [reloadNonce]);
+
+  const sendLearnerContext = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win || !profile) return;
+    const framework =
+      profile.boardId?.toUpperCase().includes('KARNATAKA') ||
+      profile.boardId?.toUpperCase().includes('KTBS')
+        ? 'ktbs'
+        : 'ncert';
+    win.postMessage(
+      {
+        type: 'gaonlab:learner-context',
+        payload: {
+          boardId: profile.boardId,
+          framework,
+          grade: profile.grade,
+          language: profile.medium,
+          displayName: profile.name.split(' ')[0],
+        },
+      },
+      window.location.origin
+    );
+  }, [profile]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'gaonlab:explorer-ready') {
+        sendLearnerContext();
+      }
+    };
+    window.addEventListener('message', onMessage);
+    sendLearnerContext();
+    return () => window.removeEventListener('message', onMessage);
+  }, [sendLearnerContext]);
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#FBFAF9] flex flex-col md:flex-row antialiased text-[#352F2A]">

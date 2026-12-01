@@ -1,8 +1,55 @@
+import fs from 'fs';
+import path from 'path';
 import { Router, Request, Response, NextFunction } from 'express';
 import { curriculumService } from './curriculum.service';
 import { CurriculumStatus } from '@gaonlab/shared-types';
 
 export const curriculumRouter = Router();
+
+const PACKS_DIR = path.resolve(__dirname, '../../../../village-explorer/public/curriculum/packs');
+
+/**
+ * GET /api/v1/curriculum/packs/:framework/:grade?language=en
+ * Serves versioned, hashed curriculum packs for Village Builder with ETag caching.
+ */
+curriculumRouter.get('/packs/:framework/:grade', (req: Request, res: Response) => {
+  const framework = req.params.framework.toLowerCase();
+  const grade = parseInt(req.params.grade, 10);
+  const language = ((req.query.language as string) || 'en').toLowerCase();
+
+  if (!['ncert', 'ktbs'].includes(framework) || !Number.isFinite(grade) || grade < 6 || grade > 12) {
+    res.status(400).json({ success: false, error: 'Unsupported framework or grade' });
+    return;
+  }
+
+  const candidates = [
+    path.join(PACKS_DIR, `${framework}-${grade}-${language}.json`),
+    path.join(PACKS_DIR, `${framework}-${grade}-en.json`),
+  ];
+
+  const packFile = candidates.find((p) => fs.existsSync(p));
+  if (!packFile) {
+    res.status(404).json({ success: false, error: `Curriculum pack not found for ${framework}/${grade} (${language})` });
+    return;
+  }
+
+  try {
+    const raw = fs.readFileSync(packFile, 'utf-8');
+    const pack = JSON.parse(raw);
+    const etag = `"${pack.contentHash}"`;
+
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.status(200).json(pack);
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: err?.message || 'Failed to read curriculum pack' });
+  }
+});
 
 /**
  * GET /api/v1/curriculum/boards

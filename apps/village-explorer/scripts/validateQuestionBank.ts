@@ -1,5 +1,15 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { QUESTION_BANK, ZONE_DEFINITIONS } from '../src/learning/questionBank';
 import { Lang, Question } from '../src/learning/types';
+import {
+  CurriculumPackSchema,
+  ExtractedCurriculumCatalogSchema,
+} from '../src/learning/curriculum/packSchema';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const LANGUAGES: Lang[] = ['en', 'hi', 'kn'];
 let errorCount = 0;
@@ -110,6 +120,72 @@ QUESTION_BANK.forEach((q: Question, idx: number) => {
     }
   });
 });
+
+// 9. Validate extracted JSON curriculum catalog & versioned packs (if generated)
+const curriculumDir = path.resolve(__dirname, '../public/curriculum');
+const catalogPath = path.join(curriculumDir, 'extracted-curriculum.json');
+if (fs.existsSync(catalogPath)) {
+  try {
+    const rawCatalog = JSON.parse(fs.readFileSync(catalogPath, 'utf-8'));
+    const parsed = ExtractedCurriculumCatalogSchema.safeParse(rawCatalog);
+    if (!parsed.success) {
+      logError('extracted-curriculum.json', `Schema validation failed: ${parsed.error.message}`);
+    } else {
+      const conceptIds = new Set(parsed.data.concepts.map((c) => c.id));
+      for (const q of parsed.data.questions) {
+        if (!conceptIds.has(q.conceptId)) {
+          logError(q.id, `Extracted question references unknown conceptId '${q.conceptId}'`);
+        }
+      }
+      for (const b of parsed.data.entityBindings) {
+        for (const cid of b.concepts) {
+          if (!conceptIds.has(cid)) {
+            logError(b.entity, `Entity binding references unknown conceptId '${cid}'`);
+          }
+        }
+      }
+      console.log(`📦 Validated extracted-curriculum.json (${parsed.data.concepts.length} concepts, ${parsed.data.entityBindings.length} bindings, ${parsed.data.questions.length} questions)`);
+    }
+  } catch (err: any) {
+    logError('extracted-curriculum.json', err?.message || 'Failed to parse JSON');
+  }
+}
+
+const packsDir = path.join(curriculumDir, 'packs');
+if (fs.existsSync(packsDir)) {
+  const packFiles = fs.readdirSync(packsDir).filter((f) => f.endsWith('.json'));
+  for (const file of packFiles) {
+    try {
+      const rawPack = JSON.parse(fs.readFileSync(path.join(packsDir, file), 'utf-8'));
+      const parsed = CurriculumPackSchema.safeParse(rawPack);
+      if (!parsed.success) {
+        logError(file, `Pack schema validation failed: ${parsed.error.message}`);
+        continue;
+      }
+      const conceptIds = new Set(parsed.data.concepts.map((c) => c.id));
+      for (const q of parsed.data.questions) {
+        if (!conceptIds.has(q.conceptId)) {
+          logError(`${file}:${q.id}`, `References unknown conceptId '${q.conceptId}'`);
+        }
+      }
+      for (const b of parsed.data.entityBindings) {
+        for (const cid of b.concepts) {
+          if (!conceptIds.has(cid)) {
+            logError(`${file}:${b.entity}`, `References unknown conceptId '${cid}'`);
+          }
+        }
+      }
+      for (const quest of parsed.data.quests) {
+        if (!conceptIds.has(quest.concept)) {
+          logError(`${file}:${quest.id}`, `Quest references unknown concept '${quest.concept}'`);
+        }
+      }
+    } catch (err: any) {
+      logError(file, err?.message || 'Failed to parse pack JSON');
+    }
+  }
+  console.log(`📚 Validated ${packFiles.length} curriculum pack JSON file(s).`);
+}
 
 if (errorCount === 0) {
   console.log(`\n✅ ALL ${QUESTION_BANK.length} QUESTIONS VALIDATED SUCCESSFULLY! 0 ERRORS FOUND.`);

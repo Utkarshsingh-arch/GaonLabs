@@ -1,16 +1,21 @@
 import React, { useState } from 'react';
 import { BuildingPlacement } from '../../game/data/villageEntities';
-import { ZoneId } from '../../learning/types';
+import { ZoneId, Lang } from '../../learning/types';
 import { SupportedGrade } from '../../learning/curriculum/ncertRegistry';
 import {
-  resolveCurriculumForEntity,
   formatCompactNcertCitation,
 } from '../../learning/curriculum/curriculumMapper';
+import {
+  WorldBinder,
+  resolveBoundCurriculumEntry,
+} from '../../learning/curriculum/worldBinder';
 import { NcertModalTarget } from '../curriculum/NcertConceptModal';
 
 interface LearningHouseModalProps {
   building: BuildingPlacement;
   studentGrade: SupportedGrade;
+  lang?: Lang;
+  worldBinder?: WorldBinder;
   onClose: () => void;
   onOpenRelatedLab?: (zoneId: ZoneId) => void;
   onExploreNcert?: (target: NcertModalTarget) => void;
@@ -19,13 +24,20 @@ interface LearningHouseModalProps {
 export const LearningHouseModal: React.FC<LearningHouseModalProps> = ({
   building,
   studentGrade,
+  lang = 'en',
+  worldBinder,
   onClose,
   onOpenRelatedLab,
   onExploreNcert,
 }) => {
   const [showAnswer, setShowAnswer] = useState(false);
   const mod = building.learningModule;
-  const ncertEntry = resolveCurriculumForEntity(building.id, studentGrade);
+  const { entry: ncertEntry, frameworkLabel } = resolveBoundCurriculumEntry(
+    building.id,
+    studentGrade,
+    lang,
+    worldBinder
+  );
 
   return (
     <div
@@ -74,7 +86,7 @@ export const LearningHouseModal: React.FC<LearningHouseModalProps> = ({
             <div className="bg-slate-800/80 border border-emerald-500/35 rounded-xl p-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">
-                  NCERT Connection (Class {studentGrade})
+                  {frameworkLabel} Connection (Class {studentGrade})
                 </span>
                 <p className="text-xs font-semibold text-slate-100 truncate">
                   {formatCompactNcertCitation(ncertEntry)}
