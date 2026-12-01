@@ -926,130 +926,6 @@ Formatting Guidelines:
 - When formulas or mathematical concepts arise, format them with clean LaTeX (e.g., $F = ma$, $V = IR$, $P = \\frac{F}{A}$).
 - Tone: Encouraging, inquisitive, lucid, and scientifically rigorous yet accessible.`;
 
-const DIRECT_GEMINI_KEY = cleanEnvString((import.meta as any).env?.VITE_GEMINI_API_KEY);
-const DIRECT_XAI_KEY = cleanEnvString((import.meta as any).env?.VITE_XAI_API_KEY);
-const DIRECT_AI_KEY = DIRECT_GEMINI_KEY || DIRECT_XAI_KEY;
-const DIRECT_AI_MODEL =
-  cleanEnvString((import.meta as any).env?.VITE_GEMINI_MODEL) ||
-  cleanEnvString((import.meta as any).env?.VITE_AI_MODEL);
-const DIRECT_IMAGE_MODEL =
-  cleanEnvString((import.meta as any).env?.VITE_AI_IMAGE_MODEL) || DIRECT_AI_MODEL;
-const DIRECT_AI_BASE_URL = DIRECT_GEMINI_KEY
-  ? 'https://generativelanguage.googleapis.com/v1beta/openai'
-  : 'https://api.x.ai/v1';
-
-async function executeDirectXaiCall(
-  params: StemLensSendParams
-): Promise<StemLensChatResponseData> {
-  if (!DIRECT_AI_KEY) {
-    throw new Error('Direct AI API key is not configured on client');
-  }
-  if (!DIRECT_AI_MODEL) {
-    throw new Error('AI model name is not configured in .env (VITE_GEMINI_MODEL / VITE_AI_MODEL)');
-  }
-  const isImageMode = params.mode === 'image';
-  const effectiveSessionId = params.sessionId || `session-${Date.now()}`;
-
-  // Image generation request
-  if (isImageMode && params.message && DIRECT_IMAGE_MODEL) {
-    try {
-      const imgRes = await fetch(`${DIRECT_AI_BASE_URL}/images/generations`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${DIRECT_AI_KEY}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: DIRECT_IMAGE_MODEL,
-          prompt: `${params.message}, high educational clarity scientific diagram for school students`,
-          n: 1,
-          response_format: 'url',
-        }),
-      });
-
-      if (imgRes.ok) {
-        const imgData = await imgRes.json();
-        const genUrl = imgData.data?.[0]?.url;
-        if (genUrl) {
-          return {
-            sessionId: effectiveSessionId,
-            reply: `Here is the visual inquiry diagram for **"${params.message}"**:\n\n*Observing its structures and components helps understand how this system operates in real-world conditions.*`,
-            generatedImageUrl: genUrl,
-            model: DIRECT_IMAGE_MODEL,
-            timestamp: new Date().toISOString(),
-          };
-        }
-      }
-    } catch (imgErr) {
-      console.warn('Direct AI image generation error, continuing with chat:', imgErr);
-    }
-  }
-
-  // Multimodal / text chat completion
-  const messages: any[] = [{ role: 'system', content: STEM_LENS_SYSTEM_PROMPT }];
-
-  if (params.conversationHistory && params.conversationHistory.length > 0) {
-    for (const h of params.conversationHistory.slice(-4)) {
-      messages.push({ role: h.role, content: h.content });
-    }
-  }
-
-  if (params.imageBase64) {
-    messages.push({
-      role: 'user',
-      content: [
-        {
-          type: 'text',
-          text: params.message || 'Please identify this object or phenomenon and explain the science behind it.',
-        },
-        {
-          type: 'image_url',
-          image_url: {
-            url: `data:${params.imageMimeType || 'image/jpeg'};base64,${params.imageBase64}`,
-          },
-        },
-      ],
-    });
-  } else {
-    messages.push({
-      role: 'user',
-      content: params.message,
-    });
-  }
-
-  const res = await fetch(`${DIRECT_AI_BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${DIRECT_AI_KEY}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model: DIRECT_AI_MODEL,
-      messages,
-      temperature: 0.3,
-      max_tokens: 1500,
-    }),
-  });
-
-  if (!res.ok) {
-    const errBody = await res.text();
-    throw new Error(`Direct AI request failed (${res.status}): ${errBody}`);
-  }
-
-  const json = await res.json();
-  const reply = json.choices?.[0]?.message?.content || 'No response generated.';
-  const tokensUsed = json.usage?.total_tokens || 0;
-
-  return {
-    sessionId: effectiveSessionId,
-    sessionTitle: params.message.slice(0, 32),
-    reply,
-    model: json.model || DIRECT_AI_MODEL,
-    timestamp: new Date().toISOString(),
-    tokensUsed,
-  };
-}
-
 function generateOfflineCurriculumResponse(params: StemLensSendParams): StemLensChatResponseData {
   const query = (params.message || '').toLowerCase();
   let reply = '';
@@ -1096,7 +972,7 @@ What variables can you change in this system to observe a different outcome? Try
     sessionId: effectiveSessionId,
     sessionTitle: params.message.slice(0, 30),
     reply,
-    model: DIRECT_AI_MODEL || 'offline-curriculum',
+    model: 'offline-curriculum',
     timestamp: new Date().toISOString(),
   };
 }
@@ -1236,8 +1112,9 @@ export async function sendStemLensChat(
   params: StemLensSendParams
 ): Promise<ApiResult<StemLensChatResponseData>> {
   const targetUrl = `${getApiBaseUrl()}/api/v1/stem-lens/chat`;
+  let backendError: string | undefined;
 
-  // 1. Try backend server route
+  // 1. Try backend server route (keeps API_KEY private on server)
   try {
     const res = await fetch(targetUrl, {
       method: 'POST',
@@ -1250,22 +1127,16 @@ export async function sendStemLensChat(
       return { data: json.data, isFallback: false };
     }
 
-    // If 405 (Cloudflare Static / unproxied preview), 404, or 502:
-    console.warn(`STEM Lens backend returned ${res.status}. Seamlessly engaging direct xAI Grok intelligence...`);
+    backendError = `Backend returned ${res.status}`;
+    console.warn(`STEM Lens backend returned ${res.status}. Using offline curriculum fallback.`);
   } catch (err: any) {
-    console.warn('STEM Lens backend unavailable, using direct xAI Grok:', err.message);
+    backendError = err.message;
+    console.warn('STEM Lens backend unavailable, using offline curriculum fallback:', err.message);
   }
 
-  // 2. Direct xAI Grok call (multimodal text/images, completely works on localhost and deployed links)
-  try {
-    const directResult = await executeDirectXaiCall(params);
-    return { data: directResult, isFallback: false };
-  } catch (directErr: any) {
-    console.warn('Direct xAI call error, generating offline curriculum response:', directErr.message);
-    // 3. Fallback to curriculum intelligence
-    const offlineResult = generateOfflineCurriculumResponse(params);
-    return { data: offlineResult, isFallback: true, error: directErr.message };
-  }
+  // 2. Fallback to offline curriculum intelligence
+  const offlineResult = generateOfflineCurriculumResponse(params);
+  return { data: offlineResult, isFallback: true, error: backendError };
 }
 
 export async function fetchStemLensPrompt(): Promise<
