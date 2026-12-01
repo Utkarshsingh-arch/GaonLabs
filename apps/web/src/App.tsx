@@ -25,6 +25,22 @@ import {
   KaushalPassportPage,
   TaskCardWorkLensPage,
 } from './features/kaushal';
+import {
+  EngineeringHomePage,
+  BranchPage,
+  SemesterPage,
+  SubjectPage,
+  ModulePage,
+  LessonPage,
+  EngineeringSemestersPage,
+  EngineeringSubjectsPage,
+  EngineeringResourcesPage,
+  EngineeringLabsPage,
+  EngineeringAssignmentsPage,
+  EngineeringAssessmentsPage,
+  EngineeringProgressPage,
+  EngineeringProfilePage,
+} from './features/engineering';
 
 const AppContent: React.FC = () => {
   const location = useLocation();
@@ -58,6 +74,25 @@ const AppContent: React.FC = () => {
           <Route path="/kaushal/assessor" element={<AssessorQueuePage />} />
           <Route path="/kaushal/employer" element={<EmployerPortalPage />} />
           <Route path="/verify/:credentialId" element={<CredentialVerifyPage />} />
+          <Route path="/engineering" element={<EngineeringHomePage />} />
+          <Route path="/engineering/cse" element={<BranchPage />} />
+          <Route path="/engineering/branches/:branchId" element={<BranchPage />} />
+          <Route path="/engineering/branches/:branchId/:semesterId" element={<SemesterPage />} />
+          <Route path="/engineering/semesters" element={<EngineeringSemestersPage />} />
+          <Route path="/engineering/subjects" element={<EngineeringSubjectsPage />} />
+          <Route path="/engineering/resources" element={<EngineeringResourcesPage />} />
+          <Route path="/engineering/labs" element={<EngineeringLabsPage />} />
+          <Route path="/engineering/assignments" element={<EngineeringAssignmentsPage />} />
+          <Route path="/engineering/assessments" element={<EngineeringAssessmentsPage />} />
+          <Route path="/engineering/progress" element={<EngineeringProgressPage />} />
+          <Route path="/engineering/profile" element={<EngineeringProfilePage />} />
+          <Route path="/engineering/cse/:semesterId" element={<SemesterPage />} />
+          <Route path="/engineering/cse/:semesterId/:subjectId" element={<SubjectPage />} />
+          <Route path="/engineering/cse/:semesterId/:subjectId/:moduleId" element={<ModulePage />} />
+          <Route
+            path="/engineering/cse/:semesterId/:subjectId/:moduleId/:lessonId"
+            element={<LessonPage />}
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>

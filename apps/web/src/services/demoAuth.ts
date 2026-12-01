@@ -7,6 +7,7 @@ export const DEMO_PROFILES: Record<string, DemoProfile & { passwordHint: string 
     name: 'Asha Rao',
     email: 'asha.cbse@gaonlab.demo',
     passwordHint: 'Demo@123',
+    educationLevel: 'school',
     boardId: 'CBSE',
     boardName: 'Central Board of Secondary Education',
     grade: 8,
@@ -22,6 +23,7 @@ export const DEMO_PROFILES: Record<string, DemoProfile & { passwordHint: string 
     name: 'Kavya Hegde',
     email: 'kavya.ktbs@gaonlab.demo',
     passwordHint: 'Demo@123',
+    educationLevel: 'school',
     boardId: 'KARNATAKA_STATE_BOARD',
     boardName: 'Karnataka State Board',
     grade: 7,
@@ -75,9 +77,29 @@ const PORTAL_ROUTES: Record<AccountPortalType, string> = {
   EMPLOYER: '/kaushal/employer',
 };
 
+export function isEngineeringStudentProfile(profile?: Partial<DemoProfile> | null): boolean {
+  if (!profile) return false;
+  if (profile.accountType && profile.accountType !== 'LEARNER') return false;
+  return (
+    profile.educationLevel === 'undergraduate' &&
+    profile.academicStream === 'engineering'
+  );
+}
+
 export function getPortalRouteForAccountType(accountType?: AccountPortalType): string {
   if (!accountType) return PORTAL_ROUTES.LEARNER;
   return PORTAL_ROUTES[accountType] ?? PORTAL_ROUTES.LEARNER;
+}
+
+export function getPortalRouteForProfile(profile?: Partial<DemoProfile> | null): string {
+  if (!profile) return PORTAL_ROUTES.LEARNER;
+  if (profile.accountType === 'ADULT_WORKER' || profile.accountType === 'EMPLOYER') {
+    return getPortalRouteForAccountType(profile.accountType);
+  }
+  if (isEngineeringStudentProfile(profile)) {
+    return '/engineering';
+  }
+  return PORTAL_ROUTES.LEARNER;
 }
 
 const STORAGE_KEY = 'gaonlab_demo_session';

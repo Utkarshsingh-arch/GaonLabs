@@ -1493,3 +1493,192 @@ model KaushalJob {
   @@index([jobType, status])
 }
 
+// ==============================================================================
+// 13. ENGINEERING LEARNING & ACADEMIC PROFILE DOMAIN (ADDITIVE)
+// ==============================================================================
+
+model AcademicInstitution {
+  id              String   @id @default(uuid())
+  slug            String   @unique // "vtu", "anna-university", "other"
+  name            String
+  shortName       String
+  state           String
+  institutionType String   @default("state_technical_university")
+  status          String   @default("active")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([state])
+}
+
+model StudentAcademicProfile {
+  id                    String   @id @default(uuid())
+  accountId             String?  @unique
+  email                 String   @unique
+  studentName           String
+  educationLevel        String   @default("school") // "school" | "undergraduate"
+  academicStream        String?  // "engineering"
+  universityId          String?
+  universityName        String?
+  universityState       String?
+  academicFramework     String?  // Kept separate from university (e.g. AICTE-aligned scheme)
+  engineeringBranchId   String?
+  engineeringBranchName String?
+  currentSemester       Int?
+  boardId               String?
+  grade                 Int?
+  medium                String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([educationLevel])
+  @@index([universityId])
+  @@index([engineeringBranchId])
+}
+
+model EngineeringBranch {
+  id           String   @id @default(uuid())
+  code         String   @unique // "cse", "ece", "me", "ce", "ee", "ise"
+  name         String
+  availability String   @default("planned")
+  description  String   @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  semesters EngineeringSemester[]
+}
+
+model EngineeringSemester {
+  id           String   @id @default(uuid())
+  branchId     String
+  slug         String
+  number       Int
+  title        String
+  availability String   @default("planned")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  branch   EngineeringBranch    @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  subjects EngineeringSubject[]
+
+  @@unique([branchId, slug])
+  @@index([branchId])
+}
+
+model EngineeringSubject {
+  id            String   @id @default(uuid())
+  semesterId    String
+  slug          String
+  code          String
+  title         String
+  tagline       String
+  contentStatus String   @default("structure_created")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  semester  EngineeringSemester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  modules   EngineeringModule[]
+  resources EngineeringResource[]
+
+  @@unique([semesterId, slug])
+  @@index([semesterId])
+}
+
+model EngineeringModule {
+  id            String   @id @default(uuid())
+  subjectId     String
+  slug          String
+  orderIndex    Int
+  title         String
+  overview      String   @db.Text
+  contentStatus String   @default("structure_created")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  subject     EngineeringSubject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  lessons     EngineeringLesson[]
+  labs        EngineeringLab[]
+  assessments EngineeringAssessment[]
+
+  @@unique([subjectId, slug])
+  @@index([subjectId])
+}
+
+model EngineeringLesson {
+  id            String   @id @default(uuid())
+  moduleId      String
+  slug          String
+  orderIndex    Int
+  title         String
+  contentStatus String   @default("content_published")
+  bodyJson      Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  module EngineeringModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, slug])
+  @@index([moduleId])
+}
+
+model EngineeringResource {
+  id                  String   @id @default(uuid())
+  subjectId           String
+  sourceOrganisation  String
+  sourceTitle         String
+  authorOrInstitution String
+  sourceUrl           String
+  editionOrYear       String
+  learningOutcome     String
+  verificationStatus  String   @default("institutional_reference")
+  createdAt           DateTime @default(now())
+
+  subject EngineeringSubject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId])
+}
+
+model EngineeringLab {
+  id                   String   @id @default(uuid())
+  moduleId             String
+  slug                 String   @unique
+  title                String
+  engineType           String
+  implementationStatus String   @default("interactive_ready")
+  defaultParamsJson    Json
+  createdAt            DateTime @default(now())
+
+  module EngineeringModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId])
+}
+
+model EngineeringAssessment {
+  id                      String   @id @default(uuid())
+  moduleId                String
+  slug                    String   @unique
+  title                   String
+  passingThresholdPercent Int      @default(70)
+  questionsJson           Json
+  createdAt               DateTime @default(now())
+
+  module EngineeringModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@index([moduleId])
+}
+
+model EngineeringStudentProgress {
+  id        String   @id @default(uuid())
+  studentId String
+  subjectId String
+  moduleId  String
+  lessonId  String
+  status    String   @default("in_progress")
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, lessonId])
+  @@index([studentId])
+  @@index([subjectId])
+}
+

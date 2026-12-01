@@ -12,7 +12,11 @@ import {
   Briefcase,
   Building2,
 } from 'lucide-react';
-import { DEMO_PROFILES, getPortalRouteForAccountType, setDemoSession } from '../services/demoAuth';
+import {
+  DEMO_PROFILES,
+  getPortalRouteForProfile,
+  setDemoSession,
+} from '../services/demoAuth';
 import { signInStudent } from '../services/supabase';
 import { AccountPortalType } from '../types';
 
@@ -113,13 +117,13 @@ export const SigninPage: React.FC = () => {
     if (matched) {
       setDemoSession(matched);
       setIsLoading(false);
-      navigate(getPortalRouteForAccountType(matched.accountType ?? activePortal));
+      navigate(getPortalRouteForProfile(matched));
       return;
     }
 
     try {
       const { profile } = await signInStudent(email, password, activePortal);
-      navigate(getPortalRouteForAccountType(profile.accountType ?? activePortal));
+      navigate(getPortalRouteForProfile(profile));
     } catch (err: any) {
       console.error('Sign in error:', err);
       if (err.message?.includes('Invalid login credentials') || err.message?.includes('Email not confirmed')) {

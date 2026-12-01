@@ -1,8 +1,14 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { ChevronRight, GraduationCap, Menu, X, ArrowLeft } from 'lucide-react';
-import { SkillUpSidebar } from '../../../components/SkillUpSidebar';
-import { getDemoSession, DEMO_PROFILES } from '../../../services/demoAuth';
+import {
+  getDemoSession,
+  getPortalRouteForProfile,
+  isEngineeringStudentProfile,
+} from '../../../services/demoAuth';
+import { getActiveStudentSession } from '../../../services/supabase';
+import { cleanupAshaEngineeringArtifacts } from '../services/engineeringStorage';
+import { EngineeringSidebar } from './EngineeringSidebar';
 import type { DemoProfile } from '../../../types';
 
 export interface BreadcrumbItem {
@@ -27,14 +33,29 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
   backTo,
   children,
 }) => {
-  const [profile, setProfile] = useState<DemoProfile>(() => getDemoSession() || DEMO_PROFILES.asha);
+  const [profile, setProfile] = useState<DemoProfile | null>(() => getDemoSession());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    cleanupAshaEngineeringArtifacts();
+    getActiveStudentSession().then((active) => {
+      if (active) setProfile(active);
+    });
+  }, []);
+
+  if (!profile) {
+    return <Navigate to="/signin" replace />;
+  }
+
+  if (!isEngineeringStudentProfile(profile)) {
+    return <Navigate to={getPortalRouteForProfile(profile)} replace />;
+  }
 
   return (
     <div className="min-h-screen flex bg-[#FBFAF9] text-[#352F2A]">
-      {/* Desktop Sidebar */}
+      {/* Desktop Dedicated Engineering Sidebar */}
       <div className="hidden lg:block shrink-0">
-        <SkillUpSidebar currentProfile={profile} onProfileChange={setProfile} />
+        <EngineeringSidebar profile={profile} />
       </div>
 
       {/* Mobile Drawer Sidebar */}
@@ -53,7 +74,7 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
             >
               <X className="w-4 h-4" />
             </button>
-            <SkillUpSidebar currentProfile={profile} onProfileChange={setProfile} />
+            <EngineeringSidebar profile={profile} onNavigate={() => setMobileMenuOpen(false)} />
           </div>
         </div>
       )}
@@ -80,10 +101,10 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
                   className="flex items-center gap-1.5 text-xs font-semibold text-[#636160] flex-wrap"
                 >
                   <Link
-                    to="/app/dashboard"
+                    to="/engineering"
                     className="hover:text-[#FA9C4D] transition-colors text-[#9E9B97]"
                   >
-                    Dashboard
+                    Engineering
                   </Link>
                   {breadcrumbs.map((crumb, idx) => (
                     <React.Fragment key={`${crumb.label}-${idx}`}>
@@ -108,7 +129,10 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
               <div className="hidden sm:flex items-center gap-2 shrink-0">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FAF5EF] text-[#D47220] border border-[#FFD9B8]">
                   <GraduationCap className="w-3.5 h-3.5" />
-                  <span>Engineering Track</span>
+                  <span>
+                    {profile.engineeringBranchId?.toUpperCase() || 'ENG'} • Sem{' '}
+                    {profile.currentSemester || 1}
+                  </span>
                 </span>
               </div>
             </div>

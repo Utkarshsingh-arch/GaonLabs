@@ -1,12 +1,111 @@
 import { Router, Request, Response } from 'express';
-import { ProgressUpsertSchema } from './engineering.contracts';
+import {
+  CreateInstitutionSchema,
+  ProgressUpsertSchema,
+  StudentAcademicProfileUpsertSchema,
+} from './engineering.contracts';
 import { engineeringService } from './engineering.service';
 
 export const engineeringRouter = Router();
 
 /**
+ * GET /api/v1/engineering/institutions
+ * Lists extensible universities & academic authorities across Indian states.
+ */
+engineeringRouter.get('/institutions', (req: Request, res: Response) => {
+  const state = typeof req.query.state === 'string' ? req.query.state : undefined;
+  const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+  const institutions = engineeringService.listInstitutions({ state, q });
+  res.json({
+    success: true,
+    data: institutions,
+    count: institutions.length,
+  });
+});
+
+/**
+ * POST /api/v1/engineering/institutions
+ * Extensible administrator hook to register an institution into the catalogue.
+ */
+engineeringRouter.post('/institutions', (req: Request, res: Response) => {
+  const parsed = CreateInstitutionSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      success: false,
+      error: 'Invalid institution payload',
+      details: parsed.error.flatten(),
+    });
+    return;
+  }
+  const inst = engineeringService.addInstitution(parsed.data);
+  res.status(201).json({
+    success: true,
+    data: inst,
+  });
+});
+
+/**
+ * GET /api/v1/engineering/profiles/:email
+ * Retrieves saved student education/academic routing profile.
+ */
+engineeringRouter.get('/profiles/:email', (req: Request, res: Response) => {
+  const profile = engineeringService.getStudentAcademicProfile(req.params.email);
+  if (!profile) {
+    res.status(404).json({
+      success: false,
+      error: 'Academic profile not found',
+    });
+    return;
+  }
+  res.json({
+    success: true,
+    data: profile,
+  });
+});
+
+/**
+ * POST /api/v1/engineering/profiles
+ * Saves or updates an authenticated student's education pathway profile.
+ */
+engineeringRouter.post('/profiles', (req: Request, res: Response) => {
+  const parsed = StudentAcademicProfileUpsertSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      success: false,
+      error: 'Invalid academic profile payload',
+      details: parsed.error.flatten(),
+    });
+    return;
+  }
+  try {
+    const profile = engineeringService.upsertStudentAcademicProfile(parsed.data);
+    res.status(200).json({
+      success: true,
+      data: profile,
+    });
+  } catch (err: any) {
+    res.status(400).json({
+      success: false,
+      error: err?.message || 'Unable to save academic profile',
+    });
+  }
+});
+
+/**
+ * POST /api/v1/engineering/cleanup/asha
+ * Phase 7 targeted safe cleanup restoring Asha Rao's School / CBSE / Class 8 record
+ * and removing erroneous engineering associations without affecting school records.
+ */
+engineeringRouter.post('/cleanup/asha', (_req: Request, res: Response) => {
+  const result = engineeringService.cleanupAshaRaoEngineeringData();
+  res.json({
+    success: true,
+    data: result,
+  });
+});
+
+/**
  * GET /api/v1/engineering/branches
- * Lists supported engineering branches with honest active vs planned availability.
  */
 engineeringRouter.get('/branches', (_req: Request, res: Response) => {
   const branches = engineeringService.listBranches();
@@ -19,7 +118,6 @@ engineeringRouter.get('/branches', (_req: Request, res: Response) => {
 
 /**
  * GET /api/v1/engineering/branches/:branchId/semesters
- * Lists all 8 semesters for a given engineering branch.
  */
 engineeringRouter.get('/branches/:branchId/semesters', (req: Request, res: Response) => {
   const semesters = engineeringService.listSemestersForBranch(req.params.branchId);
@@ -39,7 +137,6 @@ engineeringRouter.get('/branches/:branchId/semesters', (req: Request, res: Respo
 
 /**
  * GET /api/v1/engineering/branches/:branchId/semesters/:semesterId/subjects
- * Lists subjects for an active semester (empty for planned semesters).
  */
 engineeringRouter.get(
   '/branches/:branchId/semesters/:semesterId/subjects',
@@ -58,7 +155,6 @@ engineeringRouter.get(
 
 /**
  * GET /api/v1/engineering/progress/:studentId
- * Retrieves recorded progress entries for a student.
  */
 engineeringRouter.get('/progress/:studentId', (req: Request, res: Response) => {
   const records = engineeringService.getStudentProgress(req.params.studentId);
@@ -71,7 +167,6 @@ engineeringRouter.get('/progress/:studentId', (req: Request, res: Response) => {
 
 /**
  * POST /api/v1/engineering/progress
- * Records/updates real student lesson progress (no XP or gamification points).
  */
 engineeringRouter.post('/progress', (req: Request, res: Response) => {
   const parsed = ProgressUpsertSchema.safeParse(req.body);
