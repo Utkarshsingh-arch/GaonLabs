@@ -1,6 +1,8 @@
 import Dexie, { Table } from 'dexie';
 import { Lang, ZoneId } from '../learning/types';
 import { SupportedGrade } from '../learning/curriculum/ncertRegistry';
+import { VillageSimulationState } from '../simulation/simulationTypes';
+import { PersistedStoryEngineState } from '../story/StoryState';
 
 export interface UserProfileRecord {
   id: string; // 'current'
@@ -39,11 +41,51 @@ export interface BadgeRecord {
   earnedAt: number;
 }
 
+export interface SavedSimulationRecord {
+  id: string; // 'current'
+  state: VillageSimulationState;
+  updatedAt: number;
+}
+
+export interface MissionProgressRecord {
+  missionId: string;
+  status: 'available' | 'active' | 'completed';
+  actionsApplied: number;
+  questionAnsweredCorrect: boolean;
+  xpAwarded: number;
+  completedAt?: number;
+  updatedAt: number;
+}
+
+export interface SavedWhatIfRecord {
+  id: string;
+  title: string;
+  createdAt: number;
+  waterSavedL: number;
+  netProfitDeltaInr: number;
+  snapshotState: VillageSimulationState;
+}
+
+export interface SimQuestionHistoryRecord {
+  id?: number;
+  contextKey: string;
+  concept: string;
+  format: string;
+  prompt: string;
+  correct: boolean;
+  timestamp: number;
+}
+
 export class VillageExplorerDB extends Dexie {
   profile!: Table<UserProfileRecord, string>;
   completedLabs!: Table<CompletedLabRecord, ZoneId>;
   conceptMastery!: Table<ConceptMasteryRecord, string>;
   badges!: Table<BadgeRecord, string>;
+  villageSimState!: Table<SavedSimulationRecord, string>;
+  missionProgress!: Table<MissionProgressRecord, string>;
+  whatIfScenarios!: Table<SavedWhatIfRecord, string>;
+  simQuestionHistory!: Table<SimQuestionHistoryRecord, number>;
+  storyEngineState!: Table<PersistedStoryEngineState, string>;
 
   constructor() {
     super('VillageExplorerDB');
@@ -53,6 +95,31 @@ export class VillageExplorerDB extends Dexie {
       completedLabs: 'zoneId, completedAt',
       conceptMastery: 'concept, zoneId, masteryScore',
       badges: 'badgeId, zoneId, earnedAt',
+    });
+
+    // Backward-compatible additive version 2 for Living Village Simulator
+    this.version(2).stores({
+      profile: 'id',
+      completedLabs: 'zoneId, completedAt',
+      conceptMastery: 'concept, zoneId, masteryScore',
+      badges: 'badgeId, zoneId, earnedAt',
+      villageSimState: 'id',
+      missionProgress: 'missionId, status',
+      whatIfScenarios: 'id, createdAt',
+      simQuestionHistory: '++id, contextKey, timestamp',
+    });
+
+    // Backward-compatible additive version 3 for Procedural Village Story Engine
+    this.version(3).stores({
+      profile: 'id',
+      completedLabs: 'zoneId, completedAt',
+      conceptMastery: 'concept, zoneId, masteryScore',
+      badges: 'badgeId, zoneId, earnedAt',
+      villageSimState: 'id',
+      missionProgress: 'missionId, status',
+      whatIfScenarios: 'id, createdAt',
+      simQuestionHistory: '++id, contextKey, timestamp',
+      storyEngineState: 'id',
     });
   }
 }

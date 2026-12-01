@@ -1,10 +1,20 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Lang, ZoneId } from '../../learning/types';
 import { ZONE_DEFINITIONS } from '../../learning/questionBank';
 import {
   formatCompactNcertCitation,
+  normalizeSupportedGrade,
   resolveCurriculumForEntity,
 } from '../../learning/curriculum/curriculumMapper';
+import {
+  MitraContextualQuestion,
+  MitraMentorEngine,
+  MitraQuestionFormat,
+} from '../../learning/mitraEngine';
+import { CROP_SPECS, IRRIGATION_SPECS } from '../../simulation/cropsAndCosts';
+import { VillageStoreSnapshot } from '../../simulation/villageStore';
+import { ConceptMasteryRecord } from '../../storage/db';
+import { progressStore } from '../../storage/progressStore';
 
 interface MitraHelperProps {
   lang: Lang;
@@ -12,24 +22,141 @@ interface MitraHelperProps {
   isOpen: boolean;
   onClose: () => void;
   onNavigateToZone?: (zoneId: ZoneId) => void;
+  simSnapshot?: VillageStoreSnapshot;
+  initialTab?: 'context' | 'challenge' | 'labs';
+  onXpEarned?: () => void;
 }
+
+const FORMAT_LABELS: Array<{ id: MitraQuestionFormat; label: string }> = [
+  { id: 'numeric', label: 'Numerical' },
+  { id: 'mcq', label: 'MCQ' },
+  { id: 'fill_blank', label: 'Fill Blank' },
+  { id: 'scenario', label: 'Scenario' },
+  { id: 'decision', label: 'Decision' },
+  { id: 'what_if', label: 'What-If' },
+];
 
 export const MitraHelper: React.FC<MitraHelperProps> = ({
   lang,
   grade,
   isOpen,
   onClose,
+  simSnapshot,
+  initialTab = 'context',
+  onXpEarned,
 }) => {
   const [selectedZone, setSelectedZone] = useState<ZoneId | null>(null);
+  const [activeTab, setActiveTab] = useState<'context' | 'challenge' | 'labs'>(
+    simSnapshot ? initialTab : 'labs'
+  );
+  const [masteryRecords, setMasteryRecords] = useState<ConceptMasteryRecord[]>([]);
+  const [questionFormat, setQuestionFormat] = useState<MitraQuestionFormat>('mcq');
+  const [activeQuestion, setActiveQuestion] = useState<MitraContextualQuestion | null>(null);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [textInput, setTextInput] = useState<string>('');
+  const [hintStep, setHintStep] = useState<number>(0);
+  const [resultFeedback, setResultFeedback] = useState<{ correct: boolean; message: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    progressStore.getConceptMastery().then((records) => {
+      setMasteryRecords(records);
+      if (simSnapshot) {
+        const q = MitraMentorEngine.generateOfflineContextualQuestion(
+          {
+            state: simSnapshot.state,
+            simulation: simSnapshot.simulation,
+            activeMissionId: simSnapshot.activeMissionId,
+            studentGrade: normalizeSupportedGrade(grade),
+            lang,
+            masteryRecords: records,
+          },
+          questionFormat
+        );
+        setActiveQuestion(q);
+      }
+    });
+  }, [isOpen, grade, lang]);
 
   if (!isOpen) return null;
 
+  const generateNewChallenge = async (fmt: MitraQuestionFormat) => {
+    setQuestionFormat(fmt);
+    setSelectedOption(null);
+    setTextInput('');
+    setHintStep(0);
+    setResultFeedback(null);
+    if (!simSnapshot) return;
+
+    const q = await MitraMentorEngine.getContextualQuestionHybrid(
+      {
+        state: simSnapshot.state,
+        simulation: simSnapshot.simulation,
+        activeMissionId: simSnapshot.activeMissionId,
+        studentGrade: normalizeSupportedGrade(grade),
+        lang,
+        masteryRecords,
+      },
+      fmt
+    );
+    setActiveQuestion(q);
+  };
+
+  const handleCheckChallenge = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeQuestion) return;
+    let isCorrect = false;
+
+    if (activeQuestion.format === 'numeric') {
+      const parsed = parseFloat(textInput.replace(/[^0-9.\-]/g, ''));
+      if (!Number.isNaN(parsed) && activeQuestion.numericAnswer !== undefined) {
+        isCorrect =
+          Math.abs(parsed - activeQuestion.numericAnswer) <= (activeQuestion.tolerance ?? 1);
+      }
+    } else if (activeQuestion.format === 'fill_blank') {
+      const clean = textInput.trim().toLowerCase();
+      isCorrect = (activeQuestion.blankAnswers || []).some((a) => clean === a.toLowerCase());
+    } else {
+      isCorrect = selectedOption === activeQuestion.correctIndex;
+    }
+
+    await progressStore.recordConceptAttempt(activeQuestion.concept, activeQuestion.zoneId, isCorrect);
+    await progressStore.recordSimQuestionAttempt({
+      contextKey: simSnapshot?.state.conditions.scenario || 'normal',
+      concept: activeQuestion.concept,
+      format: activeQuestion.format,
+      prompt: activeQuestion.prompt,
+      correct: isCorrect,
+      timestamp: Date.now(),
+    });
+    const updatedMastery = await progressStore.getConceptMastery();
+    setMasteryRecords(updatedMastery);
+
+    if (isCorrect) {
+      await progressStore.addXp(25);
+      onXpEarned?.();
+      setResultFeedback({
+        correct: true,
+        message: `${activeQuestion.explanation} (+25 XP)`,
+      });
+    } else {
+      const nextHint = Math.min((activeQuestion.hints?.length || 1) - 1, hintStep);
+      setHintStep((s) => s + 1);
+      setResultFeedback({
+        correct: false,
+        message: `Let’s reason together! Hint: ${activeQuestion.hints[nextHint] || 'Check the live simulation numbers on your farm and dashboard.'}`,
+      });
+    }
+  };
+
   const t = {
     en: {
-      title: 'Mitra — Your Village STEM Guide',
-      subtitle: `Grade ${grade} Living Laboratory Assistant`,
+      title: 'Mitra 2.0 — Context-Aware Village STEM Mentor',
+      subtitle: `Grade ${grade} Adaptive Living Laboratory Guide`,
       intro:
-        'Namaste! I am Mitra, your learning companion. In GaonLab, our village is not just a place to live—it is a living science laboratory! Walk to any structure to explore hands-on interactive simulations and solve real-world STEM challenges.',
+        'Namaste! I observe your village farm, crops, irrigation, terrain slopes, solar panels, and crisis missions in real time to guide your STEM decisions.',
       zonesTitle: 'Village Living Labs',
       viewExplanation: 'Select a structure to learn the science behind it:',
       close: 'Back to Village',
@@ -41,10 +168,10 @@ export const MitraHelper: React.FC<MitraHelperProps> = ({
       }[grade as 6 | 7 | 8] || '💡 Connect everyday village activities with scientific principles!',
     },
     hi: {
-      title: 'मित्रा — आपका गाँव विज्ञान मार्गदर्शक',
-      subtitle: `कक्षा ${grade} सजीव प्रयोगशाला सहायक`,
+      title: 'मित्रा 2.0 — संदर्भ-आधारित गाँव विज्ञान मार्गदर्शक',
+      subtitle: `कक्षा ${grade} अनुकूली प्रयोगशाला सहायक`,
       intro:
-        'नमस्ते! मैं मित्रा हूँ, आपकी विज्ञान मार्गदर्शिका। गाँव लैब में हमारा गाँव सिर्फ रहने की जगह नहीं, बल्कि एक जीवंत विज्ञान प्रयोगशाला है! किसी भी संरचना के पास जाएँ और सिमुलेटर व व्यावहारिक चुनौतियों से विज्ञान सीखें।',
+        'नमस्ते! मैं आपके खेत, फसल, सिंचाई, ढलान, सौर पैनल और गाँव मिशनों को देखकर आपको तुरंत वैज्ञानिक मार्गदर्शन देती हूँ।',
       zonesTitle: 'गाँव की प्रयोगशालाएं',
       viewExplanation: 'उसके पीछे का विज्ञान जानने के लिए किसी भी स्थान पर क्लिक करें:',
       close: 'गाँव में वापस जाएँ',
@@ -56,10 +183,10 @@ export const MitraHelper: React.FC<MitraHelperProps> = ({
       }[grade as 6 | 7 | 8] || '💡 दैनिक जीवन की गतिविधियों को विज्ञान के सिद्धांतों से जोड़ें!',
     },
     kn: {
-      title: 'ಮಿತ್ರ — ನಿಮ್ಮ ಹಳ್ಳಿಯ ವಿಜ್ಞಾನ ಮಾರ್ಗದರ್ಶಿ',
+      title: 'ಮಿತ್ರ 2.0 — ಸಂದರ್ಭ-ಆಧಾರಿತ ಹಳ್ಳಿ ವಿಜ್ಞಾನ ಮಾರ್ಗದರ್ಶಿ',
       subtitle: `ತರಗತಿ ${grade} ಜೀವಂತ ಪ್ರಯೋಗಾಲಯ ಸಹಾಯಕ`,
       intro:
-        'ನಮಸ್ಕಾರ! ನಾನು ಮಿತ್ರ, ನಿಮ್ಮ ವಿಜ್ಞಾನ ಮಾರ್ಗದರ್ಶಿ. ಗಾಂವ್‌ಲ್ಯಾಬ್‌ನಲ್ಲಿ ನಮ್ಮ ಹಳ್ಳಿ ಒಂದು ಜೀವಂತ ವಿಜ್ಞಾನ ಪ್ರಯೋಗಾಲಯ! ಯಾವುದೇ ಸ್ಥಳಕ್ಕೆ ನಡೆದುಹೋಗಿ ಸಂವಾದಾತ್ಮಕ ಸಿಮ್ಯುಲೇಶನ್‌ಗಳನ್ನು ಅನ್ವೇಷಿಸಿ ಮತ್ತು STEM ಸವಾಲುಗಳನ್ನು ಪರಿಹರಿಸಿ.',
+        'ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಜಮೀನು, ಬೆಳೆ, ನೀರಾವರಿ, ಭೂಪ್ರದೇಶ ಮತ್ತು ಸೌರಶಕ್ತಿ ಆಯ್ಕೆಗಳನ್ನು ಗಮನಿಸಿ ನಾನು ತಕ್ಷಣದ STEM ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತೇನೆ.',
       zonesTitle: 'ಹಳ್ಳಿಯ ಜೀವಂತ ಲ್ಯಾಬ್‌ಗಳು',
       viewExplanation: 'ಅದರ ಹಿಂದಿನ ವಿಜ್ಞಾನವನ್ನು ತಿಳಿಯಲು ಯಾವುದೇ ಸ್ಥಳವನ್ನು ಆಯ್ಕೆಮಾಡಿ:',
       close: 'ಹಳ್ಳಿಗೆ ಹಿಂತಿರುಗಿ',
@@ -105,6 +232,9 @@ export const MitraHelper: React.FC<MitraHelperProps> = ({
     },
   };
 
+  const activeFarm = simSnapshot?.state.farms[0];
+  const adaptInfo = MitraMentorEngine.getAdaptiveDifficulty(masteryRecords);
+
   return (
     <div
       role="dialog"
@@ -112,7 +242,7 @@ export const MitraHelper: React.FC<MitraHelperProps> = ({
       aria-label="Mitra Village STEM Guide"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-md p-4 overflow-y-auto"
     >
-      <div className="relative w-full max-w-xl bg-slate-900 border border-emerald-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="relative w-full max-w-2xl bg-slate-900 border border-emerald-500/50 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 bg-gradient-to-r from-emerald-950/80 to-slate-900 border-b border-emerald-900/60">
           <div className="flex items-center gap-3">
@@ -133,72 +263,290 @@ export const MitraHelper: React.FC<MitraHelperProps> = ({
           </button>
         </div>
 
+        {/* Navigation Tabs */}
+        <div className="flex gap-2 px-5 pt-3 border-b border-slate-800 pb-2">
+          {simSnapshot && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab('context')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                  activeTab === 'context'
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                🌱 Live Village Mentor
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('challenge')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                  activeTab === 'challenge'
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-slate-800 text-slate-300'
+                }`}
+              >
+                🧩 Context Challenges
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => setActiveTab('labs')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+              activeTab === 'labs' ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-300'
+            }`}
+          >
+            🔬 Living Labs Directory
+          </button>
+        </div>
+
         {/* Scrollable Body */}
         <div className="p-5 space-y-4 overflow-y-auto flex-1">
-          {/* Welcome dialogue speech bubble */}
-          <div className="p-3.5 bg-emerald-950/30 border border-emerald-800/60 rounded-xl relative text-xs text-emerald-100 leading-relaxed">
-            <span className="font-semibold text-emerald-300 block mb-1">Mitra:</span>
-            {t.intro}
-          </div>
+          {activeTab === 'context' && simSnapshot && activeFarm && (
+            <div className="space-y-3">
+              <div className="p-3.5 bg-emerald-950/30 border border-emerald-800/60 rounded-xl text-xs text-emerald-100 leading-relaxed">
+                <span className="font-semibold text-emerald-300 block mb-1">
+                  Mitra observes your village right now:
+                </span>
+                {t.intro}
+              </div>
 
-          {/* Grade Tip */}
-          <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-200">
-            <span className="font-bold text-amber-300 block mb-0.5">{t.tipTitle}:</span>
-            {t.tips}
-          </div>
+              <div className="grid grid-cols-2 gap-2.5 text-xs">
+                <div className="p-3 bg-slate-800 rounded-xl border border-slate-700">
+                  <span className="text-slate-400 block text-[10px]">Active Crop &amp; Irrigation</span>
+                  <strong>
+                    {CROP_SPECS[activeFarm.crop].name} • {IRRIGATION_SPECS[activeFarm.irrigation].name}
+                  </strong>
+                </div>
+                <div className="p-3 bg-slate-800 rounded-xl border border-slate-700">
+                  <span className="text-slate-400 block text-[10px]">Scenario &amp; Adaptive Level</span>
+                  <strong className="capitalize">
+                    {simSnapshot.state.conditions.scenario.replace('_', ' ')} • {adaptInfo.difficulty}
+                  </strong>
+                </div>
+                <div className="p-3 bg-slate-800 rounded-xl border border-slate-700">
+                  <span className="text-slate-400 block text-[10px]">Water &amp; Energy Balance</span>
+                  <strong>
+                    {simSnapshot.simulation.water.deficitOrSurplusL >= 0 ? 'Surplus' : 'Deficit'}{' '}
+                    {Math.abs(Math.round(simSnapshot.simulation.water.deficitOrSurplusL / 1000)).toLocaleString()} kL |{' '}
+                    {simSnapshot.simulation.energy.solarSharePct}% Solar
+                  </strong>
+                </div>
+                <div className="p-3 bg-slate-800 rounded-xl border border-slate-700">
+                  <span className="text-slate-400 block text-[10px]">Net Farm Projection</span>
+                  <strong>₹{simSnapshot.simulation.economy.netProfitOrLossInr.toLocaleString()}</strong>
+                </div>
+              </div>
 
-          {/* Interactive Zone Directory */}
-          <div className="space-y-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">{t.zonesTitle}</h3>
-            <p className="text-[11px] text-slate-400">{t.viewExplanation}</p>
+              <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-200">
+                <strong className="block mb-1">Adaptive Coach Note:</strong>
+                {adaptInfo.adaptiveNote}
+                {adaptInfo.weakConcepts.length > 0 && (
+                  <div className="mt-1">
+                    Concepts to strengthen:{' '}
+                    <strong>{adaptInfo.weakConcepts.map((w) => w.concept).join(', ')}</strong>
+                  </div>
+                )}
+              </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {(Object.keys(ZONE_DEFINITIONS) as ZoneId[]).map((zid) => {
-                const z = ZONE_DEFINITIONS[zid];
-                const isSelected = selectedZone === zid;
-                return (
+              <button
+                type="button"
+                onClick={() => setActiveTab('challenge')}
+                className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
+              >
+                🧩 Try a Live Context Question from My Village →
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'challenge' && simSnapshot && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {FORMAT_LABELS.map((f) => (
                   <button
-                    key={zid}
+                    key={f.id}
                     type="button"
-                    onClick={() => setSelectedZone(isSelected ? null : zid)}
-                    className={`p-2.5 rounded-xl border text-left transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
-                      isSelected
-                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-lg'
-                        : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-slate-600'
+                    onClick={() => generateNewChallenge(f.id)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                      questionFormat === f.id
+                        ? 'bg-amber-500 text-white border-amber-500'
+                        : 'bg-slate-800 border-slate-700 text-slate-300'
                     }`}
                   >
-                    <span className="text-2xl">{z.icon}</span>
-                    <span className="text-xs font-bold text-center">{z.name}</span>
+                    {f.label}
                   </button>
-                );
-              })}
-            </div>
-
-            {/* Selected Zone Detail Panel */}
-            {selectedZone && (
-              <div className="mt-3 p-3.5 bg-slate-800/90 border border-emerald-500/40 rounded-xl animate-fadeIn space-y-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">{ZONE_DEFINITIONS[selectedZone].icon}</span>
-                  <h4 className="text-xs font-bold text-emerald-400">
-                    {ZONE_DEFINITIONS[selectedZone].name}
-                  </h4>
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {zoneDetails[selectedZone][lang]}
-                </p>
-                {(() => {
-                  const mapped = resolveCurriculumForEntity(selectedZone, grade);
-                  if (!mapped) return null;
-                  return (
-                    <div className="pt-2 border-t border-slate-700/80 text-[11px] text-emerald-300">
-                      <span className="font-bold">📖 NCERT ({mapped.textbook}): </span>
-                      <span>{formatCompactNcertCitation(mapped)}</span>
-                    </div>
-                  );
-                })()}
+                ))}
               </div>
-            )}
-          </div>
+
+              {activeQuestion && (
+                <form
+                  onSubmit={handleCheckChallenge}
+                  className="p-4 rounded-xl bg-slate-800 border border-slate-700 space-y-3"
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-emerald-300 uppercase">
+                      {activeQuestion.format} • {activeQuestion.difficulty}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setHintStep((h) => Math.max(1, h + 1))}
+                      className="text-amber-300 underline font-bold cursor-pointer"
+                    >
+                      Get Hint
+                    </button>
+                  </div>
+
+                  <p className="text-xs sm:text-sm font-bold text-white leading-relaxed">
+                    {activeQuestion.prompt}
+                  </p>
+
+                  {hintStep > 0 && activeQuestion.hints.length > 0 && (
+                    <div className="p-2.5 rounded-lg bg-amber-950/60 border border-amber-500/40 text-xs text-amber-200">
+                      💡 {activeQuestion.hints[Math.min(hintStep - 1, activeQuestion.hints.length - 1)]}
+                    </div>
+                  )}
+
+                  {activeQuestion.options && (
+                    <div className="space-y-1.5">
+                      {activeQuestion.options.map((opt, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setSelectedOption(idx)}
+                          className={`w-full text-left px-3 py-2 rounded-xl border text-xs cursor-pointer ${
+                            selectedOption === idx
+                              ? 'bg-amber-500/20 border-amber-400 font-bold text-white'
+                              : 'bg-slate-900 border-slate-700 text-slate-300'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {(activeQuestion.format === 'numeric' ||
+                    activeQuestion.format === 'fill_blank') && (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={textInput}
+                        onChange={(e) => setTextInput(e.target.value)}
+                        placeholder={
+                          activeQuestion.format === 'numeric'
+                            ? `Enter number (${activeQuestion.unit || ''})`
+                            : 'Type your answer...'
+                        }
+                        className="flex-1 rounded-xl px-3 py-2 text-xs bg-slate-900 border border-slate-700 text-white"
+                      />
+                      {activeQuestion.unit && (
+                        <span className="text-xs font-bold text-slate-300">
+                          {activeQuestion.unit}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold cursor-pointer"
+                    >
+                      Verify Answer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => generateNewChallenge(questionFormat)}
+                      className="text-xs text-emerald-300 underline font-bold cursor-pointer"
+                    >
+                      New Question →
+                    </button>
+                  </div>
+
+                  {resultFeedback && (
+                    <div
+                      className={`p-2.5 rounded-xl text-xs font-semibold ${
+                        resultFeedback.correct
+                          ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-500/40'
+                          : 'bg-amber-950/60 text-amber-200 border border-amber-500/40'
+                      }`}
+                    >
+                      {resultFeedback.message}
+                    </div>
+                  )}
+                </form>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'labs' && (
+            <>
+              <div className="p-3.5 bg-emerald-950/30 border border-emerald-800/60 rounded-xl relative text-xs text-emerald-100 leading-relaxed">
+                <span className="font-semibold text-emerald-300 block mb-1">Mitra:</span>
+                {t.intro}
+              </div>
+
+              <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-200">
+                <span className="font-bold text-amber-300 block mb-0.5">{t.tipTitle}:</span>
+                {t.tips}
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  {t.zonesTitle}
+                </h3>
+                <p className="text-[11px] text-slate-400">{t.viewExplanation}</p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(Object.keys(ZONE_DEFINITIONS) as ZoneId[]).map((zid) => {
+                    const z = ZONE_DEFINITIONS[zid];
+                    const isSelected = selectedZone === zid;
+                    return (
+                      <button
+                        key={zid}
+                        type="button"
+                        onClick={() => setSelectedZone(isSelected ? null : zid)}
+                        className={`p-2.5 rounded-xl border text-left transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer ${
+                          isSelected
+                            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 shadow-lg'
+                            : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:border-slate-600'
+                        }`}
+                      >
+                        <span className="text-2xl">{z.icon}</span>
+                        <span className="text-xs font-bold text-center">{z.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {selectedZone && (
+                  <div className="mt-3 p-3.5 bg-slate-800/90 border border-emerald-500/40 rounded-xl space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-lg">{ZONE_DEFINITIONS[selectedZone].icon}</span>
+                      <h4 className="text-xs font-bold text-emerald-400">
+                        {ZONE_DEFINITIONS[selectedZone].name}
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {zoneDetails[selectedZone][lang]}
+                    </p>
+                    {(() => {
+                      const mapped = resolveCurriculumForEntity(selectedZone, grade);
+                      if (!mapped) return null;
+                      return (
+                        <div className="pt-2 border-t border-slate-700/80 text-[11px] text-emerald-300">
+                          <span className="font-bold">📖 NCERT ({mapped.textbook}): </span>
+                          <span>{formatCompactNcertCitation(mapped)}</span>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Footer */}

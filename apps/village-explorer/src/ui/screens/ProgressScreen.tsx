@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Lang, ZoneId } from '../../learning/types';
 import { progressStore, BADGE_DEFINITIONS } from '../../storage/progressStore';
 import { UserProfileRecord, CompletedLabRecord, BadgeRecord, ConceptMasteryRecord } from '../../storage/db';
+import { PASSPORT_STAMPS } from '../../story/achievements/DiscoveryPassport';
 
 interface ProgressScreenProps {
   profile: UserProfileRecord;
@@ -13,18 +14,21 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({ profile, lang, o
   const [completedLabs, setCompletedLabs] = useState<CompletedLabRecord[]>([]);
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
   const [concepts, setConcepts] = useState<ConceptMasteryRecord[]>([]);
+  const [passportStampIds, setPassportStampIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function loadData() {
-      const [labsData, badgesData, conceptsData] = await Promise.all([
+      const [labsData, badgesData, conceptsData, storyState] = await Promise.all([
         progressStore.getCompletedLabs(),
         progressStore.getBadges(),
         progressStore.getConceptMastery(),
+        progressStore.getStoryEngineState(),
       ]);
       setCompletedLabs(labsData);
       setBadges(badgesData);
       setConcepts(conceptsData);
+      setPassportStampIds(storyState.unlockedStampIds);
       setLoading(false);
     }
     loadData();
@@ -186,6 +190,36 @@ export const ProgressScreen: React.FC<ProgressScreenProps> = ({ profile, lang, o
         </div>
         </>
         )}
+
+        {/* My Village STEM Passport Stamps (Additive Story Achievement Section) */}
+        <div className="space-y-2.5 pt-2">
+          <h3 className="text-sm font-bold text-slate-200 flex items-center justify-between">
+            <span>📓 My Village STEM Passport</span>
+            <span className="text-xs text-emerald-400 font-mono">
+              {passportStampIds.length}/{PASSPORT_STAMPS.length} Stamps
+            </span>
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {PASSPORT_STAMPS.map((s) => {
+              const unlocked = passportStampIds.includes(s.id);
+              return (
+                <div
+                  key={s.id}
+                  className={`p-2 rounded-xl border text-center ${
+                    unlocked
+                      ? 'bg-emerald-500/15 border-emerald-400/60'
+                      : 'bg-slate-950/40 border-slate-800 opacity-55'
+                  }`}
+                >
+                  <div className="text-xl">{s.icon}</div>
+                  <div className="text-[10px] font-bold truncate mt-0.5">
+                    {s.title[lang] || s.title.en}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
 
         {/* Back Button */}
         <div className="pt-2 text-center">

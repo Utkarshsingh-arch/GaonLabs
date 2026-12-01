@@ -1,20 +1,21 @@
 import Phaser from 'phaser';
 import { TILE_SIZE } from '../config';
 import { VILLAGE_NPCS, VillageNpcDef } from '../data/civicExpansionData';
+import { STORY_EXTRA_NPCS } from '../../story/data/npcStories';
 import { InteractionSystem } from './InteractionSystem';
 import { eventBus } from '../eventBus';
 
 /**
  * Spawns and manages purposeful educational NPCs across the village
  * (Doctor, Nurse, Station Master, Conductor, Shopkeeper, Vendor, Bank Manager,
- * Cashier, Farmer, Scientist, Engineer, Forest Officer).
+ * Cashier, Farmer Gopal, Scientist, Engineer, Forest Officer + Story Farmer Ramu).
  * Rotates dialogues per NPC so interactions stay varied and fresh.
  */
 export class NpcSystem {
   private dialogueCounters: Map<string, number> = new Map();
 
   constructor(scene: Phaser.Scene, interactionSystem: InteractionSystem) {
-    VILLAGE_NPCS.forEach((npc, index) => {
+    [...VILLAGE_NPCS, ...STORY_EXTRA_NPCS].forEach((npc, index) => {
       const wx = npc.tileX * TILE_SIZE;
       const wy = npc.tileY * TILE_SIZE;
 
