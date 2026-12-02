@@ -38,7 +38,10 @@ export interface VideoProofRecorderModalProps {
   claim: SkillClaimDTO;
   accountId: string;
   onClose: () => void;
-  onSuccess: (report: VideoVerificationReportDTO) => void;
+  onSuccess: (
+    report: VideoVerificationReportDTO,
+    localPreview?: { assetId: string; blob: Blob }
+  ) => void;
 }
 
 type ChallengeState =
@@ -480,7 +483,10 @@ export const VideoProofRecorderModal: React.FC<VideoProofRecorderModalProps> = (
         hashCount: fingerprint.perceptualHashes.length,
         sha256Prefix: sha256Hash.slice(0, 14),
       });
-      onSuccess(result.verificationReport);
+      onSuccess(result.verificationReport, {
+        assetId: result.asset.id,
+        blob: activePayload.blob,
+      });
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Failed to verify and attach video proof';

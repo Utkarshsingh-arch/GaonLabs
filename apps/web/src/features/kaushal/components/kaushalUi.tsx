@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
   Camera,
   CheckCircle2,
+  ChevronDown,
   Clock,
   CloudUpload,
   Cpu,
@@ -75,7 +76,7 @@ interface ProvenanceBadgeMeta {
 const PROVENANCE_META: Record<ProvenanceState, ProvenanceBadgeMeta> = {
   SELF_CLAIMED: {
     label: 'Self-claimed',
-    badgeClass: 'bg-[#FAF5EF] text-[#636160] border-[#D9D6D0]',
+    badgeClass: 'bg-[#FAF5EF] text-[#636160] border-[#E5E0D8]',
     icon: AlertCircle,
   },
   EVIDENCE_SUBMITTED: {
@@ -95,12 +96,12 @@ const PROVENANCE_META: Record<ProvenanceState, ProvenanceBadgeMeta> = {
   },
   ASSESSOR_VERIFIED: {
     label: 'Assessor verified',
-    badgeClass: 'bg-[#CEECDA] text-[#389461] border-[#A1DCB9]',
+    badgeClass: 'bg-[#E8F7EE] text-[#389461] border-[#CEECDA]',
     icon: ShieldCheck,
   },
   EMPLOYER_CONFIRMED: {
     label: 'Employer-confirmed work',
-    badgeClass: 'bg-[#FFEEDD] text-[#D47220] border-[#FFD9B8]',
+    badgeClass: 'bg-[#FFF6EE] text-[#D47220] border-[#FFD9B8]',
     icon: CheckCircle2,
   },
 };
@@ -113,12 +114,41 @@ export const ProvenanceBadge: React.FC<{ state: ProvenanceState; className?: str
   const Icon = meta.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${meta.badgeClass} ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${meta.badgeClass} ${className}`}
     >
       <Icon className="w-3 h-3 shrink-0" />
       <span>{meta.label}</span>
     </span>
   );
+};
+
+const SYNC_STATUS_META: Record<
+  KaushalSyncStatus,
+  {
+    label: (queuedCount: number) => string;
+    badgeClass: string;
+    iconClass: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  QUEUED: {
+    label: (queuedCount) => `Queued (${queuedCount})`,
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    iconClass: 'text-amber-700',
+    icon: CloudUpload,
+  },
+  SAVED_LOCALLY: {
+    label: () => 'Saved locally',
+    badgeClass: 'bg-[#FAF5EF] text-[#352F2A] border-[#E5E0D8]',
+    iconClass: 'text-[#D47220]',
+    icon: HardDrive,
+  },
+  SYNCED: {
+    label: () => 'Synced',
+    badgeClass: 'bg-[#E8F7EE] text-[#389461] border-[#CEECDA]',
+    iconClass: 'text-[#389461]',
+    icon: CheckCircle2,
+  },
 };
 
 export const KaushalSyncBadge: React.FC<{
@@ -129,45 +159,32 @@ export const KaushalSyncBadge: React.FC<{
 }> = ({ status, queuedCount, isSyncing = false, onSyncNow }) => {
   if (isSyncing) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
-        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">
+        <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
         <span>Syncing...</span>
       </span>
     );
   }
 
-  if (status === 'QUEUED') {
-    return (
-      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-        <CloudUpload className="w-3.5 h-3.5" />
-        <span>Queued ({queuedCount})</span>
-        {onSyncNow && (
-          <button
-            type="button"
-            onClick={onSyncNow}
-            className="px-2 py-0.5 rounded-full bg-amber-200/80 hover:bg-amber-300 text-[10px] font-extrabold text-amber-950 transition"
-          >
-            Sync Now
-          </button>
-        )}
-      </div>
-    );
-  }
-
-  if (status === 'SAVED_LOCALLY') {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FAF5EF] text-[#352F2A] border border-[#D9D6D0]">
-        <HardDrive className="w-3.5 h-3.5 text-[#FA9C4D]" />
-        <span>Saved locally</span>
-      </span>
-    );
-  }
+  const meta = SYNC_STATUS_META[status];
+  const Icon = meta.icon;
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#E8F7EE] text-[#389461] border border-[#CEECDA]">
-      <CheckCircle2 className="w-3.5 h-3.5" />
-      <span>Synced</span>
-    </span>
+    <div
+      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border ${meta.badgeClass}`}
+    >
+      <Icon className={`w-3.5 h-3.5 shrink-0 ${meta.iconClass}`} />
+      <span>{meta.label(queuedCount)}</span>
+      {status === 'QUEUED' && onSyncNow && (
+        <button
+          type="button"
+          onClick={onSyncNow}
+          className="ml-1 px-1.5 py-0.5 rounded bg-amber-200/80 hover:bg-amber-300 text-[11px] font-semibold text-amber-950 transition-colors"
+        >
+          Sync now
+        </button>
+      )}
+    </div>
   );
 };
 
@@ -226,7 +243,7 @@ interface VideoVerdictMeta {
 const VIDEO_VERDICT_META: Record<VideoGenuinenessVerdict, VideoVerdictMeta> = {
   HIGH_CONFIDENCE_ORIGINAL: {
     label: 'High Confidence Original',
-    badgeClass: 'bg-[#CEECDA] text-[#389461] border-[#A1DCB9]',
+    badgeClass: 'bg-[#E8F7EE] text-[#389461] border-[#CEECDA]',
     icon: ShieldCheck,
   },
   NEEDS_ASSESSOR_REVIEW: {
@@ -241,18 +258,35 @@ const VIDEO_VERDICT_META: Record<VideoGenuinenessVerdict, VideoVerdictMeta> = {
   },
 };
 
+const CAPTURE_SOURCE_META: Record<
+  VideoCaptureSource,
+  {
+    label: string;
+    badgeClass: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }
+> = {
+  LIVE_CAMERA: {
+    label: 'Live camera',
+    badgeClass: 'bg-[#FFF6EE] text-[#D47220] border-[#FFD9B8]',
+    icon: Camera,
+  },
+  FILE_UPLOAD: {
+    label: 'File upload',
+    badgeClass: 'bg-[#FAF5EF] text-[#636160] border-[#E5E0D8]',
+    icon: Upload,
+  },
+};
+
 export const VideoCaptureSourcePill: React.FC<{ source: VideoCaptureSource }> = ({ source }) => {
-  const isLive = source === 'LIVE_CAMERA';
+  const meta = CAPTURE_SOURCE_META[source];
+  const Icon = meta.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-        isLive
-          ? 'bg-[#FFEEDD] text-[#D47220] border-[#FFD9B8]'
-          : 'bg-[#FAF5EF] text-[#636160] border-[#D9D6D0]'
-      }`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${meta.badgeClass}`}
     >
-      {isLive ? <Camera className="w-3 h-3 shrink-0" /> : <Upload className="w-3 h-3 shrink-0" />}
-      <span>{isLive ? 'LIVE_CAMERA' : 'FILE_UPLOAD'}</span>
+      <Icon className="w-3 h-3 shrink-0" />
+      <span>{meta.label}</span>
     </span>
   );
 };
@@ -262,7 +296,8 @@ export const VideoVerificationBadge: React.FC<{
   captureSource?: VideoCaptureSource;
   showDetails?: boolean;
   className?: string;
-}> = ({ report, captureSource, showDetails = false, className = '' }) => {
+}> = ({ report, captureSource, showDetails = true, className = '' }) => {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const meta = VIDEO_VERDICT_META[report.verdict];
   const Icon = meta.icon;
   const resolvedSource = captureSource ?? report.captureSource;
@@ -270,39 +305,58 @@ export const VideoVerificationBadge: React.FC<{
     (flag) => flag !== 'METADATA_CLEAN' && flag !== 'FFPROBE_UNAVAILABLE'
   );
   const warningSignals = report.signals.filter((s) => s.severity !== 'INFO');
+  const hasDetailItems = Boolean(
+    report.exactDuplicateOfAssetId ||
+      report.perceptualMatchAssetId ||
+      notableFlags.length > 0 ||
+      warningSignals.length > 0
+  );
 
   return (
     <div className={`space-y-1.5 ${className}`}>
       <div className="flex flex-wrap items-center gap-1.5">
         <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${meta.badgeClass}`}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium border ${meta.badgeClass}`}
         >
           <Icon className="w-3 h-3 shrink-0" />
           <span>{meta.label}</span>
-          <span className="opacity-75">•</span>
-          <span>Originality Score: {report.score}/100</span>
+          <span className="opacity-60">·</span>
+          <span className="tabular-nums">{report.score}/100</span>
         </span>
         <VideoCaptureSourcePill source={resolvedSource} />
         {report.challengeMatched && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F2FAF5] text-[#389461] border border-[#CEECDA]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#F2FAF5] text-[#389461] border border-[#CEECDA]">
             Code {report.challengeCode} matched
           </span>
         )}
+        {showDetails && hasDetailItems && (
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((prev) => !prev)}
+            aria-expanded={detailsOpen}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium text-[#636160] hover:text-[#352F2A] bg-white hover:bg-[#FAF5EF] border border-[#EFECE6] transition-colors"
+          >
+            <span>Details</span>
+            <ChevronDown
+              className={`w-3 h-3 transition-transform ${detailsOpen ? 'rotate-180' : ''}`}
+            />
+          </button>
+        )}
       </div>
 
-      {showDetails && (
-        <div className="space-y-1">
+      {showDetails && hasDetailItems && detailsOpen && (
+        <div className="p-2.5 rounded-lg bg-[#FBFAF9] border border-[#EFECE6] space-y-1.5">
           {(report.exactDuplicateOfAssetId ||
             report.perceptualMatchAssetId ||
             notableFlags.length > 0) && (
             <div className="flex flex-wrap gap-1">
               {report.exactDuplicateOfAssetId && (
-                <span className="px-2 py-0.5 rounded-full bg-[#FFE2E2] border border-[#FFD0D0] text-[10px] font-mono font-bold text-[#E5484D]">
+                <span className="px-2 py-0.5 rounded-md bg-[#FFE2E2] border border-[#FFD0D0] text-[11px] font-mono font-medium text-[#E5484D]">
                   SHA-256 Duplicate ({report.exactDuplicateOfAssetId.slice(0, 8)})
                 </span>
               )}
               {report.perceptualMatchAssetId && (
-                <span className="px-2 py-0.5 rounded-full bg-[#FFE2E2] border border-[#FFD0D0] text-[10px] font-mono font-bold text-[#E5484D]">
+                <span className="px-2 py-0.5 rounded-md bg-[#FFE2E2] border border-[#FFD0D0] text-[11px] font-mono font-medium text-[#E5484D]">
                   dHash Match (dist {report.perceptualHammingDistance ?? '?'}/64, #
                   {report.perceptualMatchAssetId.slice(0, 8)})
                 </span>
@@ -310,7 +364,7 @@ export const VideoVerificationBadge: React.FC<{
               {notableFlags.map((flag) => (
                 <span
                   key={flag}
-                  className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-mono font-bold text-amber-800"
+                  className="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-[11px] font-mono font-medium text-amber-800"
                 >
                   {flag}
                 </span>
@@ -323,7 +377,9 @@ export const VideoVerificationBadge: React.FC<{
               {warningSignals.map((sig) => (
                 <li
                   key={sig.code}
-                  className={sig.severity === 'FLAG' ? 'text-[#E5484D] font-semibold' : 'text-amber-800'}
+                  className={
+                    sig.severity === 'FLAG' ? 'text-[#E5484D] font-medium' : 'text-amber-800'
+                  }
                 >
                   [{sig.code}] {sig.message}
                 </li>
