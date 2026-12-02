@@ -13,7 +13,9 @@ import {
   LearningRecordStatus,
   ProvenanceState,
   ShareGrantScope,
+  SkillClaimType,
   SupportedLanguage,
+  VideoCaptureSource,
   WorkerAvailabilityStatus,
 } from './kaushal.contracts';
 
@@ -74,12 +76,52 @@ const WorkerProfileUpsertSchema = z.object({
 const SkillClaimCreateSchema = z.object({
   accountId: z.string().min(1).optional(),
   workerProfileId: z.string().min(1).optional(),
-  tradeCode: z.string().min(1),
-  tradeName: z.string().min(1),
-  skillCode: z.string().min(1),
+  tradeCode: z.string().min(1).optional(),
+  tradeName: z.string().min(1).optional(),
+  skillCode: z.string().min(1).optional(),
   skillTitle: z.string().min(1),
+  claimType: z.enum(['STANDARD_TRADE', 'CUSTOM_MANUAL']).optional(),
   selfDeclaredYears: z.number().min(0).optional(),
   selfDescription: z.string().optional(),
+});
+
+const VideoChallengeRequestSchema = z.object({
+  accountId: z.string().min(1).optional(),
+  workerProfileId: z.string().min(1).optional(),
+});
+
+const SkillClaimUploadUrlSchema = z.object({
+  accountId: z.string().min(1).optional(),
+  workerProfileId: z.string().min(1).optional(),
+  clientAssetId: z.string().min(1).optional(),
+  mediaType: z.enum(['PHOTO', 'VIDEO', 'AUDIO', 'DOCUMENT']).default('VIDEO'),
+  mimeType: z.string().min(1).default('video/webm'),
+  sha256Hash: z.string().min(1).optional(),
+  sizeBytes: z.number().int().positive().optional(),
+  durationSec: z.number().positive().optional(),
+  challengeCode: z.string().min(1).optional(),
+  captureSource: z.enum(['LIVE_CAMERA', 'FILE_UPLOAD']).optional(),
+  capturedAt: z.string().optional(),
+});
+
+const HexDHashSchema = z.string().regex(/^[0-9a-fA-F]{16}$/, 'Expected 64-bit hex dHash');
+
+const SkillClaimVideoProofSchema = z.object({
+  accountId: z.string().min(1).optional(),
+  workerProfileId: z.string().min(1).optional(),
+  clientAssetId: z.string().min(1).optional(),
+  storageKey: z.string().min(1),
+  sha256Hash: z.string().min(1),
+  mimeType: z.string().min(1).default('video/webm'),
+  sizeBytes: z.number().int().positive().optional(),
+  durationSec: z.number().positive().optional(),
+  captureSource: z.enum(['LIVE_CAMERA', 'FILE_UPLOAD']).default('FILE_UPLOAD'),
+  challengeCode: z.string().min(1).optional(),
+  challengeToken: z.string().min(1).optional(),
+  perceptualHashes: z.array(HexDHashSchema).max(12).optional(),
+  perceptualFingerprint: z.array(HexDHashSchema).max(12).optional(),
+  capturedAt: z.string().optional(),
+  fileUrlOrPath: z.string().min(1).optional(),
 });
 
 const LearningRecordCreateSchema = z.object({
@@ -257,6 +299,18 @@ const EngagementConfirmSchema = z.object({
   rating: z.number().int().min(1).max(5).optional(),
 });
 
+function hasExplicitWorkerSelector(
+  req: Request,
+  body?: { accountId?: string; workerProfileId?: string }
+): boolean {
+  return Boolean(
+    body?.workerProfileId ||
+      body?.accountId ||
+      (typeof req.query.workerProfileId === 'string' && req.query.workerProfileId.trim()) ||
+      resolveAccountId(req)
+  );
+}
+
 async function resolveWorkerId(req: Request, explicitWorkerId?: string): Promise<string> {
   if (explicitWorkerId) return explicitWorkerId;
   const queryWorkerId = req.query.workerProfileId;
@@ -345,12 +399,67 @@ kaushalRouter.post('/workers/me/claims', async (req: Request, res: Response, nex
   try {
     const body = parseBody(SkillClaimCreateSchema, req.body);
     const workerProfileId = await resolveWorkerId(req, body.workerProfileId);
-    const claim = await kaushalService.addSkillClaim(workerProfileId, body);
+    const claim = await kaushalService.addSkillClaim(workerProfileId, {
+      ...body,
+      claimType: body.claimType as SkillClaimType | undefined,
+    });
     sendSuccess(res, claim, 201);
   } catch (err) {
     next(err);
   }
 });
+
+kaushalRouter.post('/workers/me/video-challenge', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = parseBody(VideoChallengeRequestSchema, req.body ?? {});
+    const workerProfileId = await resolveWorkerId(req, body.workerProfileId);
+    const challenge = await kaushalService.issueVideoCaptureChallenge(workerProfileId);
+    sendSuccess(res, challenge, 201);
+  } catch (err) {
+    next(err);
+  }
+});
+
+kaushalRouter.post(
+  '/workers/me/claims/:claimId/upload-url',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = parseBody(SkillClaimUploadUrlSchema, req.body ?? {});
+      const workerProfileId = hasExplicitWorkerSelector(req, body)
+        ? await resolveWorkerId(req, body.workerProfileId)
+        : undefined;
+      const result = await kaushalService.createSkillClaimUploadUrl(req.params.claimId, {
+        ...body,
+        workerProfileId,
+        mediaType: body.mediaType as EvidenceMediaType,
+      });
+      sendSuccess(res, result, 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+kaushalRouter.post(
+  '/workers/me/claims/:claimId/video-proof',
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = parseBody(SkillClaimVideoProofSchema, req.body);
+      const workerProfileId = hasExplicitWorkerSelector(req, body)
+        ? await resolveWorkerId(req, body.workerProfileId)
+        : undefined;
+      const result = await kaushalService.addSkillClaimVideoProof(req.params.claimId, {
+        ...body,
+        workerProfileId,
+        captureSource: body.captureSource as VideoCaptureSource,
+        perceptualHashes: body.perceptualHashes ?? body.perceptualFingerprint,
+      });
+      sendSuccess(res, result, 201);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 kaushalRouter.post('/workers/me/learning', async (req: Request, res: Response, next: NextFunction) => {
   try {

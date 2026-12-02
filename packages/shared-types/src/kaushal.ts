@@ -80,6 +80,43 @@ export type JobApplicationStatus =
 
 export type WorkEngagementStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | 'DISPUTED';
 
+export type VideoCaptureSource = 'LIVE_CAMERA' | 'FILE_UPLOAD';
+
+export type VideoGenuinenessVerdict =
+  | 'HIGH_CONFIDENCE_ORIGINAL'
+  | 'NEEDS_ASSESSOR_REVIEW'
+  | 'FLAGGED_DUPLICATE_OR_SYNTHETIC';
+
+export interface VideoVerificationSignalDTO {
+  code: string;
+  severity: 'INFO' | 'WARN' | 'FLAG';
+  message: string;
+}
+
+export interface VideoVerificationReportDTO {
+  verdict: VideoGenuinenessVerdict;
+  score: number;
+  captureSource: VideoCaptureSource;
+  challengeCode: string;
+  challengeMatched: boolean;
+  exactDuplicateOfAssetId?: string;
+  perceptualMatchAssetId?: string;
+  perceptualHammingDistance?: number;
+  metadataFlags: string[];
+  signals: VideoVerificationSignalDTO[];
+  verifiedAt: string;
+}
+
+export interface CaptureChallengeDTO {
+  challengeCode: string;
+  challengeToken: string;
+  workerProfileId: string;
+  issuedAt: string;
+  expiresAt: string;
+}
+
+export type SkillClaimType = 'STANDARD_TRADE' | 'CUSTOM_MANUAL';
+
 export type KaushalJobStatus = 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'DEAD_LETTER';
 
 export interface AdultWorkerProfileDTO {
@@ -104,11 +141,13 @@ export interface SkillClaimDTO {
   tradeName: string;
   skillCode: string;
   skillTitle: string;
+  claimType?: SkillClaimType;
   selfDeclaredYears?: number;
   selfDescription?: string;
   provenanceState: ProvenanceState;
   latestAttemptId?: string;
   verifiedCredentialId?: string;
+  proofVideos?: EvidenceAssetDTO[];
   createdAt: string;
   updatedAt: string;
 }
@@ -176,7 +215,8 @@ export interface TaskManifestDTO {
 
 export interface EvidenceAssetDTO {
   id: string;
-  attemptId: string;
+  attemptId?: string;
+  skillClaimId?: string;
   clientAssetId?: string;
   stepId?: string;
   mediaType: EvidenceMediaType;
@@ -186,6 +226,9 @@ export interface EvidenceAssetDTO {
   mimeType: string;
   sizeBytes?: number;
   durationSec?: number;
+  captureSource?: VideoCaptureSource;
+  perceptualFingerprint?: string[];
+  verificationReport?: VideoVerificationReportDTO;
   syncState: EvidenceSyncState;
   capturedAt?: string;
   uploadedAt?: string;
@@ -400,8 +443,31 @@ export type SharedWorkerSummaryDTO = Pick<
 
 export type SharedEvidenceSummaryDTO = Pick<
   EvidenceAssetDTO,
-  'id' | 'mediaType' | 'mimeType' | 'durationSec' | 'sha256Hash' | 'syncState'
+  | 'id'
+  | 'skillClaimId'
+  | 'mediaType'
+  | 'mimeType'
+  | 'durationSec'
+  | 'sha256Hash'
+  | 'syncState'
+  | 'captureSource'
+  | 'verificationReport'
 >;
+
+export interface EmployerVideoProofDTO {
+  assetId: string;
+  skillClaimId?: string;
+  attemptId?: string;
+  stepId?: string;
+  playbackUrl: string;
+  playbackProvider: 'SUPABASE_STORAGE' | 'LOCAL_DEMO_FALLBACK';
+  mimeType: string;
+  durationSec?: number;
+  sha256Hash: string;
+  syncState: EvidenceSyncState;
+  captureSource?: VideoCaptureSource;
+  verificationReport?: VideoVerificationReportDTO;
+}
 
 export interface EmployerApplicantPacketDTO {
   application: JobApplicationDTO;
@@ -410,6 +476,7 @@ export interface EmployerApplicantPacketDTO {
   sharedSkillClaims: SkillClaimDTO[];
   sharedCredentials: PortableCredentialDTO[];
   sharedEvidenceSummaries?: SharedEvidenceSummaryDTO[];
+  videoProofs?: EmployerVideoProofDTO[];
   matchExplanation: MatchExplanationDTO;
 }
 

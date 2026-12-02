@@ -1,130 +1,73 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AlertCircle, Briefcase, CheckCircle2, ClipboardCheck, LayoutDashboard, Plus, QrCode, Wrench, X } from 'lucide-react';
 import {
-  AlertCircle,
-  ArrowRight,
-  Award,
-  BookOpen,
-  Briefcase,
-  CheckCircle2,
-  ClipboardCheck,
-  Cpu,
-  FileCheck2,
-  GraduationCap,
-  MapPin,
-  Plus,
-  QrCode,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Wrench,
-  X,
-} from 'lucide-react';
-import {
-  addLearningRecord,
-  addSkillClaim,
-  applyToJob,
-  confirmWorkEngagement,
-  flushKaushalSyncQueue,
-  getJobMatches,
-  getSkillPassport,
-  listJobs,
-  listKaushalTasks,
-  subscribeKaushalSyncState,
-  upsertWorkerProfile,
+  addSkillClaim, confirmWorkEngagement, flushKaushalSyncQueue, getSkillPassport,
+  listJobs, listKaushalTasks, subscribeKaushalSyncState, upsertWorkerProfile,
 } from '../services/kaushalApi';
 import { getSyncQueueSummary, listLocalAttempts } from '../services/kaushalOfflineStorage';
 import {
-  JobPostingDTO,
-  KaushalSkillPassportDTO,
-  KaushalSyncStatus,
-  KaushalTaskManifest,
-  LocalAttemptRecord,
-  ShareGrantScope,
-  SupportedLanguage,
-  WorkerAvailabilityStatus,
-  WorkerJobMatchDTO,
+  JobPostingDTO, KaushalSkillPassportDTO, KaushalSyncStatus, KaushalTaskManifest,
+  LocalAttemptRecord, SkillClaimDTO, SupportedLanguage, VideoVerificationReportDTO, WorkerAvailabilityStatus,
 } from '../types';
-import {
-  formatCompensation,
-  formatShortDate,
-  KaushalSyncBadge,
-  ProvenanceBadge,
-  resolveKaushalIdentity,
-} from '../components/kaushalUi';
+import { KaushalNavItem, KaushalShell } from '../components/KaushalShell';
+import { formatShortDate, KaushalSyncBadge, ProvenanceBadge, resolveKaushalIdentity } from '../components/kaushalUi';
+import { VideoProofRecorderModal } from '../components/VideoProofRecorderModal';
+import { CreateSkillClaimInput, WorkerSkillsPanel } from '../components/worker/WorkerSkillsPanel';
+import { WorkerTasksPanel } from '../components/worker/WorkerTasksPanel';
+import { WorkerJobsPanel } from '../components/worker/WorkerJobsPanel';
 
+type WorkerTabId = 'overview' | 'skills' | 'tasks' | 'jobs';
+type NoticeState = { kind: 'success' | 'error'; text: string } | null;
+const isWorkerTabId = (value: string): value is WorkerTabId =>
+  value === 'overview' || value === 'skills' || value === 'tasks' || value === 'jobs';
+const SELECT_CLASS =
+  'px-3 py-1.5 text-xs font-semibold bg-[#FBFAF9] border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]';
+const CARD_CLASS = 'bg-[#FFFFFF] border border-[#EFECE6] rounded-2xl p-5';
+
+/**
+ * Worker Employment dashboard inside KaushalShell with Overview, Skills, Tasks, and Jobs tabs.
+ */
 export const KaushalPassportPage: React.FC = () => {
   const identity = useMemo(() => resolveKaushalIdentity('ADULT_WORKER'), []);
-
+  const [activeTab, setActiveTab] = useState<WorkerTabId>('overview');
   const [passport, setPassport] = useState<KaushalSkillPassportDTO | null>(null);
   const [tasks, setTasks] = useState<KaushalTaskManifest[]>([]);
   const [jobs, setJobs] = useState<JobPostingDTO[]>([]);
   const [localAttempts, setLocalAttempts] = useState<LocalAttemptRecord[]>([]);
   const [syncStatus, setSyncStatus] = useState<KaushalSyncStatus>('SYNCED');
-  const [queuedCount, setQueuedCount] = useState<number>(0);
-
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
-
-  // Add Self-Claim form state
-  const [showClaimForm, setShowClaimForm] = useState<boolean>(false);
-  const [claimTradeCode, setClaimTradeCode] = useState<string>('ELECTRICAL');
-  const [claimTradeName, setClaimTradeName] = useState<string>('Electrical');
-  const [claimSkillCode, setClaimSkillCode] = useState<string>('elec-earthing-testing');
-  const [claimSkillTitle, setClaimSkillTitle] = useState<string>('Domestic Earthing Resistance & Testing');
-  const [claimYears, setClaimYears] = useState<string>('2');
-  const [claimDesc, setClaimDesc] = useState<string>('');
-  const [isSubmittingClaim, setIsSubmittingClaim] = useState<boolean>(false);
-
-  // Job match inspection
-  const [matchByJobId, setMatchByJobId] = useState<Record<string, WorkerJobMatchDTO | null>>({});
-
-  // Apply modal state (explicit ShareGrant consent)
-  const [applyModalJob, setApplyModalJob] = useState<JobPostingDTO | null>(null);
-  const [coverNote, setCoverNote] = useState<string>('');
-  const [shareVideoProof, setShareVideoProof] = useState<boolean>(true);
-  const [shareVerifiedCredentials, setShareVerifiedCredentials] = useState<boolean>(true);
-  const [selectedCredentialIds, setSelectedCredentialIds] = useState<string[]>([]);
-  const [shareAcademicPerformance, setShareAcademicPerformance] = useState<boolean>(false);
-  const [isApplying, setIsApplying] = useState<boolean>(false);
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [notice, setNotice] = useState<NoticeState>(null);
+  const [isAddSkillOpen, setIsAddSkillOpen] = useState(false);
+  const [videoModalClaim, setVideoModalClaim] = useState<SkillClaimDTO | null>(null);
   const [appliedJobIds, setAppliedJobIds] = useState<Record<string, string>>({});
+  const [localVideoPreviews, setLocalVideoPreviews] = useState<Record<string, string>>({});
+  const previewUrlsRef = useRef<string[]>([]);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setIsLoading(true);
-    setErrorMessage(null);
     try {
       await upsertWorkerProfile({
-        accountId: identity.accountId,
-        displayName: identity.displayName,
-        district: identity.district,
-        town: identity.town,
-        preferredLanguage: identity.preferredLanguage,
-        isAdultConfirmed: true,
+        accountId: identity.accountId, displayName: identity.displayName, district: identity.district,
+        town: identity.town, preferredLanguage: identity.preferredLanguage, isAdultConfirmed: true,
       });
-
       const [passportData, taskList, jobList, locals, syncSummary] = await Promise.all([
-        getSkillPassport({ accountId: identity.accountId }),
-        listKaushalTasks(),
-        listJobs({ status: 'OPEN' }),
-        listLocalAttempts(),
-        getSyncQueueSummary(),
+        getSkillPassport({ accountId: identity.accountId }), listKaushalTasks(),
+        listJobs({ status: 'OPEN' }), listLocalAttempts(), getSyncQueueSummary(),
       ]);
-
       setPassport(passportData);
       setTasks(taskList);
       setJobs(jobList);
       setLocalAttempts(locals);
       setSyncStatus(syncSummary.status);
       setQueuedCount(syncSummary.queuedCount);
-      setSelectedCredentialIds(passportData.verifiedCredentials.map((c) => c.id));
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to load Kaushal Skill Passport';
-      setErrorMessage(message);
+      setNotice({ kind: 'error', text: err instanceof Error ? err.message : 'Unable to load Skill Passport' });
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [identity]);
 
   useEffect(() => {
     void loadData();
@@ -132,988 +75,232 @@ export const KaushalPassportPage: React.FC = () => {
       setSyncStatus(detail.status);
       setQueuedCount(detail.queuedCount);
     });
-    return () => unsubscribe();
-  }, [identity.accountId]);
+    return () => {
+      unsubscribe();
+      for (const url of previewUrlsRef.current) URL.revokeObjectURL(url);
+    };
+  }, [loadData]);
 
-  const handleAvailabilityChange = async (nextStatus: WorkerAvailabilityStatus) => {
+  const updateProfileField = async (
+    patch: { availabilityStatus?: WorkerAvailabilityStatus; preferredLanguage?: SupportedLanguage },
+    successText?: string
+  ) => {
     if (!passport) return;
     try {
-      const updated = await upsertWorkerProfile({
-        accountId: identity.accountId,
-        workerProfileId: passport.workerProfile.id,
-        availabilityStatus: nextStatus,
-      });
+      const updated = await upsertWorkerProfile({ accountId: identity.accountId, workerProfileId: passport.workerProfile.id, ...patch });
       setPassport({ ...passport, workerProfile: updated });
-      setBannerMessage(`Availability updated to ${nextStatus.replace(/_/g, ' ')}.`);
+      if (successText) setNotice({ kind: 'success', text: successText });
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to update availability');
+      setNotice({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to update profile' });
     }
   };
 
-  const handleLanguageChange = async (lang: SupportedLanguage) => {
-    if (!passport) return;
+  const handleCreateClaim = async (input: CreateSkillClaimInput): Promise<boolean> => {
+    if (!passport) return false;
     try {
-      const updated = await upsertWorkerProfile({
-        accountId: identity.accountId,
-        workerProfileId: passport.workerProfile.id,
-        preferredLanguage: lang,
-      });
-      setPassport({ ...passport, workerProfile: updated });
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to update language');
-    }
-  };
-
-  const handleCreateSelfClaim = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!passport) return;
-    setIsSubmittingClaim(true);
-    setErrorMessage(null);
-    try {
-      await addSkillClaim({
-        accountId: identity.accountId,
-        workerProfileId: passport.workerProfile.id,
-        tradeCode: claimTradeCode,
-        tradeName: claimTradeName,
-        skillCode: claimSkillCode.trim(),
-        skillTitle: claimSkillTitle.trim(),
-        selfDeclaredYears: claimYears ? Number(claimYears) : undefined,
-        selfDescription: claimDesc.trim() || undefined,
-      });
-      setShowClaimForm(false);
-      setClaimDesc('');
-      setBannerMessage('Self-claimed skill added. Complete a Task Card to verify it with an assessor.');
+      await addSkillClaim({ accountId: identity.accountId, workerProfileId: passport.workerProfile.id, ...input, claimType: 'CUSTOM_MANUAL' });
+      setNotice({ kind: 'success', text: 'Skill added. Attach a video proof from the skill card.' });
       await loadData();
+      return true;
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to save self-claim');
-    } finally {
-      setIsSubmittingClaim(false);
-    }
-  };
-
-  const handleRecordSampleLearning = async () => {
-    if (!passport) return;
-    try {
-      await addLearningRecord({
-        accountId: identity.accountId,
-        workerProfileId: passport.workerProfile.id,
-        moduleCode: 'KAUSHAL_ELEC_SAFETY_01',
-        tradeCode: 'ELECTRICAL',
-        title: 'Electrical Isolation, Zero-Volt Lockout & PPE',
-        language: passport.workerProfile.preferredLanguage,
-        status: 'COMPLETED',
-        completionPercent: 100,
-        offlineCompleted: false,
-      });
-      setBannerMessage('Learning module recorded in your passport (kept private unless explicitly shared).');
-      await loadData();
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to record learning progress');
+      setNotice({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to save skill' });
+      return false;
     }
   };
 
   const handleConfirmWork = async (engagementId: string) => {
     try {
-      await confirmWorkEngagement(engagementId, {
-        actorType: 'WORKER',
-        actorAccountId: identity.accountId,
-      });
-      setBannerMessage('Work engagement confirmed from worker side.');
+      await confirmWorkEngagement(engagementId, { actorType: 'WORKER', actorAccountId: identity.accountId });
+      setNotice({ kind: 'success', text: 'Work engagement confirmed.' });
       await loadData();
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to confirm engagement');
+      setNotice({ kind: 'error', text: err instanceof Error ? err.message : 'Failed to confirm engagement' });
     }
   };
-
-  const handleCheckMatch = async (jobId: string) => {
-    if (!passport) return;
-    try {
-      const matches = await getJobMatches(jobId, { workerProfileId: passport.workerProfile.id });
-      setMatchByJobId((prev) => ({ ...prev, [jobId]: matches[0] ?? null }));
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to check job match');
-    }
-  };
-
-  const openApplyModal = (job: JobPostingDTO) => {
-    setApplyModalJob(job);
-    setCoverNote('');
-    setShareVideoProof(true);
-    setShareVerifiedCredentials(true);
-    setShareAcademicPerformance(false);
-    if (passport) {
-      setSelectedCredentialIds(passport.verifiedCredentials.map((c) => c.id));
-    }
-  };
-
-  const handleSubmitApplication = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!applyModalJob || !passport) return;
-
-    const grantedScopes: ShareGrantScope[] = ['PROFILE_SUMMARY'];
-    if (shareVideoProof) grantedScopes.push('EVIDENCE_PREVIEW');
-    if (shareVerifiedCredentials) grantedScopes.push('VERIFIED_CREDENTIALS');
-
-    setIsApplying(true);
-    setErrorMessage(null);
-    try {
-      const result = await applyToJob(applyModalJob.id, {
-        accountId: identity.accountId,
-        workerProfileId: passport.workerProfile.id,
-        coverNote: coverNote.trim() || undefined,
-        grantedScopes,
-        credentialIds: shareVerifiedCredentials ? selectedCredentialIds : [],
-        shareAcademicPerformance,
-      });
-      setAppliedJobIds((prev) => ({ ...prev, [applyModalJob.id]: result.shareGrant.id }));
-      setBannerMessage(
-        `Applied to "${applyModalJob.title}" with ShareGrant ${result.shareGrant.id.slice(0, 8)}...`
-      );
-      setApplyModalJob(null);
-    } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : 'Failed to apply to job');
-    } finally {
-      setIsApplying(false);
-    }
-  };
-
-  const aiObservations = useMemo(() => {
-    if (!passport) return [];
-    return passport.attempts.flatMap((attempt) =>
-      (attempt.aiObservations ?? []).map((obs) => ({ attempt, obs }))
-    );
-  }, [passport]);
 
   const unsyncedLocalAttempts = useMemo(() => {
     const syncedClientIds = new Set((passport?.attempts ?? []).map((a) => a.clientAttemptId));
     return localAttempts.filter((l) => !syncedClientIds.has(l.clientAttemptId));
   }, [localAttempts, passport]);
 
+  const navItems: KaushalNavItem[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'skills', label: 'Skills & Proof', icon: Wrench, count: passport?.selfClaims.length ?? 0 },
+    { id: 'tasks', label: 'Tasks', icon: ClipboardCheck, count: tasks.length },
+    { id: 'jobs', label: 'Find Work', icon: Briefcase, count: jobs.length },
+  ];
+
+  const kpis = [
+    { label: 'Verified Credentials', value: passport?.verifiedCredentials.length ?? 0 },
+    { label: 'Claimed Skills', value: passport?.selfClaims.length ?? 0 },
+    { label: 'Confirmed Work', value: passport?.workHistory.length ?? 0 },
+  ];
+
   return (
-    <div className="flex-1 bg-[#FBFAF9] py-8 px-4 sm:px-6">
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Top Worker Identity Banner */}
-        <div className="skillup-card p-6 sm:p-8">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#FFEEDD] text-[#D47220] border border-[#FFD9B8] text-[11px] font-extrabold uppercase tracking-wider">
-                  GaonLab Kaushal • Adult Skill Passport
-                </span>
-                <KaushalSyncBadge
-                  status={syncStatus}
-                  queuedCount={queuedCount}
-                  onSyncNow={() => void flushKaushalSyncQueue().then(loadData)}
-                />
-              </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#352F2A] tracking-tight">
-                {passport?.workerProfile.displayName || identity.displayName}
-              </h1>
-              <div className="flex flex-wrap items-center gap-4 text-xs text-[#636160] font-medium">
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-[#FA9C4D]" />
-                  {passport?.workerProfile.town || identity.town},{' '}
-                  {passport?.workerProfile.district || identity.district}
-                </span>
-                <span>Account ID: <code className="font-mono text-[#352F2A]">{identity.accountId}</code></span>
-                <Link to="/kaushal/assessor" className="text-[#FA9C4D] font-bold hover:underline">
-                  Open Assessor Workspace →
-                </Link>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3">
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-[#9E9B97] mb-1">
-                  Availability
-                </label>
-                <select
-                  value={passport?.workerProfile.availabilityStatus || 'AVAILABLE'}
-                  onChange={(e) => handleAvailabilityChange(e.target.value as WorkerAvailabilityStatus)}
-                  className="px-3 py-2 text-xs font-bold bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
-                >
-                  <option value="AVAILABLE">Available for Work</option>
-                  <option value="OPEN_TO_OFFERS">Open to Offers</option>
-                  <option value="ENGAGED">Currently Engaged</option>
-                  <option value="UNAVAILABLE">Unavailable</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-[#9E9B97] mb-1">
-                  Language
-                </label>
-                <select
-                  value={passport?.workerProfile.preferredLanguage || identity.preferredLanguage}
-                  onChange={(e) => handleLanguageChange(e.target.value as SupportedLanguage)}
-                  className="px-3 py-2 text-xs font-bold bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
-                >
-                  <option value="kn">ಕನ್ನಡ (Kannada)</option>
-                  <option value="hi">हिन्दी (Hindi)</option>
-                  <option value="en">English</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* 5-Provenance Summary Counters */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-6 pt-5 border-t border-[#EFECE6]">
-            <div className="p-3 rounded-2xl bg-[#F2FAF5] border border-[#CEECDA]">
-              <div className="text-[10px] font-bold uppercase text-[#389461]">Assessor Verified</div>
-              <div className="text-xl font-extrabold text-[#352F2A] mt-0.5">
-                {passport?.verifiedCredentials.length ?? 0}
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-[#FFF9F4] border border-[#FFD9B8]">
-              <div className="text-[10px] font-bold uppercase text-[#D47220]">Employer-Confirmed</div>
-              <div className="text-xl font-extrabold text-[#352F2A] mt-0.5">
-                {passport?.workHistory.length ?? 0}
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-sky-50 border border-sky-200">
-              <div className="text-[10px] font-bold uppercase text-sky-800">AI Observations</div>
-              <div className="text-xl font-extrabold text-[#352F2A] mt-0.5">{aiObservations.length}</div>
-            </div>
-            <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
-              <div className="text-[10px] font-bold uppercase text-amber-800">Evidence Submitted</div>
-              <div className="text-xl font-extrabold text-[#352F2A] mt-0.5">
-                {(passport?.attempts.length ?? 0) + unsyncedLocalAttempts.length}
-              </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-[#FAF5EF] border border-[#EFECE6]">
-              <div className="text-[10px] font-bold uppercase text-[#636160]">Self-Claimed</div>
-              <div className="text-xl font-extrabold text-[#352F2A] mt-0.5">
-                {passport?.selfClaims.length ?? 0}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Alerts */}
-        {bannerMessage && (
-          <div className="p-3.5 rounded-2xl bg-[#CEECDA] border border-[#A1DCB9] text-xs font-bold text-[#389461] flex items-center justify-between">
+    <KaushalShell
+      roleLabel="Employment"
+      navItems={navItems}
+      activeTab={activeTab}
+      onTabChange={(id) => isWorkerTabId(id) && setActiveTab(id)}
+      identity={identity}
+      headerTitle={passport?.workerProfile.displayName || identity.displayName}
+      headerSubtitle={`${passport?.workerProfile.town || identity.town}, ${passport?.workerProfile.district || identity.district}`}
+      syncStatusBadge={<KaushalSyncBadge status={syncStatus} queuedCount={queuedCount} onSyncNow={() => void flushKaushalSyncQueue().then(loadData)} />}
+      headerActions={
+        <>
+          <select
+            aria-label="Availability"
+            value={passport?.workerProfile.availabilityStatus || 'AVAILABLE'}
+            onChange={(e) => {
+              const status = e.target.value as WorkerAvailabilityStatus;
+              void updateProfileField({ availabilityStatus: status }, `Availability updated to ${status.replace(/_/g, ' ').toLowerCase()}.`);
+            }}
+            className={SELECT_CLASS}
+          >
+            <option value="AVAILABLE">Available for Work</option>
+            <option value="OPEN_TO_OFFERS">Open to Offers</option>
+            <option value="ENGAGED">Currently Engaged</option>
+            <option value="UNAVAILABLE">Unavailable</option>
+          </select>
+          <select aria-label="Language" value={passport?.workerProfile.preferredLanguage || identity.preferredLanguage} onChange={(e) => void updateProfileField({ preferredLanguage: e.target.value as SupportedLanguage })} className={SELECT_CLASS}>
+            <option value="kn">ಕನ್ನಡ</option>
+            <option value="hi">हिन्दी</option>
+            <option value="en">English</option>
+          </select>
+          <button type="button" onClick={() => { setActiveTab('skills'); setIsAddSkillOpen(true); }} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#FA9C4D] hover:bg-[#EB8833] text-white text-xs font-semibold transition-colors">
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Skill</span>
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-5">
+        {notice && (
+          <div className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between gap-2 ${notice.kind === 'success' ? 'bg-[#E8F7EE] border-[#CEECDA] text-[#389461]' : 'bg-[#FFE2E2] border-[#FFD0D0] text-[#E5484D]'}`}>
             <span className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              {bannerMessage}
+              {notice.kind === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+              <span>{notice.text}</span>
             </span>
-            <button type="button" onClick={() => setBannerMessage(null)} className="text-[#389461]">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-        {errorMessage && (
-          <div className="p-3.5 rounded-2xl bg-[#FFE2E2] border border-[#FFD0D0] text-xs font-bold text-[#E5484D] flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{errorMessage}</span>
+            <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss message"><X className="w-4 h-4" /></button>
           </div>
         )}
 
         {isLoading && !passport ? (
-          <div className="skillup-card p-10 text-center text-sm font-semibold text-[#636160]">
-            Loading Kaushal Skill Passport...
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* LEFT 2 COLUMNS: Strictly Separated Provenance Layers */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* 1. ASSESSOR VERIFIED */}
-              <section className="skillup-card p-6 space-y-4">
+          <div className={`${CARD_CLASS} p-10 text-center text-sm text-[#636160]`}>Loading Skill Passport...</div>
+        ) : activeTab === 'overview' ? (
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {kpis.map((kpi) => (
+                <div key={kpi.label} className={CARD_CLASS}>
+                  <div className="text-xs font-medium text-[#636160]">{kpi.label}</div>
+                  <div className="text-2xl font-bold text-[#352F2A] mt-1 tabular-nums">{kpi.value}</div>
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <section className={`${CARD_CLASS} space-y-4`}>
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <ShieldCheck className="w-5 h-5 text-[#48AF76]" />
-                      <h2 className="text-lg font-extrabold text-[#352F2A]">
-                        Assessor Verified Credentials
-                      </h2>
-                    </div>
-                    <p className="text-xs text-[#636160] mt-0.5">
-                      Signed with Ed25519 after a human Trade Assessor verified your challenge code and rubric.
-                    </p>
-                  </div>
+                  <h2 className="text-base font-bold text-[#352F2A]">Verified Credentials</h2>
                   <ProvenanceBadge state="ASSESSOR_VERIFIED" />
                 </div>
-
                 {passport?.verifiedCredentials.length ? (
                   <div className="space-y-3">
                     {passport.verifiedCredentials.map((cred) => (
-                      <div
-                        key={cred.id}
-                        className="p-4 rounded-2xl bg-[#F2FAF5] border border-[#CEECDA] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-extrabold text-[#352F2A]">{cred.skillTitle}</span>
-                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white border border-[#CEECDA] text-[#389461] font-bold">
-                              {cred.credentialCode}
-                            </span>
-                          </div>
-                          <div className="text-xs text-[#636160]">
-                            Trade: <strong className="text-[#352F2A]">{cred.tradeName}</strong> • Issued{' '}
-                            {formatShortDate(cred.issuedAt)}
-                          </div>
-                          <div className="text-[10px] text-[#389461] font-semibold">
-                            GaonLab Kaushal Pilot (Non-accredited pilot credential — not a government statutory certificate)
-                          </div>
+                      <div key={cred.id} className="p-3.5 rounded-xl bg-[#FBFAF9] border border-[#EFECE6] flex items-center justify-between gap-3">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="text-sm font-semibold text-[#352F2A] truncate">{cred.skillTitle}</div>
+                          <div className="text-xs text-[#636160]">{cred.tradeName} · {cred.credentialCode} · {formatShortDate(cred.issuedAt)}</div>
                         </div>
-                        <Link
-                          to={`/verify/${encodeURIComponent(cred.credentialCode)}`}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#FFFFFF] border border-[#A1DCB9] hover:bg-[#E8F7EE] text-xs font-bold text-[#389461] shrink-0 transition"
-                        >
-                          <QrCode className="w-3.5 h-3.5" />
-                          <span>Verify QR</span>
+                        <Link to={`/verify/${encodeURIComponent(cred.credentialCode)}`} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FFFFFF] border border-[#EFECE6] hover:bg-[#FAF5EF] text-xs font-semibold text-[#352F2A] shrink-0">
+                          <QrCode className="w-3.5 h-3.5 text-[#389461]" />
+                          <span>Verify</span>
                         </Link>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
-                    No assessor-verified credentials yet. Complete a practical Task Card with Work Lens to earn one.
-                  </div>
+                  <div className="p-4 rounded-xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">No verified credentials yet. Complete a practical task in the Tasks tab.</div>
                 )}
               </section>
-
-              {/* 2. EMPLOYER-CONFIRMED WORK */}
-              <section className="skillup-card p-6 space-y-4">
+              <section className={`${CARD_CLASS} space-y-4`}>
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Award className="w-5 h-5 text-[#FA9C4D]" />
-                      <h2 className="text-lg font-extrabold text-[#352F2A]">Employer-Confirmed Work</h2>
-                    </div>
-                    <p className="text-xs text-[#636160] mt-0.5">
-                      Real on-site engagements recorded after hiring and confirmed by both employer and worker.
-                    </p>
-                  </div>
+                  <h2 className="text-base font-bold text-[#352F2A]">Work History</h2>
                   <ProvenanceBadge state="EMPLOYER_CONFIRMED" />
                 </div>
-
                 {passport?.workHistory.length ? (
                   <div className="space-y-3">
                     {passport.workHistory.map((work) => (
-                      <div key={work.id} className="p-4 rounded-2xl bg-[#FFF9F4] border border-[#FFD9B8] space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="text-sm font-extrabold text-[#352F2A]">
-                            Trade: {work.tradeCode} ({work.status})
-                          </div>
-                          {work.rating && (
-                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#FFEEDD] text-[#D47220]">
-                              Rating: {work.rating}/5
-                            </span>
-                          )}
+                      <div key={work.id} className="p-3.5 rounded-xl bg-[#FBFAF9] border border-[#EFECE6] space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#352F2A]">{work.tradeCode} · {work.status}</span>
+                          {work.rating !== undefined && <span className="px-2 py-0.5 rounded-md bg-[#FFF6EE] border border-[#FFD9B8] text-[#D47220] font-semibold">{work.rating}/5</span>}
                         </div>
-                        <div className="text-xs text-[#636160]">
-                          Skills confirmed: {work.skillCodesConfirmed.join(', ') || 'General trade work'}
-                        </div>
-                        {work.employerFeedback && (
-                          <p className="text-xs italic text-[#352F2A]">“{work.employerFeedback}”</p>
-                        )}
+                        <div className="text-[#636160]">{work.skillCodesConfirmed.join(', ') || 'General trade work'}</div>
+                        {work.employerFeedback && <p className="italic text-[#352F2A]">"{work.employerFeedback}"</p>}
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#636160]">
-                          <span>
-                            Employer confirmed: {formatShortDate(work.employerConfirmedAt)} • Worker confirmed:{' '}
-                            {formatShortDate(work.workerConfirmedAt)}
-                          </span>
+                          <span>Employer: {formatShortDate(work.employerConfirmedAt)} · Worker: {formatShortDate(work.workerConfirmedAt)}</span>
                           {!work.workerConfirmedAt && (
-                            <button
-                              type="button"
-                              onClick={() => handleConfirmWork(work.id)}
-                              className="px-3 py-1 rounded-xl bg-[#FA9C4D] hover:bg-[#EB8833] text-white font-bold transition"
-                            >
-                              Confirm Work Completed
-                            </button>
+                            <button type="button" onClick={() => void handleConfirmWork(work.id)} className="px-3 py-1 rounded-lg bg-[#FA9C4D] hover:bg-[#EB8833] text-white font-semibold">Confirm Work Completed</button>
                           )}
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
-                    No employer-confirmed work records yet.
-                  </div>
-                )}
-              </section>
-
-              {/* 3. AI OBSERVATIONS */}
-              <section className="skillup-card p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Cpu className="w-5 h-5 text-sky-600" />
-                      <h2 className="text-lg font-extrabold text-[#352F2A]">AI Observations</h2>
-                    </div>
-                    <p className="text-xs text-[#636160] mt-0.5">
-                      Automated media pre-screen signals only. AI never passes, fails, or certifies a skill.
-                    </p>
-                  </div>
-                  <ProvenanceBadge state="AI_ASSISTED_REVIEW" />
-                </div>
-
-                {aiObservations.length > 0 ? (
-                  <div className="space-y-3">
-                    {aiObservations.map(({ attempt, obs }) => (
-                      <div key={obs.id} className="p-4 rounded-2xl bg-sky-50/70 border border-sky-200 space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <span className="font-extrabold text-[#352F2A]">
-                            Task {attempt.skillCode} • Code {attempt.challengeCode}
-                          </span>
-                          <span className="font-mono text-[11px] text-sky-800">
-                            {obs.modelName} ({obs.promptVersion})
-                          </span>
-                        </div>
-                        <p className="text-xs text-[#352F2A] leading-relaxed">{obs.summary}</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {obs.safetyFlags.map((flag) => (
-                            <span
-                              key={flag}
-                              className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-200"
-                            >
-                              {flag}
-                            </span>
-                          ))}
-                          {obs.qualityFlags.map((flag) => (
-                            <span
-                              key={flag}
-                              className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white text-sky-800 border border-sky-200"
-                            >
-                              {flag}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
-                    No AI pre-screen observations generated yet. Submit a Task Card attempt to run pre-screening.
-                  </div>
-                )}
-              </section>
-
-              {/* 4. EVIDENCE SUBMITTED */}
-              <section className="skillup-card p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <FileCheck2 className="w-5 h-5 text-amber-600" />
-                      <h2 className="text-lg font-extrabold text-[#352F2A]">Evidence Submitted</h2>
-                    </div>
-                    <p className="text-xs text-[#636160] mt-0.5">
-                      Practical task captures awaiting or reviewed by a human Trade Assessor.
-                    </p>
-                  </div>
-                  <ProvenanceBadge state="EVIDENCE_SUBMITTED" />
-                </div>
-
-                {(passport?.attempts.length ?? 0) + unsyncedLocalAttempts.length > 0 ? (
-                  <div className="space-y-3">
-                    {unsyncedLocalAttempts.map((local) => (
-                      <div
-                        key={local.clientAttemptId}
-                        className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                      >
-                        <div className="space-y-1">
-                          <div className="text-xs font-extrabold text-[#352F2A]">
-                            {local.taskCode} (Offline Draft / Queued)
-                          </div>
-                          <div className="text-[11px] text-[#636160]">
-                            Challenge Code: <code className="font-mono font-bold">{local.challengeCode}</code> •{' '}
-                            {local.captures.length} local capture(s) • Status: {local.syncStatus}
-                          </div>
-                        </div>
-                        <Link
-                          to={`/kaushal/tasks/${encodeURIComponent(local.taskId)}`}
-                          className="px-3 py-1.5 rounded-xl bg-[#FA9C4D] text-white text-xs font-bold"
-                        >
-                          Resume Task
-                        </Link>
-                      </div>
-                    ))}
-
-                    {passport?.attempts.map((attempt) => (
-                      <div key={attempt.id} className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="text-xs font-extrabold text-[#352F2A]">
-                            {attempt.skillCode} • Attempt Status:{' '}
-                            <span className="text-[#D47220]">{attempt.status}</span>
-                          </div>
-                          <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#FFEEDD] text-[#D47220] font-bold">
-                            Code: {attempt.challengeCode}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-[#636160]">
-                          Evidence files: {attempt.evidenceAssets?.length ?? 0} • Submitted:{' '}
-                          {formatShortDate(attempt.submittedAt)}
-                        </div>
-                        {attempt.assessorDecision && (
-                          <div className="p-2.5 rounded-xl bg-white border border-[#EFECE6] text-xs space-y-1">
-                            <div className="font-bold text-[#352F2A]">
-                              Assessor Decision: {attempt.assessorDecision.outcome}
-                            </div>
-                            <div className="text-[#636160]">{attempt.assessorDecision.rationale}</div>
-                            {attempt.assessorDecision.improvementGuidance && (
-                              <div className="text-[#D47220] font-semibold">
-                                Guidance: {attempt.assessorDecision.improvementGuidance}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
-                    No evidence submissions yet. Start a Task Card from the right panel.
-                  </div>
-                )}
-              </section>
-
-              {/* 5. SELF-CLAIMED */}
-              <section className="skillup-card p-6 space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Wrench className="w-5 h-5 text-[#636160]" />
-                      <h2 className="text-lg font-extrabold text-[#352F2A]">Self-Claimed Skills</h2>
-                    </div>
-                    <p className="text-xs text-[#636160] mt-0.5">
-                      Experience you declared yourself. Never displayed as verified until assessed.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <ProvenanceBadge state="SELF_CLAIMED" />
-                    <button
-                      type="button"
-                      onClick={() => setShowClaimForm((v) => !v)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#FAF5EF] border border-[#EFECE6] hover:bg-[#FFEEDD] text-xs font-bold text-[#352F2A]"
-                    >
-                      <Plus className="w-3.5 h-3.5 text-[#FA9C4D]" />
-                      <span>Add Claim</span>
-                    </button>
-                  </div>
-                </div>
-
-                {showClaimForm && (
-                  <form
-                    onSubmit={handleCreateSelfClaim}
-                    className="p-4 rounded-2xl bg-[#FAF5EF] border border-[#EFECE6] space-y-3"
-                  >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Trade</label>
-                        <select
-                          value={claimTradeCode}
-                          onChange={(e) => {
-                            const code = e.target.value;
-                            setClaimTradeCode(code);
-                            setClaimTradeName(
-                              code === 'ELECTRICAL' ? 'Electrical' : code === 'PLUMBING' ? 'Plumbing' : 'Solar'
-                            );
-                          }}
-                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl"
-                        >
-                          <option value="ELECTRICAL">Electrical</option>
-                          <option value="PLUMBING">Plumbing</option>
-                          <option value="SOLAR">Solar PV</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Years Experience</label>
-                        <input
-                          type="number"
-                          min={0}
-                          max={50}
-                          value={claimYears}
-                          onChange={(e) => setClaimYears(e.target.value)}
-                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Skill Code</label>
-                        <input
-                          type="text"
-                          required
-                          value={claimSkillCode}
-                          onChange={(e) => setClaimSkillCode(e.target.value)}
-                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Skill Title</label>
-                        <input
-                          type="text"
-                          required
-                          value={claimSkillTitle}
-                          onChange={(e) => setClaimSkillTitle(e.target.value)}
-                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Work Notes</label>
-                      <input
-                        type="text"
-                        value={claimDesc}
-                        onChange={(e) => setClaimDesc(e.target.value)}
-                        placeholder="e.g. House wiring and earthing checks in Maddur taluk"
-                        className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl"
-                      />
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowClaimForm(false)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-bold text-[#636160]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isSubmittingClaim}
-                        className="px-4 py-1.5 rounded-xl bg-[#FA9C4D] hover:bg-[#EB8833] text-white text-xs font-bold"
-                      >
-                        {isSubmittingClaim ? 'Saving...' : 'Save Self-Claim'}
-                      </button>
-                    </div>
-                  </form>
-                )}
-
-                {passport?.selfClaims.length ? (
-                  <div className="space-y-2.5">
-                    {passport.selfClaims.map((claim) => (
-                      <div
-                        key={claim.id}
-                        className="p-3.5 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div>
-                          <div className="text-xs font-extrabold text-[#352F2A]">{claim.skillTitle}</div>
-                          <div className="text-[11px] text-[#636160]">
-                            {claim.tradeName} •{' '}
-                            {claim.selfDeclaredYears !== undefined
-                              ? `${claim.selfDeclaredYears} yr(s) self-declared`
-                              : 'Self-declared'}
-                            {claim.selfDescription ? ` — ${claim.selfDescription}` : ''}
-                          </div>
-                        </div>
-                        <ProvenanceBadge state={claim.provenanceState} />
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
-                    No unverified self-claims listed.
-                  </div>
+                  <div className="p-4 rounded-xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">No confirmed work records yet.</div>
                 )}
               </section>
             </div>
-
-            {/* RIGHT COLUMN: Task Cards, Learning Modules, and Local Jobs */}
-            <div className="space-y-6">
-              {/* Available Task Cards */}
-              <section className="skillup-card p-6 space-y-4">
-                <div className="flex items-center gap-2">
-                  <ClipboardCheck className="w-5 h-5 text-[#FA9C4D]" />
-                  <h2 className="text-base font-extrabold text-[#352F2A]">Practical Task Cards</h2>
+            {(passport?.learningHistory.length ?? 0) > 0 && (
+              <section className={`${CARD_CLASS} space-y-3`}>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-bold text-[#352F2A]">Learning History</h2>
+                  <span className="text-[11px] text-[#636160]">Private unless shared when applying</span>
                 </div>
-                <p className="text-xs text-[#636160]">
-                  Capture step-by-step proof with Work Lens and earn an Assessor-Verified credential.
-                </p>
-
-                <div className="space-y-3">
-                  {tasks.map((task) => (
-                    <div key={task.id} className="p-4 rounded-2xl bg-[#FAF5EF] border border-[#EFECE6] space-y-2.5">
-                      <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-[#D47220]">
-                        <span>{task.tradeName || task.trade}</span>
-                        <span>v{task.version} • {task.estimatedDurationMin} min</span>
-                      </div>
-                      <h3 className="text-sm font-extrabold text-[#352F2A] leading-snug">{task.title}</h3>
-                      <p className="text-[11px] text-[#636160] line-clamp-3">{task.summary}</p>
-                      <div className="flex items-center justify-between pt-1">
-                        <span className="text-[10px] font-semibold text-[#389461] bg-[#CEECDA] px-2 py-0.5 rounded-full">
-                          {task.offlineCapable ? 'Offline Ready' : 'Online'}
-                        </span>
-                        <Link
-                          to={`/kaushal/tasks/${encodeURIComponent(task.id)}`}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FA9C4D] hover:bg-[#EB8833] text-white text-xs font-bold shadow-orange-glow transition"
-                        >
-                          <span>Start / Resume</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                      </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {passport?.learningHistory.map((rec) => (
+                    <div key={rec.id} className="p-3 rounded-xl bg-[#FBFAF9] border border-[#EFECE6] text-xs">
+                      <div className="font-semibold text-[#352F2A]">{rec.title}</div>
+                      <div className="text-[#636160] mt-0.5">{rec.status} · {rec.completionPercent}% complete</div>
                     </div>
                   ))}
-                  {tasks.length === 0 && (
-                    <div className="text-xs text-[#636160]">No active Task Cards available.</div>
-                  )}
                 </div>
               </section>
-
-              {/* Learning / Academic Modules (Private unless shared via ShareGrant) */}
-              <section className="skillup-card p-6 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <GraduationCap className="w-5 h-5 text-[#FA9C4D]" />
-                    <h2 className="text-base font-extrabold text-[#352F2A]">Learning &amp; Modules</h2>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRecordSampleLearning}
-                    className="text-[11px] font-bold text-[#FA9C4D] hover:underline"
-                  >
-                    + Log Module
-                  </button>
-                </div>
-                <p className="text-[11px] text-[#636160]">
-                  Private by default. Shared with employers only when you check{' '}
-                  <strong>Academic/learning performance</strong> during job application.
-                </p>
-                {passport?.learningHistory.length ? (
-                  <div className="space-y-2">
-                    {passport.learningHistory.map((rec) => (
-                      <div key={rec.id} className="p-3 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs">
-                        <div className="font-bold text-[#352F2A]">{rec.title}</div>
-                        <div className="text-[11px] text-[#636160] mt-0.5">
-                          {rec.status} • {rec.completionPercent}% complete
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-[11px] text-[#636160] flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-[#9E9B97]" />
-                    <span>No module completions logged yet.</span>
-                  </div>
-                )}
-              </section>
-
-              {/* Local Jobs List */}
-              <section className="skillup-card p-6 space-y-4">
-                <div className="flex items-center gap-2">
-                  <Briefcase className="w-5 h-5 text-[#FA9C4D]" />
-                  <h2 className="text-base font-extrabold text-[#352F2A]">Local Jobs Nearby</h2>
-                </div>
-
-                {jobs.length > 0 ? (
-                  <div className="space-y-3">
-                    {jobs.map((job) => {
-                      const match = matchByJobId[job.id];
-                      const appliedGrantId = appliedJobIds[job.id];
-
-                      return (
-                        <div
-                          key={job.id}
-                          className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] space-y-2.5"
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <h3 className="text-sm font-extrabold text-[#352F2A]">{job.title}</h3>
-                              <div className="text-[11px] text-[#636160] mt-0.5">
-                                {job.town}, {job.district} •{' '}
-                                {formatCompensation(
-                                  job.compensationMinInr,
-                                  job.compensationMaxInr,
-                                  job.compensationUnit
-                                )}
-                              </div>
-                            </div>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFEEDD] text-[#D47220]">
-                              {job.openingsCount} opening{job.openingsCount > 1 ? 's' : ''}
-                            </span>
-                          </div>
-
-                          <p className="text-[11px] text-[#636160] line-clamp-2">{job.description}</p>
-
-                          <div className="text-[10px] font-mono text-[#636160]">
-                            Required: {job.requiredSkillCodes.join(', ') || 'None'}
-                          </div>
-
-                          {match && (
-                            <div className="p-3 rounded-xl bg-white border border-[#EFECE6] text-[11px] space-y-1">
-                              <div className="font-extrabold text-[#352F2A]">
-                                Match Score: {match.matchScore}/100 ({match.matchExplanation.locationMatch})
-                              </div>
-                              <ul className="list-disc pl-4 text-[#636160] space-y-0.5">
-                                {match.matchExplanation.reasons.map((r, i) => (
-                                  <li key={i}>{r}</li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          <div className="flex items-center justify-between gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => handleCheckMatch(job.id)}
-                              className="px-3 py-1.5 rounded-xl bg-white border border-[#EFECE6] hover:bg-[#FAF5EF] text-[11px] font-bold text-[#352F2A]"
-                            >
-                              Explain Match
-                            </button>
-
-                            {appliedGrantId ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#389461] bg-[#CEECDA] px-3 py-1.5 rounded-xl">
-                                <CheckCircle2 className="w-3.5 h-3.5" /> Applied
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => openApplyModal(job)}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#FA9C4D] hover:bg-[#EB8833] text-white text-xs font-bold transition"
-                              >
-                                <Sparkles className="w-3.5 h-3.5" />
-                                <span>Apply</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
-                    No open local jobs posted yet. Employers can publish vacancies in the Employer Portal.
-                  </div>
-                )}
-              </section>
-            </div>
+            )}
           </div>
+        ) : activeTab === 'skills' ? (
+          <WorkerSkillsPanel
+            claims={passport?.selfClaims ?? []} isFormOpen={isAddSkillOpen} onToggleForm={setIsAddSkillOpen}
+            onCreateClaim={handleCreateClaim} onAddVideoProof={setVideoModalClaim} localPreviewUrls={localVideoPreviews}
+          />
+        ) : activeTab === 'tasks' ? (
+          <WorkerTasksPanel tasks={tasks} attempts={passport?.attempts ?? []} unsyncedLocalAttempts={unsyncedLocalAttempts} />
+        ) : (
+          <WorkerJobsPanel
+            jobs={jobs} accountId={identity.accountId} workerProfileId={passport?.workerProfile.id}
+            verifiedCredentials={passport?.verifiedCredentials ?? []} appliedJobIds={appliedJobIds}
+            onApplied={(jobId, shareGrantId, jobTitle) => {
+              setAppliedJobIds((prev) => ({ ...prev, [jobId]: shareGrantId }));
+              setNotice({ kind: 'success', text: `Applied to "${jobTitle}" (ShareGrant ${shareGrantId.slice(0, 8)}).` });
+            }}
+          />
         )}
       </div>
 
-      {/* APPLY MODAL WITH EXPLICIT SHAREGRANT CONSENT CHECKBOXES */}
-      {applyModalJob && (
-        <div className="fixed inset-0 z-50 bg-[#231F1C]/45 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-lg w-full bg-[#FFFFFF] rounded-3xl border border-[#EFECE6] p-6 sm:p-7 shadow-soft-lg space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#D47220]">
-                  Explicit Consent • ShareGrant
-                </span>
-                <h2 className="text-lg font-extrabold text-[#352F2A] mt-0.5">
-                  Apply for {applyModalJob.title}
-                </h2>
-                <p className="text-xs text-[#636160]">
-                  Choose exactly what proof this employer may inspect for this job application.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setApplyModalJob(null)}
-                className="p-1.5 rounded-xl hover:bg-[#FAF5EF] text-[#636160]"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmitApplication} className="space-y-4">
-              <div className="space-y-2.5">
-                <div className="text-xs font-extrabold text-[#352F2A]">ShareGrant Permissions</div>
-
-                {/* Video proof checkbox */}
-                <label className="flex items-start gap-3 p-3 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={shareVideoProof}
-                    onChange={(e) => setShareVideoProof(e.target.checked)}
-                    className="mt-0.5 rounded border-[#D9D6D0] text-[#FA9C4D] focus:ring-[#FA9C4D]"
-                  />
-                  <div className="text-xs">
-                    <div className="font-bold text-[#352F2A]">Video proof</div>
-                    <div className="text-[11px] text-[#636160]">
-                      Share signed playback URLs and step captures from your practical assessments.
-                    </div>
-                  </div>
-                </label>
-
-                {/* Verified credentials checkbox */}
-                <label className="flex items-start gap-3 p-3 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={shareVerifiedCredentials}
-                    onChange={(e) => setShareVerifiedCredentials(e.target.checked)}
-                    className="mt-0.5 rounded border-[#D9D6D0] text-[#FA9C4D] focus:ring-[#FA9C4D]"
-                  />
-                  <div className="text-xs flex-1">
-                    <div className="font-bold text-[#352F2A]">Verified credentials</div>
-                    <div className="text-[11px] text-[#636160]">
-                      Share Ed25519 signed credentials and assessor verification records.
-                    </div>
-                    {shareVerifiedCredentials && (passport?.verifiedCredentials.length ?? 0) > 0 && (
-                      <div className="mt-2 space-y-1">
-                        {passport?.verifiedCredentials.map((cred) => (
-                          <label key={cred.id} className="flex items-center gap-2 text-[11px] text-[#352F2A]">
-                            <input
-                              type="checkbox"
-                              checked={selectedCredentialIds.includes(cred.id)}
-                              onChange={(e) => {
-                                setSelectedCredentialIds((prev) =>
-                                  e.target.checked
-                                    ? [...prev, cred.id]
-                                    : prev.filter((id) => id !== cred.id)
-                                );
-                              }}
-                            />
-                            <span>{cred.skillTitle} ({cred.credentialCode})</span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </label>
-
-                {/* Academic/learning performance opt-in checkbox */}
-                <label className="flex items-start gap-3 p-3 rounded-2xl bg-[#FFF9F4] border border-[#FFD9B8] cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={shareAcademicPerformance}
-                    onChange={(e) => setShareAcademicPerformance(e.target.checked)}
-                    className="mt-0.5 rounded border-[#D9D6D0] text-[#FA9C4D] focus:ring-[#FA9C4D]"
-                  />
-                  <div className="text-xs">
-                    <div className="font-bold text-[#352F2A]">Academic/learning performance</div>
-                    <div className="text-[11px] text-[#636160]">
-                      Optional opt-in: share completed GaonLab learning modules &amp; scores. Left hidden if unchecked.
-                    </div>
-                  </div>
-                </label>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#352F2A] mb-1.5">
-                  Short Note to Employer (Optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={coverNote}
-                  onChange={(e) => setCoverNote(e.target.value)}
-                  placeholder="e.g. Available from tomorrow morning in Maddur."
-                  className="w-full px-3.5 py-2.5 text-xs bg-[#FBFAF9] border border-[#EFECE6] rounded-2xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
-                />
-              </div>
-
-              <div className="p-3 rounded-2xl bg-[#FAF5EF] border border-[#EFECE6] text-[11px] text-[#636160] flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 text-[#FA9C4D] shrink-0 mt-0.5" />
-                <span>
-                  This application creates a scoped ShareGrant tied only to this employer and job posting.
-                </span>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setApplyModalJob(null)}
-                  className="px-4 py-2.5 rounded-2xl border border-[#EFECE6] text-xs font-bold text-[#636160]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isApplying}
-                  className="px-5 py-2.5 rounded-2xl bg-[#FA9C4D] hover:bg-[#EB8833] disabled:opacity-50 text-white text-xs font-extrabold shadow-orange-glow"
-                >
-                  {isApplying ? 'Submitting Application...' : 'Grant Consent & Submit Application'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {videoModalClaim && (
+        <VideoProofRecorderModal
+          isOpen claim={videoModalClaim} accountId={identity.accountId} onClose={() => setVideoModalClaim(null)}
+          onSuccess={(report: VideoVerificationReportDTO, localPreview) => {
+            if (localPreview) {
+              const url = URL.createObjectURL(localPreview.blob);
+              previewUrlsRef.current.push(url);
+              setLocalVideoPreviews((prev) => ({ ...prev, [localPreview.assetId]: url }));
+            }
+            setNotice({ kind: 'success', text: `Video proof attached (${report.verdict.replace(/_/g, ' ')}, Score ${report.score}/100).` });
+            void loadData();
+          }}
+        />
       )}
-    </div>
+    </KaushalShell>
   );
 };

@@ -19,6 +19,7 @@ import {
   sanitizeWorkLensGuidance,
 } from './kaushal-matching';
 import { kaushalStorageService } from './kaushal-storage.service';
+import { kaushalVideoVerificationService } from './kaushal-video-verification.service';
 import {
   AIObservationDTO,
   AcademicPerformanceSummaryDTO,
@@ -28,10 +29,12 @@ import {
   AssessorCriterionEvaluation,
   AssessorDecisionDTO,
   AssessorOutcome,
+  CaptureChallengeDTO,
   CompensationUnit,
   CredentialStatus,
   CriterionSignal,
   EmployerAccountDTO,
+  EmployerVideoProofDTO,
   EvidenceAssetDTO,
   EvidenceMediaType,
   EvidenceSyncState,
@@ -57,7 +60,11 @@ import {
   ShareGrantScope,
   ShareGrantStatus,
   SkillClaimDTO,
+  SkillClaimType,
   SupportedLanguage,
+  VideoCaptureSource,
+  VideoVerificationReportDTO,
+  VideoVerificationSignalDTO,
   WorkEngagementRecordDTO,
   WorkEngagementStatus,
   WorkerAvailabilityStatus,
@@ -119,6 +126,76 @@ function asStringArray(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === 'string');
 }
 
+function asCaptureSource(value: unknown): VideoCaptureSource | undefined {
+  if (value === 'LIVE_CAMERA' || value === 'FILE_UPLOAD') return value;
+  return undefined;
+}
+
+function asClaimType(value: unknown): SkillClaimType | undefined {
+  if (value === 'STANDARD_TRADE' || value === 'CUSTOM_MANUAL') return value;
+  return undefined;
+}
+
+function asVerificationReport(value: unknown): VideoVerificationReportDTO | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const obj = value as Record<string, unknown>;
+  const captureSource = asCaptureSource(obj.captureSource);
+  const verdict = obj.verdict;
+  if (
+    (verdict !== 'HIGH_CONFIDENCE_ORIGINAL' &&
+      verdict !== 'NEEDS_ASSESSOR_REVIEW' &&
+      verdict !== 'FLAGGED_DUPLICATE_OR_SYNTHETIC') ||
+    typeof obj.score !== 'number' ||
+    !captureSource ||
+    typeof obj.challengeCode !== 'string' ||
+    typeof obj.challengeMatched !== 'boolean' ||
+    typeof obj.verifiedAt !== 'string'
+  ) {
+    return undefined;
+  }
+
+  const rawSignals = Array.isArray(obj.signals) ? obj.signals : [];
+  const signals: VideoVerificationSignalDTO[] = rawSignals.filter(
+    (s): s is VideoVerificationSignalDTO =>
+      Boolean(s) &&
+      typeof s === 'object' &&
+      typeof (s as Record<string, unknown>).code === 'string' &&
+      ((s as Record<string, unknown>).severity === 'INFO' ||
+        (s as Record<string, unknown>).severity === 'WARN' ||
+        (s as Record<string, unknown>).severity === 'FLAG') &&
+      typeof (s as Record<string, unknown>).message === 'string'
+  );
+
+  return {
+    verdict,
+    score: obj.score,
+    captureSource,
+    challengeCode: obj.challengeCode,
+    challengeMatched: obj.challengeMatched,
+    exactDuplicateOfAssetId:
+      typeof obj.exactDuplicateOfAssetId === 'string' ? obj.exactDuplicateOfAssetId : undefined,
+    perceptualMatchAssetId:
+      typeof obj.perceptualMatchAssetId === 'string' ? obj.perceptualMatchAssetId : undefined,
+    perceptualHammingDistance:
+      typeof obj.perceptualHammingDistance === 'number' ? obj.perceptualHammingDistance : undefined,
+    metadataFlags: asStringArray(obj.metadataFlags),
+    signals,
+    verifiedAt: obj.verifiedAt,
+  };
+}
+
+export function normalizeSkillCodeSlug(skillTitle: string): string {
+  const slug = skillTitle
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+  if (slug) return slug;
+  const hash = crypto.createHash('sha1').update(skillTitle.trim(), 'utf8').digest('hex').slice(0, 10);
+  return `custom-skill-${hash}`;
+}
+
 function generateChallengeCode(): string {
   return crypto.randomBytes(3).toString('hex').toUpperCase();
 }
@@ -174,21 +251,61 @@ function toWorkerProfileDTO(row: {
   };
 }
 
-function toSkillClaimDTO(row: {
+type EvidenceAssetRow = {
   id: string;
-  workerProfileId: string;
-  tradeCode: string;
-  tradeName: string;
-  skillCode: string;
-  skillTitle: string;
-  selfDeclaredYears: number | null;
-  selfDescription: string | null;
-  provenanceState: string;
-  latestAttemptId: string | null;
-  verifiedCredentialId: string | null;
+  attemptId: string | null;
+  skillClaimId?: string | null;
+  clientAssetId: string | null;
+  stepId: string | null;
+  mediaType: string;
+  storageKey: string;
+  sha256Hash: string;
+  challengeCode: string;
+  mimeType: string;
+  sizeBytes: number | null;
+  durationSec: number | null;
+  captureSource?: string | null;
+  perceptualHashes?: unknown;
+  verificationReport?: unknown;
+  syncState: string;
+  capturedAt: Date | string | null;
+  uploadedAt: Date | string | null;
   createdAt: Date | string;
   updatedAt: Date | string;
-}): SkillClaimDTO {
+};
+
+function toSkillClaimDTO(
+  row: {
+    id: string;
+    workerProfileId: string;
+    tradeCode: string;
+    tradeName: string;
+    skillCode: string;
+    skillTitle: string;
+    claimType?: string | null;
+    selfDeclaredYears: number | null;
+    selfDescription: string | null;
+    provenanceState: string;
+    latestAttemptId: string | null;
+    verifiedCredentialId: string | null;
+    createdAt: Date | string;
+    updatedAt: Date | string;
+    evidenceAssets?: EvidenceAssetRow[];
+  },
+  extraProofVideos?: EvidenceAssetRow[]
+): SkillClaimDTO {
+  let proofVideos: EvidenceAssetDTO[] | undefined;
+  if (row.evidenceAssets !== undefined || extraProofVideos !== undefined) {
+    const dedup = new Map<string, EvidenceAssetRow>();
+    for (const item of row.evidenceAssets ?? []) {
+      dedup.set(item.id, item);
+    }
+    for (const item of extraProofVideos ?? []) {
+      dedup.set(item.id, item);
+    }
+    proofVideos = Array.from(dedup.values()).map(toEvidenceAssetDTO);
+  }
+
   return {
     id: row.id,
     workerProfileId: row.workerProfileId,
@@ -196,11 +313,13 @@ function toSkillClaimDTO(row: {
     tradeName: row.tradeName,
     skillCode: row.skillCode,
     skillTitle: row.skillTitle,
+    claimType: asClaimType(row.claimType),
     selfDeclaredYears: row.selfDeclaredYears ?? undefined,
     selfDescription: row.selfDescription ?? undefined,
     provenanceState: row.provenanceState as ProvenanceState,
     latestAttemptId: row.latestAttemptId ?? undefined,
     verifiedCredentialId: row.verifiedCredentialId ?? undefined,
+    proofVideos,
     createdAt: toIso(row.createdAt),
     updatedAt: toIso(row.updatedAt),
   };
@@ -238,27 +357,12 @@ function toLearningRecordDTO(row: {
   };
 }
 
-function toEvidenceAssetDTO(row: {
-  id: string;
-  attemptId: string;
-  clientAssetId: string | null;
-  stepId: string | null;
-  mediaType: string;
-  storageKey: string;
-  sha256Hash: string;
-  challengeCode: string;
-  mimeType: string;
-  sizeBytes: number | null;
-  durationSec: number | null;
-  syncState: string;
-  capturedAt: Date | string | null;
-  uploadedAt: Date | string | null;
-  createdAt: Date | string;
-  updatedAt: Date | string;
-}): EvidenceAssetDTO {
+function toEvidenceAssetDTO(row: EvidenceAssetRow): EvidenceAssetDTO {
+  const perceptualFingerprint = asStringArray(row.perceptualHashes);
   return {
     id: row.id,
-    attemptId: row.attemptId,
+    attemptId: row.attemptId ?? undefined,
+    skillClaimId: row.skillClaimId ?? undefined,
     clientAssetId: row.clientAssetId ?? undefined,
     stepId: row.stepId ?? undefined,
     mediaType: row.mediaType as EvidenceMediaType,
@@ -268,6 +372,9 @@ function toEvidenceAssetDTO(row: {
     mimeType: row.mimeType,
     sizeBytes: row.sizeBytes ?? undefined,
     durationSec: row.durationSec ?? undefined,
+    captureSource: asCaptureSource(row.captureSource),
+    perceptualFingerprint: perceptualFingerprint.length > 0 ? perceptualFingerprint : undefined,
+    verificationReport: asVerificationReport(row.verificationReport),
     syncState: row.syncState as EvidenceSyncState,
     capturedAt: toOptionalIso(row.capturedAt),
     uploadedAt: toOptionalIso(row.uploadedAt),
@@ -766,10 +873,11 @@ export class KaushalService {
   async addSkillClaim(
     workerProfileId: string,
     input: {
-      tradeCode: string;
-      tradeName: string;
-      skillCode: string;
+      tradeCode?: string;
+      tradeName?: string;
+      skillCode?: string;
       skillTitle: string;
+      claimType?: SkillClaimType;
       selfDeclaredYears?: number;
       selfDescription?: string;
     }
@@ -777,33 +885,209 @@ export class KaushalService {
     const worker = await prisma.adultWorkerProfile.findUnique({ where: { id: workerProfileId } });
     if (!worker) throw new NotFoundError('AdultWorkerProfile', workerProfileId);
 
+    const skillTitle = input.skillTitle.trim();
+    if (!skillTitle) {
+      throw new ValidationError('skillTitle is required');
+    }
+
+    const tradeCode = input.tradeCode?.trim() || 'GENERAL';
+    const tradeName =
+      input.tradeName?.trim() ||
+      (tradeCode === 'GENERAL' ? 'General / Custom Trade' : tradeCode);
+    const explicitSkillCode = input.skillCode?.trim();
+    const skillCode = explicitSkillCode || normalizeSkillCodeSlug(skillTitle);
+    const claimType: SkillClaimType =
+      input.claimType ?? (explicitSkillCode ? 'STANDARD_TRADE' : 'CUSTOM_MANUAL');
+
     const claim = await prisma.skillClaim.upsert({
       where: {
         workerProfileId_tradeCode_skillCode: {
           workerProfileId,
-          tradeCode: input.tradeCode,
-          skillCode: input.skillCode,
+          tradeCode,
+          skillCode,
         },
       },
       create: {
         workerProfileId,
-        tradeCode: input.tradeCode,
-        tradeName: input.tradeName,
-        skillCode: input.skillCode,
-        skillTitle: input.skillTitle,
+        tradeCode,
+        tradeName,
+        skillCode,
+        skillTitle,
+        claimType,
         selfDeclaredYears: input.selfDeclaredYears ?? null,
         selfDescription: input.selfDescription ?? null,
         provenanceState: 'SELF_CLAIMED',
       },
       update: {
-        tradeName: input.tradeName,
-        skillTitle: input.skillTitle,
+        tradeName,
+        skillTitle,
         selfDeclaredYears: input.selfDeclaredYears ?? undefined,
         selfDescription: input.selfDescription ?? undefined,
       },
     });
 
     return toSkillClaimDTO(claim);
+  }
+
+  async issueVideoCaptureChallenge(workerProfileId: string): Promise<CaptureChallengeDTO> {
+    const worker = await prisma.adultWorkerProfile.findUnique({ where: { id: workerProfileId } });
+    if (!worker) throw new NotFoundError('AdultWorkerProfile', workerProfileId);
+    return kaushalVideoVerificationService.issueCaptureChallenge(worker.id);
+  }
+
+  async createSkillClaimUploadUrl(
+    claimId: string,
+    input: {
+      workerProfileId?: string;
+      clientAssetId?: string;
+      mediaType?: EvidenceMediaType;
+      mimeType?: string;
+      sha256Hash?: string;
+      sizeBytes?: number;
+      durationSec?: number;
+      challengeCode?: string;
+      capturedAt?: string;
+    }
+  ): Promise<{
+    skillClaimId: string;
+    uploadUrl: string;
+    bucket: string;
+    storageKey: string;
+    expiresAt: string;
+    provider: 'SUPABASE_STORAGE' | 'LOCAL_DEMO_FALLBACK';
+    token?: string;
+  }> {
+    const claim = await prisma.skillClaim.findUnique({ where: { id: claimId } });
+    if (!claim) {
+      throw new NotFoundError('SkillClaim', claimId);
+    }
+
+    if (input.workerProfileId && claim.workerProfileId !== input.workerProfileId) {
+      throw new ForbiddenError('Skill claim belongs to another worker');
+    }
+
+    const mediaType: EvidenceMediaType = input.mediaType ?? 'VIDEO';
+    const mimeType = input.mimeType?.trim() || 'video/webm';
+    const ext = inferExtensionFromMime(mimeType, mediaType);
+    const storageKey = `claims/${claim.workerProfileId}/${claim.id}/${crypto.randomUUID()}.${ext}`;
+
+    const signed = await kaushalStorageService.createSignedUploadUrl({
+      storageKey,
+      mimeType,
+    });
+
+    return {
+      skillClaimId: claim.id,
+      uploadUrl: signed.signedUrl,
+      bucket: signed.bucket,
+      storageKey: signed.storageKey,
+      expiresAt: signed.expiresAt,
+      provider: signed.provider,
+      token: signed.token,
+    };
+  }
+
+  async addSkillClaimVideoProof(
+    claimId: string,
+    input: {
+      workerProfileId?: string;
+      clientAssetId?: string;
+      storageKey: string;
+      sha256Hash: string;
+      mimeType?: string;
+      sizeBytes?: number;
+      durationSec?: number;
+      captureSource?: VideoCaptureSource;
+      challengeCode?: string;
+      challengeToken?: string;
+      perceptualHashes?: string[];
+      capturedAt?: string;
+      fileUrlOrPath?: string;
+    }
+  ): Promise<{
+    asset: EvidenceAssetDTO;
+    verificationReport: VideoVerificationReportDTO;
+  }> {
+    const claim = await prisma.skillClaim.findUnique({ where: { id: claimId } });
+    if (!claim) {
+      throw new NotFoundError('SkillClaim', claimId);
+    }
+
+    if (input.workerProfileId && claim.workerProfileId !== input.workerProfileId) {
+      throw new ForbiddenError('Skill claim belongs to another worker');
+    }
+
+    if (input.clientAssetId) {
+      const existing = await prisma.evidenceAsset.findUnique({
+        where: { clientAssetId: input.clientAssetId },
+      });
+      if (existing) {
+        if (existing.skillClaimId !== claim.id) {
+          throw new ForbiddenError('Evidence asset belongs to another skill claim');
+        }
+        const existingDto = toEvidenceAssetDTO(existing);
+        const existingReport =
+          existingDto.verificationReport ??
+          (await kaushalVideoVerificationService.verifyVideoProof({
+            workerProfileId: claim.workerProfileId,
+            sha256Hash: existing.sha256Hash,
+            perceptualHashes: existingDto.perceptualFingerprint,
+            captureSource: existingDto.captureSource ?? 'FILE_UPLOAD',
+            challengeCode: existing.challengeCode,
+            excludeAssetId: existing.id,
+          }));
+        return { asset: existingDto, verificationReport: existingReport };
+      }
+    }
+
+    const captureSource: VideoCaptureSource = input.captureSource ?? 'FILE_UPLOAD';
+    const verificationReport = await kaushalVideoVerificationService.verifyVideoProof({
+      workerProfileId: claim.workerProfileId,
+      sha256Hash: input.sha256Hash,
+      perceptualHashes: input.perceptualHashes,
+      captureSource,
+      challengeCode: input.challengeCode,
+      challengeToken: input.challengeToken,
+      durationSec: input.durationSec,
+      capturedAt: input.capturedAt,
+      fileUrlOrPath: input.fileUrlOrPath,
+    });
+
+    const now = new Date();
+    const asset = await prisma.evidenceAsset.create({
+      data: {
+        attemptId: null,
+        skillClaimId: claim.id,
+        clientAssetId: input.clientAssetId ?? null,
+        mediaType: 'VIDEO',
+        storageKey: input.storageKey,
+        sha256Hash: input.sha256Hash,
+        challengeCode: verificationReport.challengeCode,
+        mimeType: input.mimeType?.trim() || 'video/webm',
+        sizeBytes: input.sizeBytes ?? null,
+        durationSec: input.durationSec ?? null,
+        captureSource,
+        perceptualHashes: input.perceptualHashes
+          ? (input.perceptualHashes as unknown as object)
+          : undefined,
+        verificationReport: verificationReport as unknown as object,
+        syncState: 'UPLOADED',
+        capturedAt: input.capturedAt ? new Date(input.capturedAt) : now,
+        uploadedAt: now,
+      },
+    });
+
+    if (claim.provenanceState === 'SELF_CLAIMED') {
+      await prisma.skillClaim.update({
+        where: { id: claim.id },
+        data: { provenanceState: 'EVIDENCE_SUBMITTED' },
+      });
+    }
+
+    return {
+      asset: toEvidenceAssetDTO(asset),
+      verificationReport,
+    };
   }
 
   async addLearningRecord(
@@ -884,6 +1168,7 @@ export class KaushalService {
     const [claims, learningRows, attemptRows, credentialRows, workRows] = await Promise.all([
       prisma.skillClaim.findMany({
         where: { workerProfileId },
+        include: { evidenceAssets: true },
         orderBy: { createdAt: 'desc' },
       }),
       prisma.kaushalLearningRecord.findMany({
@@ -910,6 +1195,26 @@ export class KaushalService {
       }),
     ]);
 
+    const claimIds = claims.map((c) => c.id);
+    const claimIdSet = new Set(claimIds);
+    const claimEvidenceRows =
+      claimIds.length > 0
+        ? (
+            await prisma.evidenceAsset.findMany({
+              where: { skillClaimId: { in: claimIds } },
+              orderBy: { createdAt: 'desc' },
+            })
+          ).filter((a) => Boolean(a.skillClaimId && claimIdSet.has(a.skillClaimId)))
+        : [];
+
+    const evidenceByClaimId = new Map<string, EvidenceAssetRow[]>();
+    for (const asset of claimEvidenceRows) {
+      if (!asset.skillClaimId) continue;
+      const list = evidenceByClaimId.get(asset.skillClaimId) ?? [];
+      list.push(asset);
+      evidenceByClaimId.set(asset.skillClaimId, list);
+    }
+
     // Strictly separate unverified claims from assessor-verified credentials
     const unverifiedClaims = claims
       .filter(
@@ -918,7 +1223,7 @@ export class KaushalService {
           c.provenanceState !== 'ASSESSOR_VERIFIED' &&
           c.provenanceState !== 'EMPLOYER_CONFIRMED'
       )
-      .map(toSkillClaimDTO);
+      .map((c) => toSkillClaimDTO(c, evidenceByClaimId.get(c.id) ?? []));
 
     return {
       workerProfile: toWorkerProfileDTO(worker),
@@ -2299,20 +2604,51 @@ export class KaushalService {
       const sharedEvidenceSummaries: SharedEvidenceSummaryDTO[] = [];
       const sharedEvidenceWithUrls: SharedEvidenceWithSignedUrlDTO[] = [];
       const videoProofUrls: string[] = [];
+      const videoProofs: EmployerVideoProofDTO[] = [];
+      const claimEvidenceByClaimId = new Map<string, EvidenceAssetRow[]>();
 
       if (canSeeEvidence) {
-        const allAssets = attempts.flatMap((a) => a.evidenceAssets);
-        for (const asset of allAssets) {
+        const claimIds = claims.map((c) => c.id);
+        const claimIdSet = new Set(claimIds);
+        const claimAssets =
+          claimIds.length > 0
+            ? (
+                await prisma.evidenceAsset.findMany({
+                  where: { skillClaimId: { in: claimIds } },
+                  orderBy: { createdAt: 'desc' },
+                })
+              ).filter((a) => Boolean(a.skillClaimId && claimIdSet.has(a.skillClaimId)))
+            : [];
+
+        const dedupedAssets = new Map<string, EvidenceAssetRow>();
+        for (const asset of attempts.flatMap((a) => a.evidenceAssets)) {
+          dedupedAssets.set(asset.id, asset);
+        }
+        for (const asset of claimAssets) {
+          dedupedAssets.set(asset.id, asset);
+          if (asset.skillClaimId) {
+            const list = claimEvidenceByClaimId.get(asset.skillClaimId) ?? [];
+            list.push(asset);
+            claimEvidenceByClaimId.set(asset.skillClaimId, list);
+          }
+        }
+
+        for (const asset of dedupedAssets.values()) {
           const signed = await kaushalStorageService.createSignedPlaybackUrl({
             storageKey: asset.storageKey,
           });
+          const captureSource = asCaptureSource(asset.captureSource);
+          const verificationReport = asVerificationReport(asset.verificationReport);
           const summary: SharedEvidenceSummaryDTO = {
             id: asset.id,
+            skillClaimId: asset.skillClaimId ?? undefined,
             mediaType: asset.mediaType as EvidenceMediaType,
             mimeType: asset.mimeType,
             durationSec: asset.durationSec ?? undefined,
             sha256Hash: asset.sha256Hash,
             syncState: asset.syncState as EvidenceSyncState,
+            captureSource,
+            verificationReport,
           };
           sharedEvidenceSummaries.push(summary);
           sharedEvidenceWithUrls.push({
@@ -2324,6 +2660,20 @@ export class KaushalService {
           });
           if (asset.mediaType === 'VIDEO') {
             videoProofUrls.push(signed.signedUrl);
+            videoProofs.push({
+              assetId: asset.id,
+              skillClaimId: asset.skillClaimId ?? undefined,
+              attemptId: asset.attemptId ?? undefined,
+              stepId: asset.stepId ?? undefined,
+              playbackUrl: signed.signedUrl,
+              playbackProvider: signed.provider,
+              mimeType: asset.mimeType,
+              durationSec: asset.durationSec ?? undefined,
+              sha256Hash: asset.sha256Hash,
+              syncState: asset.syncState as EvidenceSyncState,
+              captureSource,
+              verificationReport,
+            });
           }
         }
       }
@@ -2372,10 +2722,15 @@ export class KaushalService {
           town: app.workerProfile.town,
           availabilityStatus: app.workerProfile.availabilityStatus as WorkerAvailabilityStatus,
         },
-        sharedSkillClaims: isGrantActive ? claims.map(toSkillClaimDTO) : [],
+        sharedSkillClaims: isGrantActive
+          ? claims.map((c) =>
+              toSkillClaimDTO(c, canSeeEvidence ? claimEvidenceByClaimId.get(c.id) ?? [] : undefined)
+            )
+          : [],
         sharedCredentials,
         sharedEvidenceSummaries: canSeeEvidence ? sharedEvidenceSummaries : undefined,
         sharedEvidenceWithUrls: canSeeEvidence ? sharedEvidenceWithUrls : undefined,
+        videoProofs: canSeeEvidence ? videoProofs : undefined,
         videoProofUrls,
         verifiedSkillProofs,
         matchExplanation,

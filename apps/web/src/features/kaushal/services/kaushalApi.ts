@@ -23,6 +23,9 @@ import {
   AssessorOutcome,
   AssessorQueueItemDTO,
   AttemptSubmitResponse,
+  CaptureChallengeDTO,
+  ClaimVideoProofSubmitResponse,
+  ClaimVideoUploadUrlResponse,
   CompensationUnit,
   EmployerAccountDTO,
   EvidenceMediaType,
@@ -42,11 +45,13 @@ import {
   ProvenanceState,
   ShareGrantScope,
   SkillClaimDTO,
+  SkillClaimType,
   SupportedLanguage,
+  VideoCaptureSource,
   WorkEngagementRecordDTO,
+  WorkerAvailabilityStatus,
   WorkLensGuideInput,
   WorkLensGuideResult,
-  WorkerAvailabilityStatus,
   WorkerJobMatchDTO,
 } from '../types';
 
@@ -172,10 +177,11 @@ export async function getSkillPassport(params: {
 export async function addSkillClaim(input: {
   accountId?: string;
   workerProfileId?: string;
-  tradeCode: string;
-  tradeName: string;
-  skillCode: string;
+  tradeCode?: string;
+  tradeName?: string;
+  skillCode?: string;
   skillTitle: string;
+  claimType?: SkillClaimType;
   selfDeclaredYears?: number;
   selfDescription?: string;
 }): Promise<SkillClaimDTO> {
@@ -187,6 +193,130 @@ export async function addSkillClaim(input: {
     },
     body: JSON.stringify(input),
   });
+}
+
+export async function requestVideoChallenge(params: {
+  accountId?: string;
+  workerProfileId?: string;
+}): Promise<CaptureChallengeDTO> {
+  return requestJson<CaptureChallengeDTO>('/workers/me/video-challenge', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...accountHeaders(params.accountId),
+    },
+    body: JSON.stringify(params),
+  });
+}
+
+export async function createClaimVideoUploadUrl(
+  claimId: string,
+  body: {
+    accountId?: string;
+    workerProfileId?: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    sha256Hash: string;
+    durationSec?: number;
+    captureSource?: VideoCaptureSource;
+    challengeCode?: string;
+  }
+): Promise<ClaimVideoUploadUrlResponse> {
+  const payload = {
+    accountId: body.accountId,
+    workerProfileId: body.workerProfileId,
+    mediaType: 'VIDEO' as const,
+    mimeType: body.mimeType || 'video/webm',
+    sha256Hash: body.sha256Hash,
+    sizeBytes: body.fileSizeBytes > 0 ? Math.round(body.fileSizeBytes) : undefined,
+    durationSec:
+      body.durationSec !== undefined && Number.isFinite(body.durationSec) && body.durationSec > 0
+        ? body.durationSec
+        : undefined,
+    captureSource: body.captureSource,
+    challengeCode: body.challengeCode?.trim() || undefined,
+  };
+  return requestJson<ClaimVideoUploadUrlResponse>(
+    `/workers/me/claims/${encodeURIComponent(claimId)}/upload-url`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...accountHeaders(body.accountId),
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function submitClaimVideoProof(
+  claimId: string,
+  body: {
+    accountId?: string;
+    workerProfileId?: string;
+    storageKey: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    sha256Hash: string;
+    perceptualHashes: string[];
+    durationSec?: number;
+    captureSource: VideoCaptureSource;
+    challengeCode: string;
+    challengeToken: string;
+    capturedAt?: string;
+  }
+): Promise<ClaimVideoProofSubmitResponse> {
+  const cleanHashes = body.perceptualHashes
+    .filter((h) => /^[0-9a-fA-F]{16}$/.test(h))
+    .slice(0, 12);
+
+  const payload = {
+    accountId: body.accountId,
+    workerProfileId: body.workerProfileId,
+    storageKey: body.storageKey,
+    mimeType: body.mimeType || 'video/webm',
+    sizeBytes: body.fileSizeBytes > 0 ? Math.round(body.fileSizeBytes) : undefined,
+    sha256Hash: body.sha256Hash,
+    perceptualHashes: cleanHashes.length > 0 ? cleanHashes : undefined,
+    durationSec:
+      body.durationSec !== undefined && Number.isFinite(body.durationSec) && body.durationSec > 0
+        ? body.durationSec
+        : undefined,
+    captureSource: body.captureSource,
+    challengeCode: body.challengeCode.trim() || undefined,
+    challengeToken: body.challengeToken.trim() || undefined,
+    capturedAt: body.capturedAt,
+  };
+
+  return requestJson<ClaimVideoProofSubmitResponse>(
+    `/workers/me/claims/${encodeURIComponent(claimId)}/video-proof`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...accountHeaders(body.accountId),
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export async function uploadBinaryToSignedUrl(
+  uploadUrl: string,
+  file: Blob,
+  mimeType: string
+): Promise<void> {
+  if (!uploadUrl.startsWith('http://') && !uploadUrl.startsWith('https://')) {
+    return;
+  }
+  const res = await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': mimeType || file.type || 'application/octet-stream' },
+    body: file,
+  });
+  if (!res.ok) {
+    throw new KaushalApiError(`Media upload failed with HTTP ${res.status}`, res.status);
+  }
 }
 
 export async function addLearningRecord(input: {
@@ -282,17 +412,11 @@ export async function uploadMediaToSignedUrl(
   if (uploadInfo.provider !== 'SUPABASE_STORAGE') {
     return;
   }
-  if (!uploadInfo.uploadUrl.startsWith('http://') && !uploadInfo.uploadUrl.startsWith('https://')) {
-    return;
-  }
-  const res = await fetch(uploadInfo.uploadUrl, {
-    method: 'PUT',
-    headers: { 'Content-Type': blob.type || 'application/octet-stream' },
-    body: blob,
-  });
-  if (!res.ok) {
-    throw new KaushalApiError(`Media upload failed with HTTP ${res.status}`, res.status);
-  }
+  await uploadBinaryToSignedUrl(
+    uploadInfo.uploadUrl,
+    blob,
+    blob.type || 'application/octet-stream'
+  );
 }
 
 export async function submitAttemptForReview(

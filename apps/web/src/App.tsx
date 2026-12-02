@@ -46,7 +46,9 @@ const AppContent: React.FC = () => {
   const location = useLocation();
   const isFullViewportRoute =
     location.pathname.startsWith('/app/reader') ||
-    location.pathname.startsWith('/app/village-builder');
+    location.pathname.startsWith('/app/village-builder') ||
+    location.pathname.startsWith('/kaushal/passport') ||
+    location.pathname.startsWith('/kaushal/employer');
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FBFAF9] text-[#352F2A]">
