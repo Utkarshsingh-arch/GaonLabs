@@ -32,6 +32,7 @@ import {
 import {
   CompensationUnit,
   EmployerAccountDTO,
+  EmployerVideoProofDTO,
   JobApplicationStatus,
   JobPostingDTO,
   KaushalApplicantPacketDTO,
@@ -47,6 +48,8 @@ import {
   ProvenanceBadge,
   resolveKaushalIdentity,
   StepTimestampIcon,
+  VideoCaptureSourcePill,
+  VideoVerificationBadge,
 } from '../components/kaushalUi';
 
 interface SpeechRecognitionAlternativeLike {
@@ -741,12 +744,33 @@ export const EmployerPortalPage: React.FC = () => {
                         applicants.map((packet) => {
                           const app = packet.application;
                           const engagement = engagementsByAppId[app.id];
+                          const claimById = new Map(
+                            packet.sharedSkillClaims.map((claim) => [claim.id, claim])
+                          );
                           const videoEvidences = (packet.sharedEvidenceWithUrls ?? []).filter(
                             (ev) => ev.mediaType === 'VIDEO'
                           );
                           const otherEvidences = (packet.sharedEvidenceWithUrls ?? []).filter(
                             (ev) => ev.mediaType !== 'VIDEO'
                           );
+                          const hasEvidenceGrant =
+                            packet.sharedEvidenceWithUrls !== undefined ||
+                            packet.videoProofs !== undefined;
+                          const videoProofList: EmployerVideoProofDTO[] =
+                            packet.videoProofs ??
+                            videoEvidences.map((ev) => ({
+                              assetId: ev.id,
+                              skillClaimId: ev.skillClaimId,
+                              stepId: ev.stepId,
+                              playbackUrl: ev.playbackUrl,
+                              playbackProvider: ev.playbackProvider,
+                              mimeType: ev.mimeType,
+                              durationSec: ev.durationSec,
+                              sha256Hash: ev.sha256Hash,
+                              syncState: ev.syncState,
+                              captureSource: ev.captureSource,
+                              verificationReport: ev.verificationReport,
+                            }));
 
                           return (
                             <article key={app.id} className="skillup-card p-6 space-y-5">
@@ -803,52 +827,87 @@ export const EmployerPortalPage: React.FC = () => {
                                   <span>Video-Based Proof</span>
                                 </h4>
 
-                                {packet.sharedEvidenceWithUrls === undefined ? (
+                                {!hasEvidenceGrant ? (
                                   <div className="p-3 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
                                     Applicant did not grant video/evidence preview permission in this ShareGrant.
                                   </div>
-                                ) : videoEvidences.length === 0 && otherEvidences.length === 0 ? (
+                                ) : videoProofList.length === 0 && otherEvidences.length === 0 ? (
                                   <div className="p-3 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
-                                    No uploaded evidence videos on this worker&apos;s attempts yet.
+                                    No uploaded evidence videos on this worker&apos;s skill claims or attempts yet.
                                   </div>
                                 ) : (
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    {videoEvidences.map((ev) => {
-                                      const videoBroken = Boolean(brokenVideoIds[ev.id]);
+                                    {videoProofList.map((vp) => {
+                                      const videoBroken = Boolean(brokenVideoIds[vp.assetId]);
+                                      const linkedClaim = vp.skillClaimId
+                                        ? claimById.get(vp.skillClaimId)
+                                        : undefined;
+                                      const durationText =
+                                        vp.durationSec !== undefined && vp.durationSec > 0
+                                          ? ` (${vp.durationSec.toFixed(1)}s)`
+                                          : '';
+                                      const proofHeading = linkedClaim
+                                        ? `Skill Proof: ${linkedClaim.skillTitle}${durationText}`
+                                        : getStepTimestampLabel(vp.stepId, vp.durationSec);
+
                                       return (
                                         <div
-                                          key={ev.id}
-                                          className="p-3.5 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] space-y-2"
+                                          key={vp.assetId}
+                                          className="p-3.5 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] space-y-2.5"
                                         >
                                           <div className="flex items-center justify-between gap-2 text-xs">
-                                            <span className="inline-flex items-center gap-1.5 font-bold text-[#352F2A] capitalize">
+                                            <span className="inline-flex items-center gap-1.5 font-bold text-[#352F2A]">
                                               <StepTimestampIcon />
-                                              {getStepTimestampLabel(ev.stepId, ev.durationSec)}
+                                              <span className={linkedClaim ? '' : 'capitalize'}>
+                                                {proofHeading}
+                                              </span>
                                             </span>
-                                            <span className="text-[10px] font-mono text-[#636160]">
-                                              {ev.syncState}
+                                            <span className="text-[10px] font-mono text-[#636160] shrink-0">
+                                              {vp.syncState}
                                             </span>
                                           </div>
+
+                                          {vp.verificationReport ? (
+                                            <VideoVerificationBadge
+                                              report={vp.verificationReport}
+                                              captureSource={vp.captureSource}
+                                              showDetails
+                                            />
+                                          ) : (
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                              <VideoCaptureSourcePill
+                                                source={vp.captureSource ?? 'FILE_UPLOAD'}
+                                              />
+                                              <span className="text-[10px] font-semibold text-[#636160]">
+                                                No automated fingerprint report attached
+                                              </span>
+                                            </div>
+                                          )}
 
                                           {!videoBroken ? (
                                             <video
                                               controls
-                                              src={ev.playbackUrl}
+                                              src={vp.playbackUrl}
                                               onError={() =>
-                                                setBrokenVideoIds((p) => ({ ...p, [ev.id]: true }))
+                                                setBrokenVideoIds((p) => ({
+                                                  ...p,
+                                                  [vp.assetId]: true,
+                                                }))
                                               }
                                               className="w-full rounded-xl bg-black max-h-44"
                                             />
                                           ) : (
                                             <div className="p-3 rounded-xl bg-white border border-dashed border-[#D9D6D0] text-[11px] text-[#636160]">
-                                              Signed Video URL ({ev.playbackProvider})
+                                              Signed Video URL ({vp.playbackProvider})
                                             </div>
                                           )}
 
                                           <div className="flex items-center justify-between text-[10px] font-mono text-[#636160]">
-                                            <span className="truncate">SHA-256: {ev.sha256Hash.slice(0, 14)}...</span>
+                                            <span className="truncate">
+                                              SHA-256: {vp.sha256Hash.slice(0, 14)}...
+                                            </span>
                                             <a
-                                              href={ev.playbackUrl}
+                                              href={vp.playbackUrl}
                                               target="_blank"
                                               rel="noreferrer"
                                               className="inline-flex items-center gap-1 text-[#FA9C4D] font-bold hover:underline shrink-0"
@@ -947,6 +1006,11 @@ export const EmployerPortalPage: React.FC = () => {
                                         className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FBFAF9] border border-[#EFECE6] text-[11px]"
                                       >
                                         <span className="font-bold text-[#352F2A]">{claim.skillTitle}</span>
+                                        {(claim.proofVideos?.length ?? 0) > 0 && (
+                                          <span className="px-1.5 py-0.5 rounded-full bg-[#FFEEDD] text-[#D47220] text-[10px] font-bold">
+                                            {claim.proofVideos!.length} video
+                                          </span>
+                                        )}
                                         <ProvenanceBadge state={claim.provenanceState} />
                                       </div>
                                     ))}

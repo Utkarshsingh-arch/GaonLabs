@@ -6,11 +6,13 @@ import type {
   AssessorCriterionEvaluation,
   AssessorDecisionDTO,
   AssessorOutcome,
+  CaptureChallengeDTO,
   CompensationUnit,
   CredentialStatus,
   CredentialVerificationResultDTO,
   EmployerAccountDTO,
   EmployerApplicantPacketDTO,
+  EmployerVideoProofDTO,
   EvidenceAssetDTO,
   EvidenceMediaType,
   EvidenceSyncState,
@@ -30,9 +32,14 @@ import type {
   SharedEvidenceSummaryDTO,
   SharedWorkerSummaryDTO,
   SkillClaimDTO,
+  SkillClaimType,
   SupportedLanguage,
   TaskManifestDTO,
   TaskStepDefinition,
+  VideoCaptureSource,
+  VideoGenuinenessVerdict,
+  VideoVerificationReportDTO,
+  VideoVerificationSignalDTO,
   WorkEngagementRecordDTO,
   WorkerAvailabilityStatus,
 } from '@gaonlab/shared-types';
@@ -45,11 +52,13 @@ export type {
   AssessorCriterionEvaluation,
   AssessorDecisionDTO,
   AssessorOutcome,
+  CaptureChallengeDTO,
   CompensationUnit,
   CredentialStatus,
   CredentialVerificationResultDTO,
   EmployerAccountDTO,
   EmployerApplicantPacketDTO,
+  EmployerVideoProofDTO,
   EvidenceAssetDTO,
   EvidenceMediaType,
   EvidenceSyncState,
@@ -69,9 +78,14 @@ export type {
   SharedEvidenceSummaryDTO,
   SharedWorkerSummaryDTO,
   SkillClaimDTO,
+  SkillClaimType,
   SupportedLanguage,
   TaskManifestDTO,
   TaskStepDefinition,
+  VideoCaptureSource,
+  VideoGenuinenessVerdict,
+  VideoVerificationReportDTO,
+  VideoVerificationSignalDTO,
   WorkEngagementRecordDTO,
   WorkerAvailabilityStatus,
 };
@@ -213,6 +227,21 @@ export interface EvidenceUploadUrlResponse {
   storageKey: string;
   expiresAt: string;
   provider: 'SUPABASE_STORAGE' | 'LOCAL_DEMO_FALLBACK';
+}
+
+export interface ClaimVideoUploadUrlResponse {
+  skillClaimId: string;
+  uploadUrl: string;
+  bucket: string;
+  storageKey: string;
+  expiresAt: string;
+  provider: 'SUPABASE_STORAGE' | 'LOCAL_DEMO_FALLBACK';
+  token?: string;
+}
+
+export interface ClaimVideoProofSubmitResponse {
+  asset: EvidenceAssetDTO;
+  verificationReport: VideoVerificationReportDTO;
 }
 
 export interface AttemptSubmitResponse {

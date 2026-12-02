@@ -1,5 +1,8 @@
 import React from 'react';
 import {
+  AlertCircle,
+  AlertTriangle,
+  Camera,
   CheckCircle2,
   Clock,
   CloudUpload,
@@ -7,13 +10,21 @@ import {
   FileCheck2,
   HardDrive,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
+  Upload,
   UserCheck,
-  AlertCircle,
 } from 'lucide-react';
 import { DEMO_PROFILES, getDemoSession } from '../../../services/demoAuth';
 import { DemoProfile } from '../../../types';
-import { CompensationUnit, KaushalSyncStatus, ProvenanceState } from '../types';
+import {
+  CompensationUnit,
+  KaushalSyncStatus,
+  ProvenanceState,
+  VideoCaptureSource,
+  VideoGenuinenessVerdict,
+  VideoVerificationReportDTO,
+} from '../types';
 
 export interface KaushalSessionIdentity {
   accountId: string;
@@ -205,3 +216,122 @@ export function getStepTimestampLabel(stepId?: string, durationSec?: number): st
 }
 
 export const StepTimestampIcon: React.FC = () => <Clock className="w-3.5 h-3.5 text-[#FA9C4D]" />;
+
+interface VideoVerdictMeta {
+  label: string;
+  badgeClass: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const VIDEO_VERDICT_META: Record<VideoGenuinenessVerdict, VideoVerdictMeta> = {
+  HIGH_CONFIDENCE_ORIGINAL: {
+    label: 'High Confidence Original',
+    badgeClass: 'bg-[#CEECDA] text-[#389461] border-[#A1DCB9]',
+    icon: ShieldCheck,
+  },
+  NEEDS_ASSESSOR_REVIEW: {
+    label: 'Needs Assessor Review',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+    icon: AlertTriangle,
+  },
+  FLAGGED_DUPLICATE_OR_SYNTHETIC: {
+    label: 'Duplicate / Flagged',
+    badgeClass: 'bg-[#FFE2E2] text-[#E5484D] border-[#FFD0D0]',
+    icon: ShieldAlert,
+  },
+};
+
+export const VideoCaptureSourcePill: React.FC<{ source: VideoCaptureSource }> = ({ source }) => {
+  const isLive = source === 'LIVE_CAMERA';
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+        isLive
+          ? 'bg-[#FFEEDD] text-[#D47220] border-[#FFD9B8]'
+          : 'bg-[#FAF5EF] text-[#636160] border-[#D9D6D0]'
+      }`}
+    >
+      {isLive ? <Camera className="w-3 h-3 shrink-0" /> : <Upload className="w-3 h-3 shrink-0" />}
+      <span>{isLive ? 'LIVE_CAMERA' : 'FILE_UPLOAD'}</span>
+    </span>
+  );
+};
+
+export const VideoVerificationBadge: React.FC<{
+  report: VideoVerificationReportDTO;
+  captureSource?: VideoCaptureSource;
+  showDetails?: boolean;
+  className?: string;
+}> = ({ report, captureSource, showDetails = false, className = '' }) => {
+  const meta = VIDEO_VERDICT_META[report.verdict];
+  const Icon = meta.icon;
+  const resolvedSource = captureSource ?? report.captureSource;
+  const notableFlags = report.metadataFlags.filter(
+    (flag) => flag !== 'METADATA_CLEAN' && flag !== 'FFPROBE_UNAVAILABLE'
+  );
+  const warningSignals = report.signals.filter((s) => s.severity !== 'INFO');
+
+  return (
+    <div className={`space-y-1.5 ${className}`}>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${meta.badgeClass}`}
+        >
+          <Icon className="w-3 h-3 shrink-0" />
+          <span>{meta.label}</span>
+          <span className="opacity-75">•</span>
+          <span>Originality Score: {report.score}/100</span>
+        </span>
+        <VideoCaptureSourcePill source={resolvedSource} />
+        {report.challengeMatched && (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F2FAF5] text-[#389461] border border-[#CEECDA]">
+            Code {report.challengeCode} matched
+          </span>
+        )}
+      </div>
+
+      {showDetails && (
+        <div className="space-y-1">
+          {(report.exactDuplicateOfAssetId ||
+            report.perceptualMatchAssetId ||
+            notableFlags.length > 0) && (
+            <div className="flex flex-wrap gap-1">
+              {report.exactDuplicateOfAssetId && (
+                <span className="px-2 py-0.5 rounded-full bg-[#FFE2E2] border border-[#FFD0D0] text-[10px] font-mono font-bold text-[#E5484D]">
+                  SHA-256 Duplicate ({report.exactDuplicateOfAssetId.slice(0, 8)})
+                </span>
+              )}
+              {report.perceptualMatchAssetId && (
+                <span className="px-2 py-0.5 rounded-full bg-[#FFE2E2] border border-[#FFD0D0] text-[10px] font-mono font-bold text-[#E5484D]">
+                  dHash Match (dist {report.perceptualHammingDistance ?? '?'}/64, #
+                  {report.perceptualMatchAssetId.slice(0, 8)})
+                </span>
+              )}
+              {notableFlags.map((flag) => (
+                <span
+                  key={flag}
+                  className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-mono font-bold text-amber-800"
+                >
+                  {flag}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {warningSignals.length > 0 && (
+            <ul className="space-y-0.5 text-[11px] text-[#636160]">
+              {warningSignals.map((sig) => (
+                <li
+                  key={sig.code}
+                  className={sig.severity === 'FLAG' ? 'text-[#E5484D] font-semibold' : 'text-amber-800'}
+                >
+                  [{sig.code}] {sig.message}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

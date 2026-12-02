@@ -1137,6 +1137,7 @@ model SkillClaim {
   tradeName            String
   skillCode            String
   skillTitle           String
+  claimType            String          @default("CUSTOM_MANUAL")
   selfDeclaredYears    Float?
   selfDescription      String?         @db.Text
   provenanceState      ProvenanceState @default(SELF_CLAIMED)
@@ -1147,6 +1148,7 @@ model SkillClaim {
 
   workerProfile      AdultWorkerProfile  @relation(fields: [workerProfileId], references: [id], onDelete: Cascade)
   assessmentAttempts AssessmentAttempt[]
+  evidenceAssets     EvidenceAsset[]
   credentials        CredentialRecord[]
 
   @@unique([workerProfileId, tradeCode, skillCode])
@@ -1236,27 +1238,33 @@ model AssessmentAttempt {
 }
 
 model EvidenceAsset {
-  id            String            @id @default(uuid())
-  attemptId     String
-  clientAssetId String?           @unique
-  stepId        String?
-  mediaType     EvidenceMediaType
-  storageKey    String
-  sha256Hash    String
-  challengeCode String
-  mimeType      String
-  sizeBytes     Int?
-  durationSec   Float?
-  syncState     EvidenceSyncState @default(PENDING_UPLOAD)
-  capturedAt    DateTime?
-  uploadedAt    DateTime?
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  id                 String            @id @default(uuid())
+  attemptId          String?
+  skillClaimId       String?
+  clientAssetId      String?           @unique
+  stepId             String?
+  mediaType          EvidenceMediaType
+  storageKey         String
+  sha256Hash         String
+  challengeCode      String
+  mimeType           String
+  sizeBytes          Int?
+  durationSec        Float?
+  captureSource      String            @default("FILE_UPLOAD")
+  perceptualHashes   Json?
+  verificationReport Json?
+  syncState          EvidenceSyncState @default(PENDING_UPLOAD)
+  capturedAt         DateTime?
+  uploadedAt         DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 
-  attempt        AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  attempt        AssessmentAttempt? @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  skillClaim     SkillClaim?        @relation(fields: [skillClaimId], references: [id], onDelete: SetNull)
   aiObservations AIObservation[]
 
   @@index([attemptId])
+  @@index([skillClaimId])
   @@index([syncState])
   @@index([sha256Hash])
 }

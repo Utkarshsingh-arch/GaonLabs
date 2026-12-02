@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Video,
   Wrench,
   X,
 } from 'lucide-react';
@@ -41,7 +42,9 @@ import {
   KaushalTaskManifest,
   LocalAttemptRecord,
   ShareGrantScope,
+  SkillClaimDTO,
   SupportedLanguage,
+  VideoVerificationReportDTO,
   WorkerAvailabilityStatus,
   WorkerJobMatchDTO,
 } from '../types';
@@ -51,7 +54,22 @@ import {
   KaushalSyncBadge,
   ProvenanceBadge,
   resolveKaushalIdentity,
+  VideoCaptureSourcePill,
+  VideoVerificationBadge,
 } from '../components/kaushalUi';
+import { VideoProofRecorderModal } from '../components/VideoProofRecorderModal';
+
+const TRADE_CATEGORY_OPTIONS = [
+  { code: 'GENERAL', name: 'General / Custom' },
+  { code: 'ELECTRICAL', name: 'Electrical' },
+  { code: 'PLUMBING', name: 'Plumbing' },
+  { code: 'SOLAR', name: 'Solar PV' },
+  { code: 'CARPENTRY', name: 'Carpentry' },
+  { code: 'MASONRY', name: 'Masonry' },
+  { code: 'TAILORING', name: 'Tailoring & Apparel' },
+  { code: 'WELDING', name: 'Welding & Fabrication' },
+  { code: 'AGRI_TECH', name: 'Agriculture Equipment' },
+] as const;
 
 export const KaushalPassportPage: React.FC = () => {
   const identity = useMemo(() => resolveKaushalIdentity('ADULT_WORKER'), []);
@@ -67,15 +85,14 @@ export const KaushalPassportPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
 
-  // Add Self-Claim form state
+  // Add Self-Claim form state (free-text manual skill entry)
   const [showClaimForm, setShowClaimForm] = useState<boolean>(false);
-  const [claimTradeCode, setClaimTradeCode] = useState<string>('ELECTRICAL');
-  const [claimTradeName, setClaimTradeName] = useState<string>('Electrical');
-  const [claimSkillCode, setClaimSkillCode] = useState<string>('elec-earthing-testing');
-  const [claimSkillTitle, setClaimSkillTitle] = useState<string>('Domestic Earthing Resistance & Testing');
-  const [claimYears, setClaimYears] = useState<string>('2');
+  const [claimTradeCode, setClaimTradeCode] = useState<string>('GENERAL');
+  const [claimSkillTitle, setClaimSkillTitle] = useState<string>('');
+  const [claimYears, setClaimYears] = useState<string>('');
   const [claimDesc, setClaimDesc] = useState<string>('');
   const [isSubmittingClaim, setIsSubmittingClaim] = useState<boolean>(false);
+  const [videoModalClaim, setVideoModalClaim] = useState<SkillClaimDTO | null>(null);
 
   // Job match inspection
   const [matchByJobId, setMatchByJobId] = useState<Record<string, WorkerJobMatchDTO | null>>({});
@@ -166,23 +183,36 @@ export const KaushalPassportPage: React.FC = () => {
 
   const handleCreateSelfClaim = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!passport) return;
+    if (!passport || !claimSkillTitle.trim()) return;
     setIsSubmittingClaim(true);
     setErrorMessage(null);
     try {
+      const selectedTrade =
+        TRADE_CATEGORY_OPTIONS.find((opt) => opt.code === claimTradeCode) ??
+        TRADE_CATEGORY_OPTIONS[0];
+      const parsedYears = claimYears.trim() ? Number(claimYears) : undefined;
+
       await addSkillClaim({
         accountId: identity.accountId,
         workerProfileId: passport.workerProfile.id,
-        tradeCode: claimTradeCode,
-        tradeName: claimTradeName,
-        skillCode: claimSkillCode.trim(),
+        tradeCode: selectedTrade.code === 'GENERAL' ? undefined : selectedTrade.code,
+        tradeName: selectedTrade.code === 'GENERAL' ? undefined : selectedTrade.name,
         skillTitle: claimSkillTitle.trim(),
-        selfDeclaredYears: claimYears ? Number(claimYears) : undefined,
+        claimType: 'CUSTOM_MANUAL',
+        selfDeclaredYears:
+          parsedYears !== undefined && Number.isFinite(parsedYears) && parsedYears >= 0
+            ? parsedYears
+            : undefined,
         selfDescription: claimDesc.trim() || undefined,
       });
       setShowClaimForm(false);
+      setClaimSkillTitle('');
+      setClaimTradeCode('GENERAL');
+      setClaimYears('');
       setClaimDesc('');
-      setBannerMessage('Self-claimed skill added. Complete a Task Card to verify it with an assessor.');
+      setBannerMessage(
+        'Skill added to your passport. Click "Add Video Proof" on the skill card to record live proof-of-work.'
+      );
       await loadData();
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'Failed to save self-claim');
@@ -696,64 +726,60 @@ export const KaushalPassportPage: React.FC = () => {
                     className="p-4 rounded-2xl bg-[#FAF5EF] border border-[#EFECE6] space-y-3"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Trade</label>
-                        <select
-                          value={claimTradeCode}
-                          onChange={(e) => {
-                            const code = e.target.value;
-                            setClaimTradeCode(code);
-                            setClaimTradeName(
-                              code === 'ELECTRICAL' ? 'Electrical' : code === 'PLUMBING' ? 'Plumbing' : 'Solar'
-                            );
-                          }}
-                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl"
-                        >
-                          <option value="ELECTRICAL">Electrical</option>
-                          <option value="PLUMBING">Plumbing</option>
-                          <option value="SOLAR">Solar PV</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Years Experience</label>
-                        <input
-                          type="number"
-                          min={0}
-                          max={50}
-                          value={claimYears}
-                          onChange={(e) => setClaimYears(e.target.value)}
-                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Skill Code</label>
-                        <input
-                          type="text"
-                          required
-                          value={claimSkillCode}
-                          onChange={(e) => setClaimSkillCode(e.target.value)}
-                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl font-mono"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Skill Title</label>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">
+                          Skill Name *
+                        </label>
                         <input
                           type="text"
                           required
                           value={claimSkillTitle}
                           onChange={(e) => setClaimSkillTitle(e.target.value)}
-                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl"
+                          placeholder="e.g. Solar Water Pump Wiring, Tailoring, Bricklaying, Motor Rewinding..."
+                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">
+                          Trade / Category (Optional)
+                        </label>
+                        <select
+                          value={claimTradeCode}
+                          onChange={(e) => setClaimTradeCode(e.target.value)}
+                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
+                        >
+                          {TRADE_CATEGORY_OPTIONS.map((opt) => (
+                            <option key={opt.code} value={opt.code}>
+                              {opt.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#352F2A] mb-1">
+                          Years of Experience (Optional)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={60}
+                          value={claimYears}
+                          onChange={(e) => setClaimYears(e.target.value)}
+                          placeholder="e.g. 2"
+                          className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#352F2A] mb-1">Work Notes</label>
-                      <input
-                        type="text"
+                      <label className="block text-[11px] font-bold text-[#352F2A] mb-1">
+                        Practical Description (Optional)
+                      </label>
+                      <textarea
+                        rows={2}
                         value={claimDesc}
                         onChange={(e) => setClaimDesc(e.target.value)}
-                        placeholder="e.g. House wiring and earthing checks in Maddur taluk"
-                        className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl"
+                        placeholder="Describe the work you perform, tools you use, and safety checks you follow..."
+                        className="w-full px-3 py-2 text-xs bg-white border border-[#EFECE6] rounded-xl text-[#352F2A] focus:outline-none focus:border-[#FA9C4D]"
                       />
                     </div>
                     <div className="flex justify-end gap-2">
@@ -769,32 +795,96 @@ export const KaushalPassportPage: React.FC = () => {
                         disabled={isSubmittingClaim}
                         className="px-4 py-1.5 rounded-xl bg-[#FA9C4D] hover:bg-[#EB8833] text-white text-xs font-bold"
                       >
-                        {isSubmittingClaim ? 'Saving...' : 'Save Self-Claim'}
+                        {isSubmittingClaim ? 'Saving...' : 'Save Skill Claim'}
                       </button>
                     </div>
                   </form>
                 )}
 
                 {passport?.selfClaims.length ? (
-                  <div className="space-y-2.5">
-                    {passport.selfClaims.map((claim) => (
-                      <div
-                        key={claim.id}
-                        className="p-3.5 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
-                      >
-                        <div>
-                          <div className="text-xs font-extrabold text-[#352F2A]">{claim.skillTitle}</div>
-                          <div className="text-[11px] text-[#636160]">
-                            {claim.tradeName} •{' '}
-                            {claim.selfDeclaredYears !== undefined
-                              ? `${claim.selfDeclaredYears} yr(s) self-declared`
-                              : 'Self-declared'}
-                            {claim.selfDescription ? ` — ${claim.selfDescription}` : ''}
+                  <div className="space-y-3">
+                    {passport.selfClaims.map((claim) => {
+                      const proofVideos = claim.proofVideos ?? [];
+                      return (
+                        <div
+                          key={claim.id}
+                          className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] space-y-3"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-extrabold text-[#352F2A]">
+                                  {claim.skillTitle}
+                                </span>
+                                {claim.claimType === 'CUSTOM_MANUAL' && (
+                                  <span className="px-2 py-0.5 rounded-full bg-[#FAF5EF] border border-[#EFECE6] text-[10px] font-bold text-[#636160]">
+                                    Custom Skill
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-[#636160]">
+                                {claim.tradeName} •{' '}
+                                {claim.selfDeclaredYears !== undefined
+                                  ? `${claim.selfDeclaredYears} yr(s) self-declared`
+                                  : 'Self-declared'}
+                                {claim.selfDescription ? ` — ${claim.selfDescription}` : ''}
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                              <ProvenanceBadge state={claim.provenanceState} />
+                              <button
+                                type="button"
+                                onClick={() => setVideoModalClaim(claim)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FA9C4D] hover:bg-[#EB8833] text-white text-[11px] font-bold transition"
+                              >
+                                <Video className="w-3.5 h-3.5" />
+                                <span>Add Video Proof</span>
+                              </button>
+                            </div>
                           </div>
+
+                          {proofVideos.length > 0 && (
+                            <div className="space-y-2 pt-2 border-t border-[#EFECE6]">
+                              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#636160]">
+                                Attached Video Proofs ({proofVideos.length})
+                              </div>
+                              {proofVideos.map((video) => (
+                                <div
+                                  key={video.id}
+                                  className="p-2.5 rounded-xl bg-white border border-[#EFECE6] space-y-1.5"
+                                >
+                                  {video.verificationReport ? (
+                                    <VideoVerificationBadge
+                                      report={video.verificationReport}
+                                      captureSource={video.captureSource}
+                                      showDetails
+                                    />
+                                  ) : (
+                                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                                      <VideoCaptureSourcePill
+                                        source={video.captureSource ?? 'FILE_UPLOAD'}
+                                      />
+                                      <span className="font-mono text-[#636160]">
+                                        Challenge {video.challengeCode} • {video.syncState}
+                                      </span>
+                                    </div>
+                                  )}
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-[#636160]">
+                                    <span>SHA-256: {video.sha256Hash.slice(0, 14)}...</span>
+                                    <span>
+                                      {video.durationSec !== undefined
+                                        ? `${video.durationSec.toFixed(1)}s • `
+                                        : ''}
+                                      {formatShortDate(video.uploadedAt ?? video.createdAt)}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
                         </div>
-                        <ProvenanceBadge state={claim.provenanceState} />
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="p-4 rounded-2xl bg-[#FBFAF9] border border-[#EFECE6] text-xs text-[#636160]">
@@ -1113,6 +1203,21 @@ export const KaushalPassportPage: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {videoModalClaim && (
+        <VideoProofRecorderModal
+          isOpen={Boolean(videoModalClaim)}
+          claim={videoModalClaim}
+          accountId={identity.accountId}
+          onClose={() => setVideoModalClaim(null)}
+          onSuccess={(report: VideoVerificationReportDTO) => {
+            setBannerMessage(
+              `Video proof attached (${report.verdict.replace(/_/g, ' ')}, Originality Score ${report.score}/100).`
+            );
+            void loadData();
+          }}
+        />
       )}
     </div>
   );
