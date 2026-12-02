@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agentic AI - Engineering Masterclass: Learn by Examples</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+
+    <script>
+        const savedTheme = localStorage.getItem('rust-book-theme') || localStorage.getItem('agentic-ai-theme');
+        if (savedTheme) {
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Table of Contents -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Agentic AI Course</h2>
+            </div>
+            <div class="sidebar-content">
+                <ul class="toc">
+                    <li class="active"><a href="index.html">Course Overview</a></li>
+                    
+                    <li><a href="day_01.html">Day 1: Python Fundamentals</a></li>
+                    <li><a href="day_02.html">Day 2: The AI Landscape</a></li>
+                    <li><a href="day_03.html">Day 3: LLM & Prompting Basics</a></li>
+                    <li><a href="day_04.html">Day 4: Advanced Prompting & Training</a></li>
+                    <li class="disabled"><a href="day_05.html">Day 5: LLM Specialist Behavior</a></li>
+                    <li class="disabled"><a href="day_06.html">Day 6: Tool Execution</a></li>
+                    <li class="disabled"><a href="day_07.html">Day 7: Repeatable Processes</a></li>
+                    <li class="disabled"><a href="day_08.html">Day 8: Project: AI Problem Solver</a></li>
+
+                    <li class="disabled"><a href="day_09.html">Day 9: Agentic Mindset</a></li>
+                    <li class="disabled"><a href="day_10.html">Day 10: Tool Selection (ReAct)</a></li>
+                    <li class="disabled"><a href="day_11.html">Day 11: Intro to RAG Pipelines</a></li>
+                    <li class="disabled"><a href="day_12.html">Day 12: Improving Retrieval Quality</a></li>
+                    <li class="disabled"><a href="day_13.html">Day 13: LangChain Abstractions</a></li>
+                    <li class="disabled"><a href="day_14.html">Day 14: n8n Visual Automation</a></li>
+                    <li class="disabled"><a href="day_15.html">Day 15: RAG + Tools</a></li>
+                    <li class="disabled"><a href="day_16.html">Day 16: Project: Company Knowledge Agent</a></li>
+
+                    <li class="disabled"><a href="day_17.html">Day 17: LangGraph Fundamentals</a></li>
+                    <li class="disabled"><a href="day_18.html">Day 18: Agent Persistence & State</a></li>
+                    <li class="disabled"><a href="day_19.html">Day 19: Multi-Agent Systems</a></li>
+                    <li class="disabled"><a href="day_20.html">Day 20: Security & Guardrails</a></li>
+                    <li class="disabled"><a href="day_21.html">Day 21: UI & Productionization</a></li>
+                    <li class="disabled"><a href="day_22.html">Day 22: Shipping Real Agents</a></li>
+                    <li class="disabled"><a href="day_23.html">Day 23: Project: Recoverable Agent</a></li>
+                    <li class="disabled"><a href="day_24.html">Day 24: Capstone: Automotive Agent</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-nav" id="top-nav">
+                <!-- Left Nav (Hamburger) -->
+                <div class="nav-left">
+                    <button class="menu-toggle" aria-label="Toggle Menu" title="Toggle Navigation Sidebar">
+                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                
+                <!-- Right Nav Actions -->
+                <div class="nav-actions">
+                    <div class="completeness-badge">
+                        Curriculum: <span>100% Ready</span>
+                    </div>
+                    <button id="theme-toggle" class="icon-btn" aria-label="Toggle Theme" title="Toggle Light/Dark Theme">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="Search" title="Quick Search (Ctrl + K)">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="Print" title="Print Lesson / Save PDF">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="GitHub" title="View GitHub Repository">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <article class="book-page" style="max-width: 960px;">
+                <!-- Hero Section -->
+                <div style="text-align: center; padding: 2.5rem 1rem 2rem; border-bottom: 1px solid var(--border-color); margin-bottom: 2.5rem;">
+                    <div style="display: inline-block; background-color: var(--accent-light); color: var(--accent); font-weight: 700; font-size: 0.85rem; padding: 0.35rem 1rem; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem; border: 1px solid var(--accent);">
+                        Professional Engineering Curriculum
+                    </div>
+                    <h1 style="font-size: 2.75rem; line-height: 1.2; margin-bottom: 1rem; letter-spacing: -0.02em;">
+                        Agentic AI Systems Engineering
+                    </h1>
+                    <p style="font-size: 1.2rem; color: var(--text-muted); max-width: 780px; margin: 0 auto 1.75rem; line-height: 1.6;">
+                        A rigorous, 24-day engineering blueprint for designing, testing, and shipping autonomous AI agents. Master deterministic state machines, LangGraph architectures, hybrid vector retrieval, and cyber-physical safety gates.
+                    </p>
+
+                    <!-- Quick Metrics Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin: 2rem 0; text-align: center;">
+                        <div style="background-color: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 1rem; border-radius: 8px;">
+                            <div style="font-size: 1.75rem; font-weight: 800; color: var(--accent); font-family: 'Outfit', sans-serif;">24</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Intensive Days</div>
+                        </div>
+                        <div style="background-color: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 1rem; border-radius: 8px;">
+                            <div style="font-size: 1.75rem; font-weight: 800; color: var(--accent); font-family: 'Outfit', sans-serif;">20+</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Production Projects</div>
+                        </div>
+                        <div style="background-color: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 1rem; border-radius: 8px;">
+                            <div style="font-size: 1.75rem; font-weight: 800; color: var(--accent); font-family: 'Outfit', sans-serif;">240</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Interactive MCQs</div>
+                        </div>
+                        <div style="background-color: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 1rem; border-radius: 8px;">
+                            <div style="font-size: 1.75rem; font-weight: 800; color: var(--accent); font-family: 'Outfit', sans-serif;">120</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Hands-on Labs</div>
+                        </div>
+                        <div style="background-color: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 1rem; border-radius: 8px;">
+                            <div style="font-size: 1.75rem; font-weight: 800; color: var(--accent); font-family: 'Outfit', sans-serif;">100%</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Typed Python 3.12</div>
+                        </div>
+                    </div>
+
+                    <!-- Module 1 Links -->
+                    <div style="font-weight: 700; color: var(--accent); font-size: 1.1rem; margin-top: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3rem; margin-bottom: 0.5rem;">
+                        Module 1: Agentic Engineering Foundations
+                    </div>
+                    <div style="display: grid; gap: 0.5rem;">
+                        <a href="day_01.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 1:</strong> Python Fundamentals for Agentic Workflows</span>
+                            <span class="plan-badge plan-badge-secondary">Session 1.0</span>
+                        </a>
+                        <a href="day_02.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 2:</strong> The AI Landscape: From Basic ML to LLMs</span>
+                            <span class="plan-badge plan-badge-secondary">Session 1.1</span>
+                        </a>
+                        <a href="day_03.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 3:</strong> What is an LLM Actually Doing Under the Hood?</span>
+                            <span class="plan-badge plan-badge-secondary">Session 1.2</span>
+                        </a>
+                        <a href="day_04.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 4:</strong> Prompt Engineering as Latent Programming</span>
+                            <span class="plan-badge plan-badge-secondary">Session 1.3</span>
+                        </a>
+                        <a href="day_05.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 5:</strong> Turning LLMs into Specialists: System Prompts & Schemas</span>
+                            <span class="plan-badge plan-badge-secondary">Session 1.4</span>
+                        </a>
+                        <a href="day_06.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 6:</strong> Executing Code & External Tools</span>
+                            <span class="plan-badge plan-badge-secondary">Session 1.5</span>
+                        </a>
+                        <a href="day_07.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 7:</strong> Deterministic Loops & Compound Reliability</span>
+                            <span class="plan-badge plan-badge-secondary">Session 1.6</span>
+                        </a>
+                        <a href="day_08.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--accent-light); border: 1px solid var(--accent); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 8:</strong> Capstone: Autonomous Problem Solver CLI</span>
+                            <span class="plan-badge plan-badge-primary">Capstone 1</span>
+                        </a>
+                    </div>
+
+                    <!-- Module 2 Links -->
+                    <div style="font-weight: 700; color: #10b981; font-size: 1.1rem; margin-top: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3rem; margin-bottom: 0.5rem;">
+                        Module 2: Autonomous Loops, Vector RAG & Workflow Engines
+                    </div>
+                    <div style="display: grid; gap: 0.5rem;">
+                        <a href="day_09.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 9:</strong> The Agentic Mindset: Autonomous Reasoning Loops (ReAct)</span>
+                            <span class="plan-badge plan-badge-secondary">Session 2.0</span>
+                        </a>
+                        <a href="day_10.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 10:</strong> Dynamic Tool Selection & Semantic Registries</span>
+                            <span class="plan-badge plan-badge-secondary">Session 2.1</span>
+                        </a>
+                        <a href="day_11.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 11:</strong> Introduction to Vector RAG Pipelines</span>
+                            <span class="plan-badge plan-badge-secondary">Session 2.2</span>
+                        </a>
+                        <a href="day_12.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 12:</strong> Improving Retrieval Quality: BM25 & Hybrid Search</span>
+                            <span class="plan-badge plan-badge-secondary">Session 2.3</span>
+                        </a>
+                        <a href="day_13.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 13:</strong> Framework Abstractions: LangChain Core & LCEL</span>
+                            <span class="plan-badge plan-badge-secondary">Session 2.4</span>
+                        </a>
+                        <a href="day_14.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 14:</strong> Visual Agentic Workflows with n8n</span>
+                            <span class="plan-badge plan-badge-secondary">Session 2.5</span>
+                        </a>
+                        <a href="day_15.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 15:</strong> Agentic RAG: Self-Correction & Multi-Hop Reasoning</span>
+                            <span class="plan-badge plan-badge-secondary">Session 2.6</span>
+                        </a>
+                        <a href="day_16.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--accent-light); border: 1px solid var(--accent); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 16:</strong> Capstone: Multi-Silo Enterprise Knowledge Agent</span>
+                            <span class="plan-badge plan-badge-primary">Capstone 2</span>
+                        </a>
+                    </div>
+
+                    <!-- Module 3 Links -->
+                    <div style="font-weight: 700; color: #f59e0b; font-size: 1.1rem; margin-top: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3rem; margin-bottom: 0.5rem;">
+                        Module 3: Multi-Agent Systems, LangGraph & Productionization
+                    </div>
+                    <div style="display: grid; gap: 0.5rem;">
+                        <a href="day_17.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 17:</strong> LangGraph Fundamentals: State & Cyclic Graphs</span>
+                            <span class="plan-badge plan-badge-secondary">Session 3.0</span>
+                        </a>
+                        <a href="day_18.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 18:</strong> Agent Persistence, Memory & State Management</span>
+                            <span class="plan-badge plan-badge-secondary">Session 3.1</span>
+                        </a>
+                        <a href="day_19.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 19:</strong> Multi-Agent Systems & Swarm Architectures</span>
+                            <span class="plan-badge plan-badge-secondary">Session 3.2</span>
+                        </a>
+                        <a href="day_20.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 20:</strong> Security, Guardrails & Defensive Engineering</span>
+                            <span class="plan-badge plan-badge-secondary">Session 3.3</span>
+                        </a>
+                        <a href="day_21.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 21:</strong> UI & Productionization: Streaming & Webhooks</span>
+                            <span class="plan-badge plan-badge-secondary">Session 3.4</span>
+                        </a>
+                        <a href="day_22.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 22:</strong> Shipping Real Agents: Testing, Eval & CI/CD</span>
+                            <span class="plan-badge plan-badge-secondary">Session 3.5</span>
+                        </a>
+                        <a href="day_23.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 23:</strong> Milestone Project: Self-Recovering Distributed Agent</span>
+                            <span class="plan-badge" style="background-color: #10b981; color: #fff;">Milestone</span>
+                        </a>
+                        <a href="day_24.html" style="text-decoration: none; padding: 0.75rem 1rem; background-color: rgba(239, 68, 68, 0.1); border: 1px solid #ef4444; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; color: var(--text-color);">
+                            <span><strong>Day 24:</strong> Grand Capstone: Cyber-Physical Automotive Diagnostic Assistant</span>
+                            <span class="plan-badge" style="background-color: #ef4444; color: #fff;">Grand Capstone</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Section: Reference Standards & Links -->
+                <div class="references-section">
+                    <h2>Seminal Literature, Standards & Resources</h2>
+                    <p class="references-intro">
+                        This textbook-grade curriculum is built upon peer-reviewed research, industry protocol specifications, and open-source standards:
+                    </p>
+
+                    <div class="reference-grid">
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">arXiv:2210.03629</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">NeurIPS 2022</span>
+                            </div>
+                            <h4>ReAct: Synergizing Reasoning and Acting</h4>
+                            <p>Yao et al.'s seminal paper establishing interleaved Thought, Action, and Observation execution loops in language models.</p>
+                            <a href="https://arxiv.org/abs/2210.03629" target="_blank" rel="noopener noreferrer" class="ref-link">Read arXiv Paper &rarr;</a>
+                        </div>
+
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">LangChain Org</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">Official Docs</span>
+                            </div>
+                            <h4>LangGraph Architecture & Checkpointing</h4>
+                            <p>Official technical specifications for LangGraph cyclic state graphs, checkpoint savers, and multi-agent coordination patterns.</p>
+                            <a href="https://langchain-ai.github.io/langgraph/" target="_blank" rel="noopener noreferrer" class="ref-link">Explore LangGraph Docs &rarr;</a>
+                        </div>
+
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">arXiv:2203.15556</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">DeepMind</span>
+                            </div>
+                            <h4>Training Compute-Optimal Large Language Models</h4>
+                            <p>Hoffmann et al.'s Chinchilla scaling law paper proving the equal scaling relationship between model parameters and training tokens.</p>
+                            <a href="https://arxiv.org/abs/2203.15556" target="_blank" rel="noopener noreferrer" class="ref-link">Read Chinchilla Paper &rarr;</a>
+                        </div>
+
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">SAE International</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">SAE J1979 / ISO 15031</span>
+                            </div>
+                            <h4>E/E Diagnostic Test Modes & OBD-II Standards</h4>
+                            <p>International engineering specifications for On-Board Diagnostics PID encoding, freeze frames, and Diagnostic Trouble Codes.</p>
+                            <a href="https://www.sae.org/standards/content/j1979_201702/" target="_blank" rel="noopener noreferrer" class="ref-link">Visit SAE Standards &rarr;</a>
+                        </div>
+
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">OWASP Foundation</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">Security Standard</span>
+                            </div>
+                            <h4>OWASP Top 10 for Large Language Model Applications</h4>
+                            <p>Definitive vulnerability classifications including Prompt Injection (LLM01), Insecure Output Handling (LLM02), and Excessive Agency (LLM08).</p>
+                            <a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener noreferrer" class="ref-link">Review OWASP Standard &rarr;</a>
+                        </div>
+
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">GitHub</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">Open Source</span>
+                            </div>
+                            <h4>Agentic AI Book Official GitHub Repository</h4>
+                            <p>Clone the complete executable Python codebase, Jupyter notebooks, test suites, Dockerfiles, and datasets for this course.</p>
+                            <a href="https://github.com/kamallearner123/AgenticAIBook" target="_blank" rel="noopener noreferrer" class="ref-link">Visit Repository &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <footer class="page-navigation">
+                <a href="#" class="nav-button prev disabled" tabindex="-1">
+                    <span class="nav-label">Previous</span>
+                    <span class="nav-title">Start of Curriculum</span>
+                </a>
+                
+                <a href="day_01.html" class="nav-button next">
+                    <span class="nav-label">Next Lesson</span>
+                    <span class="nav-title">Day 1: Python Fundamentals</span>
+                </a>
+            </footer>
+        
+            <div style="text-align: center; padding: 2rem 0; margin-top: 2rem; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.9rem;">
+                Prepared by <a href="https://www.aptcomputinglabs.com/" target="_blank" style="color: var(--accent); text-decoration: none; font-weight: bold;">Apt Computing Labs</a>
+                <br><span style="font-size: 0.8rem; opacity: 0.7;">&copy; 2026 Apt Computing Labs. This material may be distributed freely provided that credit is given to Apt Computing Labs.</span>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+</body>
+</html>

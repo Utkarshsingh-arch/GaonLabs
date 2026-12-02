@@ -1,9 +1,13 @@
 import React from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Layers, Lock, ArrowRight } from 'lucide-react';
+import { Layers, Lock, ArrowRight, BookOpen } from 'lucide-react';
 import { EngineeringLayout } from '../components/EngineeringLayout';
 import { AvailabilityBadge } from '../components/ProgressBadge';
 import { getBranchById, ENGINEERING_BRANCHES } from '../data/engineeringBranches';
+import {
+  buildCourseViewerUrl,
+  getCoursesForBranch,
+} from '../data/courseMaterialsRegistry';
 import { CSE_SEMESTERS } from '../data/cseSemesters';
 import { getDemoSession } from '../../../services/demoAuth';
 
@@ -142,6 +146,53 @@ export const BranchPage: React.FC = () => {
           })}
         </div>
       </section>
+
+      {/* Mapped Bundled Base Coursebooks for This Branch */}
+      {(() => {
+        const branchCourses = getCoursesForBranch(branch.id);
+        if (branchCourses.length === 0) return null;
+        return (
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-lg font-extrabold text-[#352F2A]">
+                Integrated Base Courseware for {branch.code} ({branchCourses.length})
+              </h2>
+              <p className="text-xs text-[#636160]">
+                Interactive HTML textbooks and C/Python lab sources aligned to {branch.shortName}.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {branchCourses.map((course) => (
+                <Link
+                  key={course.id}
+                  to={buildCourseViewerUrl(course.id, course.entryFile)}
+                  className="bg-[#FFFFFF] rounded-2xl border border-[#EFECE6] hover:border-[#FFD9B8] hover:shadow-soft-md p-5 flex flex-col justify-between gap-3 transition-all group"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#CEECDA] text-[#246A42]">
+                        <BookOpen className="w-3 h-3" />
+                        Base Course Ready
+                      </span>
+                      <span className="text-[11px] font-semibold text-[#9E9B97]">
+                        {course.chapterCountLabel}
+                      </span>
+                    </div>
+                    <h3 className="text-sm font-extrabold text-[#352F2A] group-hover:text-[#FA9C4D]">
+                      {course.title}
+                    </h3>
+                    <p className="text-xs text-[#636160] leading-relaxed">{course.description}</p>
+                  </div>
+                  <div className="text-xs font-extrabold text-[#FA9C4D] inline-flex items-center gap-1">
+                    <span>Open Course Materials</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Switch Branch Strip */}
       <section className="bg-[#FBFAF9] rounded-2xl border border-[#EFECE6] p-4 flex flex-wrap items-center justify-between gap-2">

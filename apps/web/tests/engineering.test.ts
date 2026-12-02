@@ -1,4 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import {
+  BUNDLED_COURSES,
+  SUBJECT_COURSE_MAPPINGS,
+  buildCourseViewerUrl,
+  getCoursesForBranch,
+  getMappingsForSubject,
+} from '../src/features/engineering/data/courseMaterialsRegistry';
 import { ENGINEERING_BRANCHES } from '../src/features/engineering/data/engineeringBranches';
 import {
   ACADEMIC_FRAMEWORKS,
@@ -32,6 +41,10 @@ import {
   evaluateQuestionAnswer,
   loadEngineeringProgress,
 } from '../src/features/engineering/services/engineeringStorage';
+import {
+  evaluatePracticeProgram,
+  executeSimulatedCProgram,
+} from '../src/features/engineering/engine/practiceCompilerEngine';
 import {
   applyAcademicStreamChange,
   applyBranchChange,
@@ -148,6 +161,107 @@ describe('Dynamic Registration, Institutions & Student Routing (Phases 1-2 & 7)'
     expect(store.has('gaonlabs:engineering:progress:v1:learner-demo-asha')).toBe(false);
     expect(store.has('gaonlabs:engineering:progress:v1:eng.student@gaonlab.demo')).toBe(true);
     delete (globalThis as any).window;
+  });
+
+  it('verifies all bundled base coursebooks, chapters, and subject-mapped C/Python files exist in public/courses', () => {
+    const publicRoot = path.resolve(__dirname, '../public');
+    expect(BUNDLED_COURSES.length).toBe(5);
+
+    for (const course of BUNDLED_COURSES) {
+      const entryPath = path.join(publicRoot, course.basePath, course.entryFile);
+      expect(fs.existsSync(entryPath), `Missing entry ${entryPath}`).toBe(true);
+
+      for (const ch of course.chapters) {
+        const chPath = path.join(publicRoot, course.basePath, ch.file);
+        expect(fs.existsSync(chPath), `Missing chapter ${chPath}`).toBe(true);
+      }
+    }
+
+    for (const [subjectId, items] of Object.entries(SUBJECT_COURSE_MAPPINGS)) {
+      expect(getMappingsForSubject(subjectId).length).toBeGreaterThan(0);
+      for (const item of items) {
+        const course = BUNDLED_COURSES.find((c) => c.id === item.courseId)!;
+        const resolved = path.join(publicRoot, course.basePath, item.file);
+        expect(fs.existsSync(resolved), `Missing subject mapping ${resolved}`).toBe(true);
+        expect(buildCourseViewerUrl(item.courseId, item.file)).toContain('/engineering/course-viewer');
+      }
+    }
+
+    expect(getCoursesForBranch('ece').some((c) => c.id === 'embedded-c')).toBe(true);
+    expect(getCoursesForBranch('ise').some((c) => c.id === 'learn-python')).toBe(true);
+  });
+
+  it('executes C practice code, evaluates stdin/test cases, and computes exact working percentages', () => {
+    const loopCode = `#include <stdio.h>
+int main(void) {
+  int sum = 0;
+  for (int i = 1; i <= 5; i++) sum += i;
+  printf("Sum = %d\\n", sum);
+  return 0;
+}`;
+    const simpleRun = executeSimulatedCProgram(loopCode);
+    expect(simpleRun.ok).toBe(true);
+    expect(simpleRun.stdout).toBe('Sum = 15');
+
+    const ioCode = `#include <stdio.h>
+int main(void) {
+  int a = 0, b = 0;
+  scanf("%d %d", &a, &b);
+  printf("%d\\n", a + b);
+  return 0;
+}`;
+    const gradedPartial = evaluatePracticeProgram(loopCode, '', [
+      { id: '1', label: 'Exact match', stdin: '', expectedOutput: 'Sum = 15', explanation: '' },
+      { id: '2', label: 'Different output', stdin: '', expectedOutput: 'Sum = 20', explanation: '' },
+    ]);
+    expect(gradedPartial.passedChecks).toBe(1);
+    expect(gradedPartial.totalChecks).toBe(2);
+    expect(gradedPartial.workingPercent).toBe(50);
+
+    const gradedIo = evaluatePracticeProgram(ioCode, '4 6', [
+      { id: '1', label: '4+6', stdin: '4 6', expectedOutput: '10', explanation: '' },
+      { id: '2', label: '14+28', stdin: '14 28', expectedOutput: '42', explanation: '' },
+    ]);
+    expect(gradedIo.workingPercent).toBe(100);
+    expect(gradedIo.passedChecks).toBe(2);
+
+    const badSyntax = executeSimulatedCProgram('int main() { printf("hi");');
+    expect(badSyntax.ok).toBe(false);
+    expect(badSyntax.error).toMatch(/unbalanced braces/i);
+
+    const missingSemi = executeSimulatedCProgram('int main(void) {\n  int x = 5\n  return 0;\n}');
+    expect(missingSemi.ok).toBe(false);
+    expect(missingSemi.error).toMatch(/Line \d+.*(expected|;)/i);
+
+    const undeclaredVar = executeSimulatedCProgram('int main(void) {\n  printf("%d", nope);\n  return 0;\n}');
+    expect(undeclaredVar.ok).toBe(false);
+    expect(undeclaredVar.error).toMatch(/Line 2.*undeclared/i);
+
+    const undefinedFn = executeSimulatedCProgram('int main(void) {\n  mysteryFn(1);\n  return 0;\n}');
+    expect(undefinedFn.ok).toBe(false);
+    expect(undefinedFn.error).toMatch(/Line 2.*undefined|not declared/i);
+
+    const pointerAndMultiDecl = executeSimulatedCProgram(`#include <stdio.h>
+int main(void) {
+  int a = 3, b = 4;
+  int x = a + b;
+  int *p = &x;
+  *p = 99;
+  printf("%d %d", a + b, x);
+  return 0;
+}`);
+    expect(pointerAndMultiDecl.ok).toBe(true);
+    expect(pointerAndMultiDecl.stdout).toBe('7 99');
+
+    const freeFormEval = evaluatePracticeProgram(
+      '#include <stdio.h>\nint main(void) { printf("Dynamic OK"); return 0; }',
+      '',
+      []
+    );
+    expect(freeFormEval.ok).toBe(true);
+    expect(freeFormEval.passedChecks).toBe(2);
+    expect(freeFormEval.totalChecks).toBe(2);
+    expect(freeFormEval.workingPercent).toBe(100);
   });
 });
 

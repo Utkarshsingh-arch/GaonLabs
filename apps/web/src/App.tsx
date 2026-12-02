@@ -28,6 +28,7 @@ import {
 import {
   EngineeringHomePage,
   BranchPage,
+  CourseMaterialViewerPage,
   SemesterPage,
   SubjectPage,
   ModulePage,
@@ -75,6 +76,7 @@ const AppContent: React.FC = () => {
           <Route path="/kaushal/employer" element={<EmployerPortalPage />} />
           <Route path="/verify/:credentialId" element={<CredentialVerifyPage />} />
           <Route path="/engineering" element={<EngineeringHomePage />} />
+          <Route path="/engineering/course-viewer" element={<CourseMaterialViewerPage />} />
           <Route path="/engineering/cse" element={<BranchPage />} />
           <Route path="/engineering/branches/:branchId" element={<BranchPage />} />
           <Route path="/engineering/branches/:branchId/:semesterId" element={<SemesterPage />} />

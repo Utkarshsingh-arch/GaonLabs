@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 3: LLM & Prompting Basics</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- PrismJS CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+
+    <!-- Theme Toggle Script -->
+    <script>const savedTheme = localStorage.getItem('rust-book-theme'); if (savedTheme) { document.documentElement.setAttribute('data-theme', savedTheme); } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.setAttribute('data-theme', 'dark'); }</script>
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Table of Contents -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Agentic AI Course</h2>
+            </div>
+            <div class="sidebar-content">
+                <ul class="toc">
+                    <li><a href="index.html">Course Overview</a></li>
+
+                    <li><a href="day_01.html">Day 1: Python Fundamentals</a></li>
+                    <li><a href="day_02.html">Day 2: The AI Landscape</a></li>
+                    <li class="active"><a href="day_03.html">Day 3: LLM & Prompting Basics</a></li>
+                    <li><a href="day_04.html">Day 4: Advanced Prompting & Training</a></li>
+                    <li class="disabled"><a href="day_05.html">Day 5: LLM Specialist Behavior</a></li>
+                    <li class="disabled"><a href="day_06.html">Day 6: Tool Execution</a></li>
+                    <li class="disabled"><a href="day_07.html">Day 7: Repeatable Processes</a></li>
+                    <li class="disabled"><a href="day_08.html">Day 8: Project: AI Problem Solver</a></li>
+
+                    <li class="disabled"><a href="day_09.html">Day 9: Agentic Mindset</a></li>
+                    <li class="disabled"><a href="day_10.html">Day 10: Tool Selection (ReAct)</a></li>
+                    <li class="disabled"><a href="day_11.html">Day 11: Intro to RAG Pipelines</a></li>
+                    <li class="disabled"><a href="day_12.html">Day 12: Improving Retrieval Quality</a></li>
+                    <li class="disabled"><a href="day_13.html">Day 13: LangChain Abstractions</a></li>
+                    <li class="disabled"><a href="day_14.html">Day 14: n8n Visual Automation</a></li>
+                    <li class="disabled"><a href="day_15.html">Day 15: RAG + Tools</a></li>
+                    <li class="disabled"><a href="day_16.html">Day 16: Project: Company Knowledge Agent</a></li>
+
+                    <li class="disabled"><a href="day_17.html">Day 17: LangGraph Fundamentals</a></li>
+                    <li class="disabled"><a href="day_18.html">Day 18: Agent Persistence & State</a></li>
+                    <li class="disabled"><a href="day_19.html">Day 19: Multi-Agent Systems</a></li>
+                    <li class="disabled"><a href="day_20.html">Day 20: Security & Guardrails</a></li>
+                    <li class="disabled"><a href="day_21.html">Day 21: UI & Productionization</a></li>
+                    <li class="disabled"><a href="day_22.html">Day 22: Shipping Real Agents</a></li>
+                    <li class="disabled"><a href="day_23.html">Day 23: Project: Recoverable Agent</a></li>
+                    <li class="disabled"><a href="day_24.html">Day 24: Capstone: Automotive Agent</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <header class="top-nav" id="top-nav">
+                <!-- Left Nav (Hamburger) -->
+                <div class="nav-left">
+                    <button class="menu-toggle" aria-label="Toggle Menu">
+                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Right Nav Actions -->
+                <div class="nav-actions">
+                    <div class="completeness-badge">
+                        Completeness: <span>13%</span>
+                    </div>
+                    <button id="theme-toggle" class="icon-btn" aria-label="Toggle Theme">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="Search">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="Print">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="GitHub">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <article class="book-page">
+                <span class="chapter-number">Session 3.0</span>
+                <h1>Day 3: How LLMs Work — And How to Prompt Them Well</h1>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: var(--text-muted); padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    <strong>Problem Statement:</strong> You ask an AI a question, but it hallucinates, wanders off-topic, or gives a wildly different answer depending on how you phrased the request. Understanding what's happening inside an LLM — and learning to structure your prompts deliberately — are two sides of the same skill. In this session, you'll learn both: how an LLM turns your text into a response, and how to write clear, structured prompts that get you reliable results.
+                </div>
+
+                <!-- =========================================================
+                     Daily Plan & Learning Architecture
+                     ========================================================= -->
+                <div class="daily-plan-card">
+                    <div class="daily-plan-header">
+                        <div class="daily-plan-title">
+                            <span>📋</span> Daily Plan & Learning Architecture
+                        </div>
+                        <div class="daily-plan-badges">
+                            <span class="plan-badge plan-badge-primary">Session 1.2</span>
+                            <span class="plan-badge plan-badge-secondary">Module 1</span>
+                            <span class="plan-badge plan-badge-secondary">Estimated: 4.0 hrs</span>
+                        </div>
+                    </div>
+                    <div class="daily-plan-grid">
+                        <div class="plan-col">
+                            <h4>🎯 Today's Mission & Relevance</h4>
+                            <ul>
+                                <li>Trace the full journey of text through an LLM: tokens &rarr; token IDs &rarr; embeddings &rarr; Transformer &rarr; next-token prediction.</li><li>Understand what a context window is and why self-attention matters.</li><li>Learn what prompt engineering is, and structure a prompt using the RCTNO framework.</li><li>Practice zero-shot and few-shot prompting on real workplace tasks.</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>📐 Theoretical Milestones</h4>
+                            <ul>
+                                <li>Subword tokenization, token IDs, and dense embedding vectors as the model's numerical view of language.</li><li>Context windows and self-attention.</li><li>Structured prompting (RCTNO), clear instructions, context vs. constraints vs. boundaries, and output formatting.</li><li>Zero-shot vs. few-shot prompting.</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>💻 Hands-On Blueprint</h4>
+                            <ul>
+                                <li>Program 3.1: Tokenization Inspector with <code>tiktoken</code>.</li><li>Program 3.2: 2D Embedding Space Visualizer.</li><li>Rewrite vague prompts using RCTNO; compare zero-shot vs. few-shot results.</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>🛡️ Common Beginner Pitfalls</h4>
+                            <ul>
+                                <li>Token Fragmentation Trap: Assuming 1 word = 1 token, leading to surprising token counts on non-English or code-heavy text.</li><li>Vague Task Trap: Asking for "analysis" or "a summary" without specifying scope, audience, or success criteria.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="daily-plan-footer">
+                        <span>🏁 <strong>Daily Milestone Deliverables:</strong> Tokenization Inspector, Embedding Visualizer & Structured Prompt Templates • 10 Interactive MCQs • 5 Hands-On Assignments</span>
+                    </div>
+                </div>
+
+
+                <h2>3.1. The Mechanical Reality: Next-Token Prediction</h2>
+                <p>Despite appearances of conscious thought, a Large Language Model (LLM) is fundamentally a <strong>statistical next-token prediction engine</strong>. When you input a prompt, the model does not consult an internal philosophical compass or "reason" about right versus wrong. Instead, it evaluates the mathematical probability distribution across its entire vocabulary of tokens and selects the most probable next token given everything that came before.</p>
+
+                <p>This process is autoregressive: once token $N+1$ is selected, it is appended to the input sequence, and the entire enlarged sequence is fed back into the transformer to predict token $N+2$. The model repeats this prediction cycle hundreds or thousands of times until it produces an explicit <code>&lt;|endoftext|&gt;</code> stop token or reaches its maximum output limit.</p>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #2196F3; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    <strong>Real World Example:</strong> Think of the predictive keyboard on your smartphone. As you type "I am on my...", the phone suggests "way" (70%), "break" (15%), or "phone" (5%). An LLM operates on the exact same fundamental principle, but scaled up from a few dozen rules to hundreds of billions of numerical weights trained across trillions of words from the public internet, books, and codebases.
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.2. Tokens vs. Words: The Anatomy of Subword Tokenization</h2>
+                <p>Computers cannot read characters or words directly. Before text enters a neural network, it is sliced into discrete units called <strong>tokens</strong>. Modern LLMs use an algorithm known as <strong>Byte Pair Encoding (BPE)</strong>. BPE iteratively merges frequently occurring character pairs into reusable subword units.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 1rem; border: 1px solid var(--border-color);">
+                        <span style="background: #2563eb; color: #fff; padding: 0.3rem 0.5rem; border-radius: 4px; margin: 0 2px;">Under</span>
+                        <span style="background: #059669; color: #fff; padding: 0.3rem 0.5rem; border-radius: 4px; margin: 0 2px;">standing</span>
+                        <span style="background: #d97706; color: #fff; padding: 0.3rem 0.5rem; border-radius: 4px; margin: 0 2px;"> LL</span>
+                        <span style="background: #dc2626; color: #fff; padding: 0.3rem 0.5rem; border-radius: 4px; margin: 0 2px;">Ms</span>
+                        <br><br>
+                        <span style="font-size: 0.85rem; color: var(--text-muted);">Token IDs: [14246, 2382, 30438, 3217]</span>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-1: Byte Pair Encoding (BPE) Tokenization into Subwords</div>
+                <div style="font-size: 0.9rem; background: var(--bg-color); padding: 1rem; border-radius: 8px; margin-bottom: 2rem;">
+                    <strong>Figure Parameters Explained:</strong>
+                    <ul style="margin-top: 0.5rem;">
+                        <li><strong>Subword Chunking:</strong> Common words (like "the" or "run") are single tokens. Uncommon or compound words are split (e.g., "Understanding" $\rightarrow$ "Under" + "standing").</li>
+                        <li><strong>Whitespace Sensitivity:</strong> Notice the leading space in <code>" LL"</code>. In BPE tokenizers, spaces are part of the token itself (represented as <code>Ġ</code> or hex).</li>
+                        <li><strong>Token IDs:</strong> Each subword maps to a fixed integer ID within the model's vocabulary table (e.g., OpenAI's <code>cl100k_base</code> has 100,277 distinct tokens).</li>
+                    </ul>
+                </div>
+
+                <p>Because tokens are subwords, a rule of thumb for English text is that <strong>100 tokens $\approx$ 75 words</strong>. However, for non-Latin languages (e.g., Hindi, Japanese, Arabic) or complex programming languages, tokenization fragmentation increases significantly, often consuming 2x to 4x more tokens for the exact same conceptual meaning.</p>
+
+                <pre><code class="language-python">
+# Program 3.0-1: Token Counting & Inspection with tiktoken
+import tiktoken
+
+text = "Understanding how LLMs work under the hood is essential for prompt engineering."
+
+# Load OpenAI's standard GPT-4 tokenizer
+encoder = tiktoken.get_encoding("cl100k_base")
+token_ids = encoder.encode(text)
+
+print(f"Original Text: {text}")
+print(f"Character length: {len(text)}")
+print(f"Token count: {len(token_ids)}")
+print(f"Token IDs: {token_ids}\n")
+
+# Display each token chunk individually
+print("Individual Token Fragments:")
+for tid in token_ids:
+    token_bytes = encoder.decode_single_token_bytes(tid)
+    print(f"  ID {tid:&lt;6} -> {token_bytes}")
+                </code></pre>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Program 3.0-1: Inspecting Subword Token Fragmentation</div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.3. Embeddings: Giving Geometry to Meaning</h2>
+                <p>Once text is converted into token IDs, how does the model know that "cat" is related to "kitten", or that "Paris" relates to "France" the same way "Tokyo" relates to "Japan"? The answer lies in <strong>dense vector embeddings</strong>.</p>
+
+                <h3>Token IDs vs. Embeddings</h3>
+                <p>These two ideas look similar but mean very different things, and it's easy to mix them up as a beginner:</p>
+                <ul>
+                    <li><strong>Token ID</strong> — a plain integer that identifies a token in the model's vocabulary table. It carries no meaning by itself; it's just an index.</li>
+                    <li><strong>Embedding</strong> — a dense vector of floating-point numbers that the model looks up (and refines during training) for each token ID. This vector is what actually carries learned meaning.</li>
+                </ul>
+
+                <div style="padding: 1.5rem; background: var(--border-color); border-radius: 8px; margin: 1rem 0 1.5rem 0;">
+                    <div style="background: var(--sidebar-bg); padding: 1rem 1.5rem; border-radius: 6px; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.95rem; border: 1px solid var(--border-color); margin-bottom: 0.75rem;">"cat" &rarr; 1234 <span style="color: var(--text-muted);">&nbsp;(token ID — just an integer)</span></div>
+                    <div style="background: var(--sidebar-bg); padding: 1rem 1.5rem; border-radius: 6px; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.95rem; border: 1px solid var(--border-color);">1234 &rarr; [0.12, -0.45, 0.83, ...] <span style="color: var(--text-muted);">&nbsp;(embedding — a vector carrying meaning)</span></div>
+                </div>
+
+                <p>Here is the full pipeline from raw text to something the Transformer can actually compute with:</p>
+                <div style="padding: 1.5rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1rem 0 1.5rem 0; color: var(--text-color); font-family: 'Fira Code', monospace; font-size: 0.9rem;">
+                    Text &rarr; Tokens &rarr; Token IDs &rarr; Embedding Vectors &rarr; Transformer &rarr; Contextual Representations
+                </div>
+
+                <p>An embedding places a token ID into a high-dimensional continuous space — real models commonly use hundreds or even thousands of dimensions. Tokens with similar semantic meaning or grammatical function tend to end up close to one another in that space, once the model has been trained.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: left; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.95rem; border: 1px solid var(--border-color);">
+                        <div>Vector("King")   - Vector("Man") + Vector("Woman") &approx; Vector("Queen")</div>
+                        <div style="color: var(--text-muted); margin-top: 0.5rem; font-size: 0.85rem;">(a classic illustrative example — not a guarantee that holds exactly in every modern embedding model)</div>
+                        <div style="color: var(--accent); margin-top: 0.5rem;">"king" and "queen" sit relatively close together in embedding space</div>
+                        <div style="color: #ef4444;">"king" and "airplane" sit much farther apart</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-2: Semantic Relationships in High-Dimensional Embedding Space</div>
+                <div style="font-size: 0.9rem; background: var(--bg-color); padding: 1rem; border-radius: 8px; margin-bottom: 2rem;">
+                    <strong>Figure Parameters Explained:</strong>
+                    <ul style="margin-top: 0.5rem;">
+                        <li><strong>Geometric Relationships:</strong> Relationships like gender, tense, capital cities, and synonyms can be reflected as geometric directions across dimensions. Some embedding spaces show this clearly; others only approximately.</li>
+                        <li><strong>Cosine Similarity:</strong> Measures the cosine of the angle between two multi-dimensional vectors. A score of <code>1.0</code> represents identical direction, while <code>0.0</code> represents complete orthogonality (no correlation). What counts as "close" depends on the specific embedding model and dataset — there is no single universal cutoff score.</li>
+                    </ul>
+                </div>
+
+                <pre><code class="language-python">
+# Program 3.0-2: Vector Cosine Similarity Implementation
+import numpy as np
+
+# Simplified 4-dimensional embeddings demonstrating semantic clustering
+embeddings = {
+    "king":       np.array([0.91, 0.82, 0.74, 0.05]),
+    "queen":      np.array([0.88, 0.85, 0.71, 0.08]),
+    "apple":      np.array([0.12, 0.04, 0.08, 0.95]),
+    "banana":     np.array([0.15, 0.02, 0.11, 0.92]),
+    "car":        np.array([0.05, 0.89, 0.12, 0.02])
+}
+
+def cosine_similarity(v1: np.ndarray, v2: np.ndarray) -> float:
+    dot_product = np.dot(v1, v2)
+    norm_v1 = np.linalg.norm(v1)
+    norm_v2 = np.linalg.norm(v2)
+    return dot_product / (norm_v1 * norm_v2)
+
+print("Semantic Similarity Comparisons:")
+print(f"  king vs queen:   {cosine_similarity(embeddings['king'], embeddings['queen']):.4f} (High Royalty Match)")
+print(f"  apple vs banana: {cosine_similarity(embeddings['apple'], embeddings['banana']):.4f} (High Fruit Match)")
+print(f"  king vs apple:   {cosine_similarity(embeddings['king'], embeddings['apple']):.4f} (Unrelated Concepts)")
+                </code></pre>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Program 3.0-2: Calculating Cosine Similarity Between Dense Vectors</div>
+
+                <h3>2D Embedding Space Visualization</h3>
+                <p>Real embeddings live in hundreds or thousands of dimensions, which humans cannot picture directly. A simplified 2D view helps build the right intuition: semantically related concepts tend to cluster together.</p>
+
+                <div style="padding: 1.5rem; background: var(--border-color); border-radius: 8px; margin: 1rem 0 0.5rem 0; overflow-x: auto;">
+                    <svg viewBox="0 0 420 300" style="width: 100%; max-width: 480px; height: auto; display: block; margin: 0 auto; background: var(--sidebar-bg); border-radius: 6px; border: 1px solid var(--border-color);" role="img" aria-label="2D scatter plot showing animal, fruit, and vehicle word clusters positioned by similarity">
+                        <line x1="30" y1="270" x2="405" y2="270" stroke="var(--text-muted)" stroke-width="1.5"></line>
+                        <line x1="30" y1="270" x2="30" y2="18" stroke="var(--text-muted)" stroke-width="1.5"></line>
+                        <text x="375" y="264" font-size="11" fill="var(--text-muted)">dim 1 &rarr;</text>
+                        <text x="34" y="26" font-size="11" fill="var(--text-muted)">dim 2 &uarr;</text>
+
+                        <circle cx="90" cy="90" r="5" fill="#2563eb"></circle>
+                        <text x="98" y="94" font-size="12" fill="var(--text-color)">cat</text>
+                        <circle cx="120" cy="70" r="5" fill="#2563eb"></circle>
+                        <text x="128" y="74" font-size="12" fill="var(--text-color)">dog</text>
+                        <circle cx="80" cy="130" r="5" fill="#2563eb"></circle>
+                        <text x="88" y="134" font-size="12" fill="var(--text-color)">lion</text>
+                        <circle cx="125" cy="120" r="5" fill="#2563eb"></circle>
+                        <text x="133" y="124" font-size="12" fill="var(--text-color)">tiger</text>
+
+                        <circle cx="240" cy="220" r="5" fill="#059669"></circle>
+                        <text x="248" y="224" font-size="12" fill="var(--text-color)">apple</text>
+                        <circle cx="275" cy="235" r="5" fill="#059669"></circle>
+                        <text x="283" y="239" font-size="12" fill="var(--text-color)">banana</text>
+
+                        <circle cx="350" cy="80" r="5" fill="#d97706"></circle>
+                        <text x="358" y="84" font-size="12" fill="var(--text-color)">car</text>
+                        <circle cx="375" cy="105" r="5" fill="#d97706"></circle>
+                        <text x="383" y="109" font-size="12" fill="var(--text-color)">truck</text>
+                    </svg>
+                    <div style="text-align: center; margin-top: 0.75rem; font-size: 0.85rem; color: var(--text-color);">
+                        <span style="color: #2563eb; font-weight: 700;">&#9679;</span> animals&nbsp;&nbsp;&nbsp;
+                        <span style="color: #059669; font-weight: 700;">&#9679;</span> fruits&nbsp;&nbsp;&nbsp;
+                        <span style="color: #d97706; font-weight: 700;">&#9679;</span> vehicles
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 0.75rem; font-size: 0.9rem;">Figure 3.0-3: A Simplified 2D Embedding Space</div>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 2rem;">In a simplified 2D representation, similar concepts can appear closer together. Real embeddings usually have hundreds or thousands of dimensions, not just two — this picture is a teaching simplification, not a literal LLM embedding.</p>
+
+                <h3>3D Embedding Space Visualization</h3>
+                <p>Adding a third dimension makes the idea of "distance = similarity" a little more tangible. Drag inside the box below to rotate the scene and see how the animal, fruit, and vehicle clusters occupy different regions of the space.</p>
+
+                <style>
+                    .embed3d-pt { position: absolute; top: 50%; left: 50%; width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+                    .embed3d-pt span { position: absolute; left: 18px; top: -6px; white-space: nowrap; color: var(--text-color); font-size: 12px; background: var(--sidebar-bg); padding: 1px 5px; border-radius: 3px; border: 1px solid var(--border-color); }
+                    .embed3d-axis { position: absolute; top: 50%; left: 50%; width: 190px; height: 2px; background: var(--text-muted); opacity: 0.55; transform-origin: center; }
+                    .embed3d-axis-label { position: absolute; top: 50%; left: 50%; font-family: 'Fira Code', monospace; font-size: 11px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+                </style>
+                <div style="padding: 1.5rem; background: var(--border-color); border-radius: 8px; margin: 1rem 0 0.5rem 0; display: flex; justify-content: center;">
+                    <div id="embed3d-viewport" style="width: 100%; max-width: 420px; aspect-ratio: 1 / 1; perspective: 900px; touch-action: none; cursor: grab;">
+                        <div id="embed3d-scene" style="width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transform: rotateX(-18deg) rotateY(-28deg);">
+                            <!-- Axis lines -->
+                            <div class="embed3d-axis" style="transform: translate(-50%,-50%);"></div>
+                            <div class="embed3d-axis" style="transform: translate(-50%,-50%) rotateZ(90deg);"></div>
+                            <div class="embed3d-axis" style="transform: translate(-50%,-50%) rotateY(90deg);"></div>
+                            <div class="embed3d-axis-label" style="transform: translate3d(92px,-14px,0);">dim 1</div>
+                            <div class="embed3d-axis-label" style="transform: translate3d(6px,-100px,0);">dim 2</div>
+                            <div class="embed3d-axis-label" style="transform: translate3d(-30px,-12px,92px);">dim 3</div>
+
+                            <!-- Points -->
+                            <div class="embed3d-pt" style="background: #2563eb; transform: translate3d(-60px,-30px,20px);"><span>cat</span></div>
+                            <div class="embed3d-pt" style="background: #2563eb; transform: translate3d(-40px,-55px,-10px);"><span>dog</span></div>
+                            <div class="embed3d-pt" style="background: #2563eb; transform: translate3d(-75px,5px,40px);"><span>lion</span></div>
+                            <div class="embed3d-pt" style="background: #2563eb; transform: translate3d(-30px,-15px,-35px);"><span>tiger</span></div>
+
+                            <div class="embed3d-pt" style="background: #059669; transform: translate3d(50px,60px,10px);"><span>apple</span></div>
+                            <div class="embed3d-pt" style="background: #059669; transform: translate3d(70px,80px,-20px);"><span>banana</span></div>
+
+                            <div class="embed3d-pt" style="background: #d97706; transform: translate3d(90px,-45px,-10px);"><span>car</span></div>
+                            <div class="embed3d-pt" style="background: #d97706; transform: translate3d(115px,-25px,30px);"><span>truck</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="text-align: center; margin-top: -0.25rem; margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--text-color);">
+                    <span style="color: #2563eb; font-weight: 700;">&#9679;</span> animals&nbsp;&nbsp;&nbsp;
+                    <span style="color: #059669; font-weight: 700;">&#9679;</span> fruits&nbsp;&nbsp;&nbsp;
+                    <span style="color: #d97706; font-weight: 700;">&#9679;</span> vehicles
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-4: A Simplified, Interactive 3D Embedding Space (drag to rotate). Axes ("dim 1/2/3") represent embedding dimensions, not literal spatial directions.</div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.4. Context Windows & The Attention Bottleneck</h2>
+                <p>Every language model is bound by a <strong>Context Window</strong> (e.g., 8k, 32k, 128k, or 1M tokens). The context window is the maximum number of tokens the model can "see" at any single moment, including both your input prompt and the output it is currently generating.</p>
+
+                <p>Inside the transformer, the <strong>Self-Attention Mechanism</strong> allows every token in the context window to attend to (look at) every other token and weigh how relevant each one is — this is how the model figures out that "it" in a sentence refers to "the cat" mentioned three words earlier. However, this comes with computational trade-offs:</p>
+                <ul>
+                    <li><strong>$O(N^2)$ Complexity:</strong> Standard naive attention scales quadratically with sequence length $N$. Doubling the context window quadruples the memory and computation required for the attention matrix.</li>
+                    <li><strong>Lost in the Middle Phenomenon:</strong> Research has shown that models tend to retrieve information located at the very beginning or the very end of a context window more reliably than information placed in the middle of very long prompts.</li>
+                </ul>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: var(--text-muted); padding: 0.85rem 1rem; border-left-width: 4px; border-left-style: solid; margin: 1rem 0 1.5rem 0; border-radius: 4px; font-size: 0.92rem;">
+                    <strong>Coming later:</strong> When we study production LLM serving, we will explore KV caches, GPU memory, batching, and inference optimization — the engineering side of making attention fast and affordable at scale.
+                </div>
+
+                <details style="background: var(--sidebar-bg); padding: 1rem; border-radius: 8px; border-left: 4px solid #f44336; cursor: pointer; margin-bottom: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                    <summary style="font-weight: 600; font-size: 1.1rem; outline: none; color: #f44336;">View Buggy/Legacy Code: Unchecked Prompt Concatenation</summary>
+                    <pre><code class="language-python">
+# Legacy / Dangerous Pattern: Naive list appending leads to silent context window crashes
+conversation_history = []
+
+def chat_naive(user_message: str):
+    # DANGER: Appending indefinitely without checking token limits
+    conversation_history.append({"role": "user", "content": user_message})
+
+    # When conversation_history exceeds model context (e.g., 128k tokens),
+    # the API throws a 400 ContextWindowExceeded error and halts the entire agent!
+    response = call_llm(conversation_history)
+    conversation_history.append({"role": "assistant", "content": response})
+    return response
+                    </code></pre>
+                    <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Program 3.0-3A: Dangerous Infinite Context Accumulation</div>
+                </details>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.5. What Is Prompt Engineering?</h2>
+                <p>A <strong>prompt</strong> is the text you send to an LLM: your instructions, any background information, and your question or task. <strong>Prompt engineering</strong> is the practice of designing that input deliberately — choosing the wording, structure, and information you provide — so the model produces the response you actually need.</p>
+
+                <p>It helps to be precise about what prompt engineering is <em>not</em>: it does not change the model's learned weights — those were fixed during training, as you saw in the sections above. What you are changing is the <strong>input</strong> — the instructions, context, and constraints supplied to the model at inference time. Two different prompts sent to the exact same model can produce dramatically different results, because you are steering the same underlying prediction engine toward a more specific target.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.95rem; border: 1px solid var(--border-color); min-width: 220px;">
+                        <div>User Request</div>
+                        <div style="color: var(--text-muted); margin: 0.4rem 0;">&darr;</div>
+                        <div style="color: var(--accent); font-weight: 600;">Prompt</div>
+                        <div style="color: var(--text-muted); margin: 0.4rem 0;">&darr;</div>
+                        <div>LLM</div>
+                        <div style="color: var(--text-muted); margin: 0.4rem 0;">&darr;</div>
+                        <div>Response</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-5: Prompt Engineering Shapes What Happens Between Request and Response</div>
+
+                <p>Why does this matter so much? Because the same underlying model can look "smart" or "useless" depending entirely on how it's asked. Compare these two prompts:</p>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #ef4444; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    <strong>Bad Prompt:</strong>
+                    <div style="font-family: 'Fira Code', monospace; margin-top: 0.5rem;">"Explain AI."</div>
+                </div>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #10b981; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    <strong>Improved Prompt:</strong>
+                    <div style="font-family: 'Fira Code', monospace; margin-top: 0.5rem;">"Explain artificial intelligence to a software developer who has no machine-learning background. Use one practical example and keep the explanation under 300 words."</div>
+                </div>
+
+                <p>The second prompt is better for three concrete reasons:</p>
+                <ul>
+                    <li><strong>Audience:</strong> "a software developer with no ML background" tells the model what to assume the reader already knows.</li>
+                    <li><strong>Scope:</strong> "one practical example" and "under 300 words" give the model a clear boundary, instead of leaving length and depth to guesswork.</li>
+                    <li><strong>Removed ambiguity:</strong> "Explain AI" could mean a one-line definition, a history lesson, or a technical deep dive — the model has to guess which one you want, and it will often guess wrong.</li>
+                </ul>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.6. How Prompting Works With an LLM</h2>
+                <p>In the sections above, you learned what happens inside an LLM, from raw text to next-token prediction. Prompting sits right at the front of that pipeline: your prompt is simply the text that gets tokenized and fed in.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div>Prompt</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Tokenization</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Token IDs</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Embeddings</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Transformer</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Next-Token Prediction</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div style="color: var(--accent); font-weight: 600;">Response</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-6: Your Prompt Enters the Same Pipeline Described Above</div>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #2196F3; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    Prompt engineering does not retrain the LLM. The model's learned weights remain unchanged during ordinary prompting. We are changing the information and instructions supplied to the model at inference time — not the model itself.
+                </div>
+
+                <p>That's the whole idea in one sentence: since the weights are fixed, everything you can influence has to travel through the prompt. This is exactly why the wording, structure, and completeness of your prompt matter so much.</p>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.7. Anatomy of a Good Prompt — RCTNO</h2>
+                <p>Rather than writing prompts from scratch every time, it helps to use a repeatable structure. A well-structured prompt generally includes five components, remembered with the acronym <strong>RCTNO</strong>: <strong>R</strong>ole, <strong>C</strong>ontext, <strong>T</strong>ask, co<strong>N</strong>straints, and <strong>O</strong>utput.</p>
+
+                <div style="padding: 2rem 1rem; background: var(--border-color); border-radius: 8px; margin: 1.5rem 0 0.5rem 0; text-align: center;">
+                    <div style="display: inline-block; background: var(--accent); color: #fff; padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 700; letter-spacing: 0.04em; font-family: 'Fira Code', monospace;">STRUCTURED PROMPT</div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: flex; justify-content: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 0.6rem;">
+                        <div style="background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">ROLE</div>
+                        <div style="background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">CONTEXT</div>
+                        <div style="background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">TASK</div>
+                    </div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: inline-block; background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">CONSTRAINTS</div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: inline-block; background: #059669; color: #fff; padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 700; font-family: 'Fira Code', monospace;">OUTPUT</div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-7: The RCTNO Structured Prompt Framework</div>
+
+                <p>Let's walk through each component: what it means, why it matters, and how a weaker version compares to a stronger one.</p>
+
+                <h3>R — Role</h3>
+                <p><strong>Definition:</strong> The perspective or persona you want the model to adopt when answering.</p>
+                <p><strong>Why it matters:</strong> A role narrows the model's vocabulary, tone, and assumptions. "Explain like a security auditor" produces a very different answer than "explain like a marketing writer," even for the exact same question.</p>
+                <p style="margin-bottom: 0.3rem;"><strong style="color: #ef4444;">Bad:</strong> <code>"Review this code."</code></p>
+                <p><strong style="color: #10b981;">Better:</strong> <code>"You are a senior Python code reviewer focused on security and readability. Review this code."</code></p>
+
+                <h3>C — Context</h3>
+                <p><strong>Definition:</strong> The background information the model needs — documents, data, prior conversation, or business rules.</p>
+                <p><strong>Why it matters:</strong> Without relevant context, the model can only draw on general patterns learned in training — exactly the situation that leads to guessing (you'll see this formalized as "grounding" in Day 4's Hallucinations & Grounding section).</p>
+                <p style="margin-bottom: 0.3rem;"><strong style="color: #ef4444;">Bad:</strong> <code>"What's our refund policy?"</code></p>
+                <p><strong style="color: #10b981;">Better:</strong> <code>"Using the refund policy text below, answer the question. [policy text] What's our refund policy for damaged items?"</code></p>
+
+                <h3>T — Task</h3>
+                <p><strong>Definition:</strong> The specific action you want performed, stated as a clear instruction.</p>
+                <p><strong>Why it matters:</strong> A vague task leaves the model to guess what "done" looks like — Section 3.8 covers this in depth.</p>
+                <p style="margin-bottom: 0.3rem;"><strong style="color: #ef4444;">Bad:</strong> <code>"Sales data."</code></p>
+                <p><strong style="color: #10b981;">Better:</strong> <code>"Identify the three products with the largest month-over-month sales decline."</code></p>
+
+                <h3>N — Constraints</h3>
+                <p><strong>Definition:</strong> The rules the model should follow while completing the task — length limits, tone, what to include or exclude, what it must not assume.</p>
+                <p><strong>Why it matters:</strong> Without constraints, a technically correct answer can still be unusable — too long, too speculative, or in the wrong tone for its audience.</p>
+                <p style="margin-bottom: 0.3rem;"><strong style="color: #ef4444;">Bad:</strong> <em>(no constraints given)</em> — the model may write a full page when you needed three sentences.</p>
+                <p><strong style="color: #10b981;">Better:</strong> <code>"Answer in exactly 3 bullet points. Do not include information that isn't in the source text."</code></p>
+
+                <h3>O — Output</h3>
+                <p><strong>Definition:</strong> The format the response should take — plain text, bullet points, a table, JSON, and so on (Section 3.10 goes deeper).</p>
+                <p><strong>Why it matters:</strong> Software downstream of the model usually needs a predictable shape, not just correct content.</p>
+                <p style="margin-bottom: 0.3rem;"><strong style="color: #ef4444;">Bad:</strong> <em>(format unspecified)</em> — the shape of the answer changes every time you run it.</p>
+                <p><strong style="color: #10b981;">Better:</strong> <code>"Return the result as a JSON object with fields: summary, priority, recommended_action."</code></p>
+
+                <p>Not every prompt needs all five components spelled out — a quick one-off question may only need a Task. But for anything that needs to be reliable, reusable, or consumed by other software, filling in all five is the difference between a prompt that "usually works" and one you can depend on.</p>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.8. Writing Clear Instructions</h2>
+                <p>The Task component deserves a closer look on its own, because vague instructions are the single most common cause of disappointing LLM output. A clear instruction usually:</p>
+                <ul>
+                    <li>starts with a clear action verb (<em>summarize, classify, extract, compare, rewrite</em> — not just "look at" or "help with")</li>
+                    <li>specifies exactly what the task is</li>
+                    <li>defines the scope (how much, which part, what time range)</li>
+                    <li>identifies the target audience</li>
+                    <li>specifies success criteria — what a good answer looks like</li>
+                    <li>avoids vague requests that could reasonably mean five different things</li>
+                </ul>
+
+                <p style="margin-bottom: 0.3rem;"><strong style="color: #ef4444;">Weak:</strong> <code>"Analyze this sales data."</code></p>
+                <p><strong style="color: #10b981;">Better:</strong> <code>"Analyze the sales data and identify the three products with the largest month-over-month decline. Explain the likely trend for each product."</code></p>
+
+                <p>Here's the same pattern applied across three common workplace tasks:</p>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.2rem 1.5rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid var(--accent);">
+                    <strong>Data Analysis</strong>
+                    <p style="margin: 0.5rem 0 0.3rem;"><strong style="color: #ef4444;">Weak:</strong> <code>"Analyze this report."</code></p>
+                    <p style="margin: 0;"><strong style="color: #10b981;">Better:</strong> <code>"Review this quarterly report and list the top 3 metrics that changed the most, with a one-sentence explanation for each."</code></p>
+                </div>
+                <div style="background-color: var(--sidebar-bg); padding: 1.2rem 1.5rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid var(--accent);">
+                    <strong>Code Review</strong>
+                    <p style="margin: 0.5rem 0 0.3rem;"><strong style="color: #ef4444;">Weak:</strong> <code>"Check this code."</code></p>
+                    <p style="margin: 0;"><strong style="color: #10b981;">Better:</strong> <code>"Review this Python function for security issues and unhandled edge cases. List each issue with the line number and a suggested fix."</code></p>
+                </div>
+                <div style="background-color: var(--sidebar-bg); padding: 1.2rem 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <strong>Document Summarization</strong>
+                    <p style="margin: 0.5rem 0 0.3rem;"><strong style="color: #ef4444;">Weak:</strong> <code>"Summarize this report."</code></p>
+                    <p style="margin: 0;"><strong style="color: #10b981;">Better:</strong> <code>"Summarize this incident report for an engineering manager in 5 bullet points, focused on root cause and remediation steps."</code></p>
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.9. Context, Constraints & Boundaries</h2>
+                <p>Four related but distinct ideas are easy to blur together. Keeping them separate makes prompts much easier to write and debug:</p>
+                <ul>
+                    <li><strong>Instruction</strong> — what should the model do?</li>
+                    <li><strong>Context</strong> — what information does the model need to do it?</li>
+                    <li><strong>Constraint</strong> — what rules should it follow while doing it?</li>
+                    <li><strong>Boundary</strong> — what should it NOT assume, invent, or do?</li>
+                </ul>
+
+                <div style="padding: 1.5rem; background: var(--border-color); border-radius: 8px; margin: 1.5rem 0 0.5rem 0;">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div style="color: #3b82f6; font-weight: 700;">Instruction:</div>
+                        <div style="margin: 0.25rem 0 0.75rem;">Summarize the company leave policy.</div>
+                        <div style="color: #10b981; font-weight: 700;">Context:</div>
+                        <div style="margin: 0.25rem 0 0.75rem; color: var(--text-muted);">[Company Leave Policy]</div>
+                        <div style="color: #f59e0b; font-weight: 700;">Constraints:</div>
+                        <div style="margin: 0.25rem 0 0.75rem;">Use only information contained in the policy.</div>
+                        <div style="color: #ef4444; font-weight: 700;">Missing information:</div>
+                        <div style="margin: 0.25rem 0 0.75rem;">If the answer is not present, say: "Not specified in the provided policy."</div>
+                        <div style="color: var(--accent); font-weight: 700;">Output:</div>
+                        <div>Return 5 concise bullet points.</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-8: A Fully Specified, Grounded Prompt</div>
+
+                <p>Notice that context should be <strong>relevant and sufficient — not simply large</strong>. Pasting an entire 40-page handbook when only one section applies wastes tokens, can crowd out other important instructions, and doesn't automatically make the answer better (recall the context-window discussion in Section 3.4 above).</p>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.10. Output Formatting</h2>
+                <p>You can tell an LLM exactly how its response should be structured — this becomes essential once you start building software, and later agents, around LLM output.</p>
+
+                <p style="margin-bottom: 0.3rem;"><strong>Plain text:</strong> <code>"Explain the result."</code></p>
+                <p style="margin-bottom: 0.3rem;"><strong>Bullet points:</strong> <code>"Return the result as 5 bullet points."</code></p>
+                <p style="margin-bottom: 0.75rem;"><strong>Table:</strong> <code>"Return the comparison as a table."</code></p>
+                <p style="margin-bottom: 0.5rem;"><strong>JSON:</strong> <code>"Return the result as JSON with the fields shown below."</code></p>
+                <div style="background: var(--sidebar-bg); padding: 1rem 1.5rem; border-radius: 8px; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color); margin-bottom: 1.5rem; white-space: pre;">{
+  "summary": "...",
+  "priority": "...",
+  "recommended_action": "..."
+}</div>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div>LLM</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div style="color: var(--accent); font-weight: 600;">Structured Output</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Application / Python</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Database / API / Agent</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-9: Structured Output Is What Lets Software Consume an LLM's Response</div>
+
+                <p>Predictable output matters because software downstream of the model — a database write, an API call, another function — usually needs to parse the response automatically. A response that's sometimes a paragraph, sometimes a list, and sometimes a table will break that code. Asking explicitly for a format turns "usually parseable" into "reliably parseable."</p>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.11. Zero-Shot Prompting</h2>
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: var(--accent); padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    <strong>Zero-shot prompting</strong> means asking the model to perform a task without providing demonstration examples.
+                </div>
+
+                <div style="background: var(--sidebar-bg); padding: 1.25rem 1.5rem; border-radius: 8px; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color); margin-bottom: 1.5rem; white-space: pre-wrap;">Classify this customer complaint as:
+Billing, Technical, or Shipping.
+
+Complaint:
+"My package has not arrived yet."</div>
+
+                <p><strong>Use zero-shot when:</strong></p>
+                <ul>
+                    <li>the task is straightforward</li>
+                    <li>your instructions are sufficient on their own</li>
+                    <li>the expected output behavior is fairly standard</li>
+                </ul>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>3.12. Few-Shot Prompting</h2>
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: var(--accent); padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    <strong>Few-shot prompting</strong> provides examples of the desired input-output behavior before asking the model to process a new input.
+                </div>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div>Example 1</div>
+                        <div>Example 2</div>
+                        <div>Example 3</div>
+                        <div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>New Input</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>LLM</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div style="color: var(--accent); font-weight: 600;">Output</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 3.0-10: Few-Shot Examples Condition the Model Before the New Input</div>
+
+                <div style="background: var(--sidebar-bg); padding: 1.25rem 1.5rem; border-radius: 8px; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color); margin-bottom: 1.5rem; white-space: pre-wrap;">Example 1
+Complaint: "I was charged twice for my subscription."
+Category: Billing
+
+Example 2
+Complaint: "The app crashes every time I open it."
+Category: Technical
+
+Example 3
+Complaint: "My order shows delivered but I never received it."
+Category: Shipping
+
+New Input
+Complaint: "My package has not arrived yet."
+Category:</div>
+
+                <p><strong>Few-shot prompting is especially useful when:</strong></p>
+                <ul>
+                    <li>you need custom classification labels the model wouldn't guess on its own</li>
+                    <li>you need a specific output format</li>
+                    <li>you need to match a particular style or tone</li>
+                    <li>the task behavior is unusual or non-obvious</li>
+                    <li>you want to demonstrate edge-case behavior, like what to do when data is missing</li>
+                </ul>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #2196F3; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    Few-shot prompting does <strong>NOT</strong> update or retrain the model's weights. The examples condition the model's behavior for this one request, at inference time — the model's weights simply aren't touched. Close the session, and the model "forgets" your examples entirely. We'll formalize this training/inference distinction in Day 4.
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>Topic Quiz (10 Questions)</h2>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">1. What is an LLM fundamentally doing when generating text?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Querying an internal SQL database of factual human knowledge.</li>
+                        <li class="mcq-option" data-correct="true">Predicting the probability distribution of the next token given prior tokens.</li>
+                        <li class="mcq-option" data-correct="false">Executing compiled Python bytecode in a sandboxed runtime.</li>
+                        <li class="mcq-option" data-correct="false">Translating user prompts into formal symbolic logic proofs.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">2. What is a token?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Always an entire complete English word.</li>
+                        <li class="mcq-option" data-correct="false">Always a single character.</li>
+                        <li class="mcq-option" data-correct="true">A subword unit — a chunk of text the model reads and generates as one piece.</li>
+                        <li class="mcq-option" data-correct="false">An encrypted cryptographic hash representing an API user session.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">3. What is the difference between a token ID and an embedding?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">They are two names for exactly the same thing.</li>
+                        <li class="mcq-option" data-correct="true">A token ID is just an integer index; an embedding is a dense vector that carries learned meaning.</li>
+                        <li class="mcq-option" data-correct="false">A token ID is a vector of floats, while an embedding is a plain integer.</li>
+                        <li class="mcq-option" data-correct="false">Token IDs are used only during training, and embeddings are used only during inference.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">4. Why does the context window matter?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">It determines how many API keys a user can register.</li>
+                        <li class="mcq-option" data-correct="true">It's the maximum amount of text (input plus output) the model can consider at once — anything beyond it is not visible to the model.</li>
+                        <li class="mcq-option" data-correct="false">It controls how much the model is allowed to charge per token.</li>
+                        <li class="mcq-option" data-correct="false">It sets the model's release date.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">5. What is prompt engineering?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Writing Python code that trains a new neural network from scratch.</li>
+                        <li class="mcq-option" data-correct="true">Deliberately designing the instructions, context, and structure of the input given to an LLM to get a better result.</li>
+                        <li class="mcq-option" data-correct="false">Installing and configuring GPU drivers for model inference.</li>
+                        <li class="mcq-option" data-correct="false">A synonym for building a chatbot user interface.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">6. Does writing a good prompt update the model's weights?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Yes, every prompt slightly retrains the model.</li>
+                        <li class="mcq-option" data-correct="true">No — ordinary prompting only changes the input at inference time; the model's learned weights stay the same.</li>
+                        <li class="mcq-option" data-correct="false">Yes, but only when the prompt exceeds 500 tokens.</li>
+                        <li class="mcq-option" data-correct="false">Only system prompts update weights; user prompts do not.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">7. What is structured prompting?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Writing a prompt using only valid JSON syntax.</li>
+                        <li class="mcq-option" data-correct="true">Organizing a prompt into clear components — such as role, context, task, constraints, and output — instead of one vague block of text.</li>
+                        <li class="mcq-option" data-correct="false">A technique that only works with programming-related questions.</li>
+                        <li class="mcq-option" data-correct="false">Sending the same prompt to multiple models at once.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">8. What is the role of context in a prompt?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">It sets the model's temperature value.</li>
+                        <li class="mcq-option" data-correct="true">It supplies the background information the model needs to answer accurately, instead of relying on general training patterns.</li>
+                        <li class="mcq-option" data-correct="false">It has no measurable effect on the response.</li>
+                        <li class="mcq-option" data-correct="false">It determines how many tokens the response will cost.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">9. What is zero-shot prompting?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Sending an empty prompt to test the model's default behavior.</li>
+                        <li class="mcq-option" data-correct="true">Asking the model to perform a task without providing any demonstration examples.</li>
+                        <li class="mcq-option" data-correct="false">A prompting technique that requires fine-tuning first.</li>
+                        <li class="mcq-option" data-correct="false">Running the same prompt zero times before deploying it.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">10. What is few-shot prompting?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Fine-tuning the model on a small dataset of a few hundred examples.</li>
+                        <li class="mcq-option" data-correct="true">Providing a small number of input-output examples in the prompt before asking the model to handle a new input.</li>
+                        <li class="mcq-option" data-correct="false">Limiting the model to a "few" possible output tokens.</li>
+                        <li class="mcq-option" data-correct="false">Asking the same question multiple times and averaging the answers.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>Hands-On Assignments</h2>
+                <p>Complete the following 5 hands-on assignments to master token mechanics and the basics of structured prompting.</p>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 1: Tokenization Inspector</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> Install <code>tiktoken</code>. Write a Python script that takes a piece of text and prints: the original text, the list of tokens, the list of token IDs, and the total token count. Try it on a plain English sentence, a snippet of code, and a non-English sentence, and compare the token counts.</p>
+                </div>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 2: Embedding Visualization</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> Using Matplotlib, plot the following simplified 2D vectors and visually confirm that the animal-related words cluster separately from the fruit-related words. This is purely a visualization exercise — these are not real LLM embeddings.</p>
+                    <pre style="margin-top: 0.75rem;"><code class="language-python">embeddings = {
+    "cat": [1.0, 2.0],
+    "dog": [1.2, 2.1],
+    "lion": [1.4, 2.4],
+    "apple": [5.0, 1.0],
+    "banana": [5.2, 1.2],
+}</code></pre>
+                </div>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 3: Rewrite a Bad Prompt</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> You are given 5 vague workplace prompts, for example: <code>"Analyze this report."</code>, <code>"Write an email about the delay."</code>, <code>"Summarize the meeting."</code>, <code>"Review this code."</code>, <code>"Explain the incident."</code> Rewrite each one using the RCTNO framework (Role, Context, Task, Constraints, Output) from Section 3.7.</p>
+                </div>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 4: Zero-Shot vs. Few-Shot</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> Take a customer-complaint classification task (Billing / Technical / Shipping). Solve it once with a zero-shot prompt and once with a few-shot prompt (3 examples). Run each on 5 new complaints, compare how consistent the classifications are, and explain which approach worked better and why.</p>
+                </div>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 5: Structured Output</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> Given an unstructured customer complaint, write a prompt that extracts: customer, issue, priority, category, and recommended action. Require the model to return the result as JSON matching those exact field names.</p>
+                </div>
+
+
+                <!-- =========================================================
+                     Official References, Research Papers & Standards
+                     ========================================================= -->
+                <div class="references-section">
+                    <h2>Official References, Research Papers & Standards</h2>
+                    <p class="references-intro">
+                        Deepen your engineering foundations with seminal research literature, official framework documentation, and industry standards referenced in today's curriculum:
+                    </p>
+                    <div class="reference-grid">
+
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">arXiv:1508.07909</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">ACL 2016</span>
+                            </div>
+                            <h4>Neural Machine Translation of Rare Words with Subword Units (BPE)</h4>
+                            <p>Sennrich et al. introduce Byte Pair Encoding for NLP, solving out-of-vocabulary challenges via subword units.</p>
+                            <a href="https://arxiv.org/abs/1508.07909" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">arXiv:1706.03762</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">NeurIPS 2017</span>
+                            </div>
+                            <h4>Attention Is All You Need</h4>
+                            <p>Vaswani et al. introduce the Transformer architecture and the self-attention mechanism that modern LLMs are built on.</p>
+                            <a href="https://arxiv.org/abs/1706.03762" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">arXiv:2307.03172</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">Stanford / TACL</span>
+                            </div>
+                            <h4>Lost in the Middle: How Language Models Use Long Contexts</h4>
+                            <p>Liu et al. demonstrate that LLM retrieval accuracy degrades drastically when critical information is placed in the middle.</p>
+                            <a href="https://arxiv.org/abs/2307.03172" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">Tiktoken</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">OpenAI</span>
+                            </div>
+                            <h4>Tiktoken BPE Tokenizer Implementation</h4>
+                            <p>Fast Byte Pair Encoding tokenizer library used across GPT models with cl100k_base and o200k_base encodings.</p>
+                            <a href="https://github.com/openai/tiktoken" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">Guide</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">DAIR.AI</span>
+                            </div>
+                            <h4>Prompt Engineering Guide & Taxonomy</h4>
+                            <p>Comprehensive, practical guide cataloging zero-shot, few-shot, Chain-of-Thought, and other prompting techniques.</p>
+                            <a href="https://www.promptingguide.ai/" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+
+            </article>
+
+            <footer class="page-navigation">
+                <a href="day_02.html" class="nav-button prev">
+                    <span class="nav-label">Previous</span>
+                    <span class="nav-title">Day 02: The AI Landscape</span>
+                </a>
+                <a href="day_04.html" class="nav-button next">
+                    <span class="nav-label">Next</span>
+                    <span class="nav-title">Day 04: Advanced Prompting & Training</span>
+                </a>
+            </footer>
+
+            <div style="text-align: center; padding: 2rem 0; margin-top: 2rem; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.9rem;">
+                Prepared by <a href="https://www.aptcomputinglabs.com/" target="_blank" style="color: var(--accent); text-decoration: none; font-weight: bold;">Apt Computing Labs</a><br>
+                <span style="font-size: 0.8rem; opacity: 0.7;">&copy; 2026 Apt Computing Labs. This material may be distributed freely provided that credit is given to Apt Computing Labs.</span>
+            </div>
+        </main>
+    </div>
+
+    <!-- PrismJS Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="script.js"></script>
+
+    <script>
+        // MCQ Interactivity
+        document.querySelectorAll('.mcq-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const container = this.closest('.mcq-container');
+                container.querySelectorAll('.mcq-option').forEach(opt => opt.style.background = '');
+                this.style.background = 'var(--bg-color)';
+                container.querySelectorAll('.mcq-option').forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                container.querySelector('.mcq-submit').disabled = false;
+            });
+        });
+
+        document.querySelectorAll('.mcq-submit').forEach(button => {
+            button.addEventListener('click', function() {
+                const container = this.closest('.mcq-container');
+                const selected = container.querySelector('.mcq-option.selected');
+                const feedback = container.querySelector('.mcq-feedback');
+
+                if (selected) {
+                    if (selected.getAttribute('data-correct') === 'true') {
+                        feedback.textContent = 'Correct answer! Great job!';
+                        feedback.style.color = '#10b981'; // green
+                    } else {
+                        feedback.textContent = 'Incorrect. Please review the material.';
+                        feedback.style.color = '#ef4444'; // red
+                    }
+                    feedback.style.display = 'block';
+                }
+            });
+        });
+    </script>
+    <script>
+        // 3D Embedding Space Visualization: drag-to-rotate
+        (function() {
+            const viewport = document.getElementById('embed3d-viewport');
+            const scene = document.getElementById('embed3d-scene');
+            if (!viewport || !scene) return;
+
+            let isDragging = false;
+            let startX = 0, startY = 0;
+            let rotX = -18, rotY = -28;
+
+            function applyRotation() {
+                scene.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+            }
+
+            function startDrag(e) {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                viewport.style.cursor = 'grabbing';
+                viewport.setPointerCapture(e.pointerId);
+            }
+
+            function moveDrag(e) {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                rotY += dx * 0.4;
+                rotX = Math.max(-80, Math.min(80, rotX - dy * 0.4));
+                startX = e.clientX;
+                startY = e.clientY;
+                applyRotation();
+            }
+
+            function stopDrag() {
+                isDragging = false;
+                viewport.style.cursor = 'grab';
+            }
+
+            viewport.addEventListener('pointerdown', startDrag);
+            viewport.addEventListener('pointermove', moveDrag);
+            viewport.addEventListener('pointerup', stopDrag);
+            viewport.addEventListener('pointerleave', stopDrag);
+        })();
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "\\[", right: "\\]", display: true},
+                    {left: "$", right: "$", display: false},
+                    {left: "\\(", right: "\\)", display: false}
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+</html>

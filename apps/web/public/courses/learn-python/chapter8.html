@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chapter 8: Data Visualization with Matplotlib</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/monokai.min.css">
+    <style>
+        .output-area img {
+            max-width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            margin-top: 1rem;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="sidebar">
+    <h3>Python Magic</h3>
+    <ul class="sidebar-toc">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="status.html" style="color: #7b2cbf; font-weight: bold;">⭐ Status & Score</a></li>
+        
+        <div class="sidebar-module-title">1. Fundamentals</div>
+        <li><a href="chapter0.html">Ch 0: Setup</a></li>
+        <li><a href="chapter1.html">Ch 1: Welcome</a></li>
+        <li><a href="chapter2.html">Ch 2: Talk & Listen</a></li>
+        <li><a href="chapter3.html">Ch 3: Memory Boxes</a></li>
+        <li><a href="chapter4.html">Ch 4: Calculator</a></li>
+        <li><a href="chapter5.html">Ch 5: Words & Emojis</a></li>
+        
+        <div class="sidebar-module-title">2. Logic & Control</div>
+        <li><a href="chapter6.html">Ch 6: Sorting Hat</a></li>
+        <li><a href="chapter7.html">Ch 7: Loops</a></li>
+        
+        <div class="sidebar-module-title">3. Data Viz</div>
+        <li><a href="chapter8.html">Ch 8: Matplotlib Viz</a></li>
+        
+        <div class="sidebar-module-title" style="color: #ff9e00;">4. DSA (Main Module)</div>
+        <li><a href="chapter9.html">Ch 9: Lists & Arrays <span>DSA</span></a></li>
+        <li><a href="chapter10.html">Ch 10: Functions & Recursion <span>DSA</span></a></li>
+        <li><a href="chapter11.html">Ch 11: Dicts & Hash Maps <span>DSA</span></a></li>
+        
+        <div class="sidebar-module-title">5. OOP & Reliability</div>
+        <li><a href="chapter12.html">Ch 12: Blueprints</a></li>
+        <li><a href="chapter13.html">Ch 13: Catching Bugs</a></li>
+        
+        <div class="sidebar-module-title">6. Files & Hardware</div>
+        <li><a href="chapter14.html">Ch 14: Ancient Scrolls</a></li>
+        <li><a href="chapter15.html">Ch 15: Grand Finale</a></li>
+        <li><a href="chapter16.html">Ch 16: Mini Computer</a></li>
+        
+        <div class="sidebar-module-title">7. Data Science & AI</div>
+        <li><a href="chapter17.html">Ch 17: NumPy Magic</a></li>
+        <li><a href="chapter18.html">Ch 18: Data Pandas</a></li>
+        <li><a href="chapter19.html">Ch 19: ML Part 1</a></li>
+        <li><a href="chapter20.html">Ch 20: ML Part 2</a></li>
+        <li><a href="chapter21.html">Ch 21: AI & LLMs</a></li>
+    </ul>
+</nav>
+
+    <div class="book-container">
+        <div class="content-card">
+            <h1>Chapter 8: Data Visualization with Matplotlib 📊</h1>
+            <p>Welcome to the Visual Realm! Raw numbers tell a story, but <strong>charts, map coordinates, and animated trajectories bring data to life</strong>. In this chapter, you will master <code>matplotlib</code> — Python's premier library for crafting line plots, bar charts, pie charts, scatter plots, <strong>(X, Y) world map coordinates with city pin annotations</strong>, and <strong>GIF-style trajectory step animations</strong> right inside your browser!</p>
+
+            <img src="images/ch8_matplotlib.png" alt="Data Visualization with Matplotlib" class="chapter-image">
+
+            <div class="info-box">
+                💡 <strong>How Matplotlib renders in the browser:</strong> We use a quick helper <code>render_plot()</code> to save your plot as a high-resolution image string and display it instantly below your code editor!
+            </div>
+
+            <h2>1. Your First Line Plot 📈</h2>
+            <p>Line plots show how numbers change over time or across categories. Use <code>plt.plot(x, y)</code> to draw lines, and add titles with <code>plt.title()</code>, <code>plt.xlabel()</code>, and <code>plt.ylabel()</code>.</p>
+
+            <div class="interactive-editor">
+                <div class="editor-header">Assignment 1: Weekly Temperature Trend</div>
+                <div class="editor-container"><textarea>
+import matplotlib.pyplot as plt
+import io, base64
+
+def render_plot():
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    print(f'<img src="data:image/png;base64,{img_str}" />')
+
+# Days of the week and temperatures (°C)
+days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+temps = [22, 24, 19, 23, 26, 28, 25]
+
+plt.plot(days, temps, color='#7b2cbf', marker='o', linewidth=2.5, label="Temp (°C)")
+plt.title("Weekly Temperature Tracker", fontsize=14, fontweight='bold')
+plt.xlabel("Day of the Week")
+plt.ylabel("Temperature (°C)")
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.legend()
+
+render_plot()
+</textarea></div>
+                <div class="editor-controls"><button class="btn-run" disabled>Loading Python...</button></div>
+                <div class="output-area"></div>
+            </div>
+
+            <h2>2. Bar Charts for Comparisons 📊</h2>
+            <p>Bar charts compare quantities across discrete categories. Use <code>plt.bar(x, height)</code> for vertical bars or <code>plt.barh(y, width)</code> for horizontal bars!</p>
+
+            <div class="interactive-editor">
+                <div class="editor-header">Assignment 2: Favorite Programming Languages</div>
+                <div class="editor-container"><textarea>
+import matplotlib.pyplot as plt
+import io, base64
+
+def render_plot():
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    print(f'<img src="data:image/png;base64,{img_str}" />')
+
+languages = ["Python", "JavaScript", "C++", "Java", "Go"]
+popularity = [95, 88, 72, 68, 60]
+colors = ['#3776ab', '#f7df1e', '#00599c', '#f89820', '#00add8']
+
+plt.bar(languages, popularity, color=colors, edgecolor='black', alpha=0.85)
+plt.title("Top Programming Languages Popularity", fontsize=14, fontweight='bold')
+plt.xlabel("Language")
+plt.ylabel("Popularity Score (%)")
+
+render_plot()
+</textarea></div>
+                <div class="editor-controls"><button class="btn-run" disabled>Loading Python...</button></div>
+                <div class="output-area"></div>
+            </div>
+
+            <h2>3. Pie Charts for Proportions 🥧</h2>
+            <p>Pie charts display parts of a whole percentage. Use <code>plt.pie(sizes, labels=labels, autopct='%1.1f%%')</code> to add percentage labels and explode slice offsets!</p>
+
+            <div class="interactive-editor">
+                <div class="editor-header">Assignment 3: Adventurer's Daily Time Breakdown</div>
+                <div class="editor-container"><textarea>
+import matplotlib.pyplot as plt
+import io, base64
+
+def render_plot():
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    print(f'<img src="data:image/png;base64,{img_str}" />')
+
+activities = ["Coding Spells", "Exploring Dungeons", "Sleeping", "Eating Potions"]
+hours = [8, 6, 7, 3]
+slice_colors = ['#7b2cbf', '#ff9e00', '#3a86ff', '#ff006e']
+explode_slice = (0.1, 0, 0, 0) # Explode out 1st slice
+
+plt.pie(hours, labels=activities, colors=slice_colors, autopct='%1.1f%%', explode=explode_slice, startangle=140, shadow=True)
+plt.title("Hero's Daily Schedule ⏳", fontsize=14, fontweight='bold')
+
+render_plot()
+</textarea></div>
+                <div class="editor-controls"><button class="btn-run" disabled>Loading Python...</button></div>
+                <div class="output-area"></div>
+            </div>
+
+            <h2>4. (X, Y) World Map Coordinates & Pin Annotations 🌍📍</h2>
+            <p>Geographic data is mapped using 2D $(X, Y)$ spatial coordinates, where $X$ represents <strong>Longitude</strong> (-180° to +180°) and $Y$ represents <strong>Latitude</strong> (-90° to +90°). Use <code>plt.annotate()</code> to pinpoint cities with text labels and arrows, and <code>plt.plot()</code> to draw flight connections!</p>
+
+            <div class="interactive-editor">
+                <div class="editor-header">Assignment 4: World Map City Pins & Flight Routes</div>
+                <div class="editor-container"><textarea>
+import matplotlib.pyplot as plt
+import io, base64
+
+def render_plot():
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    print(f'<img src="data:image/png;base64,{img_str}" />')
+
+# City Coordinates: (Longitude X, Latitude Y)
+cities = {
+    "New York": (-74.0, 40.7),
+    "London": (-0.12, 51.5),
+    "Mumbai": (72.8, 19.0),
+    "Tokyo": (139.6, 35.6),
+    "Sydney": (151.2, -33.8)
+}
+
+fig, ax = plt.subplots(figsize=(10, 5))
+ax.set_facecolor("#1a1a2e") # Dark globe background
+
+# Plot city markers (pins)
+for city, (lon, lat) in cities.items():
+    ax.scatter(lon, lat, color='#ff0054', s=120, zorder=5)
+    ax.annotate(f"📍 {city}", (lon, lat), textcoords="offset points", xytext=(8, 8),
+                color='white', fontsize=10, fontweight='bold',
+                bbox=dict(boxstyle="round,pad=0.3", fc="#2b2d42", ec="#ff0054", lw=1.5))
+
+# Draw connecting flight route lines between cities
+lons = [lon for lon, lat in cities.values()]
+lats = [lat for lon, lat in cities.values()]
+ax.plot(lons, lats, color='#4cc9f0', linestyle='--', linewidth=2, alpha=0.8, label="Flight Path Route")
+
+ax.set_xlim(-180, 180)
+ax.set_ylim(-90, 90)
+ax.set_title("Global World Map Coordinates & Flight Routes 🌍", color='white', fontsize=14, fontweight='bold')
+ax.set_xlabel("Longitude (X)", color='white')
+ax.set_ylabel("Latitude (Y)", color='white')
+ax.tick_params(colors='white')
+ax.grid(True, linestyle=':', color='#444444')
+ax.legend(facecolor='#2b2d42', labelcolor='white')
+
+render_plot()
+</textarea></div>
+                <div class="editor-controls"><button class="btn-run" disabled>Loading Python...</button></div>
+                <div class="output-area"></div>
+            </div>
+
+            <h2>5. GIF-Style Animated Trajectory & Radar Path 🚀🎬</h2>
+            <p>You can visualize step-by-step movement (like radar tracking or satellite trajectories) in a "GIF-style" progression by plotting historic positions with fading opacity (alpha trail) and highlighting the active lead marker!</p>
+
+            <div class="interactive-editor">
+                <div class="editor-header">Assignment 5: GIF-Style Spacecraft Trajectory Radar</div>
+                <div class="editor-container"><textarea>
+import matplotlib.pyplot as plt
+import numpy as np
+import io, base64
+
+def render_plot():
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    print(f'<img src="data:image/png;base64,{img_str}" />')
+
+# Simulated Trajectory Steps over time (X, Y coordinates)
+t = np.linspace(0, 10, 20)
+x_path = t * 15
+y_path = 50 + 40 * np.sin(t / 1.5)
+
+fig, ax = plt.subplots(figsize=(9, 5))
+ax.set_facecolor('#0f0c29')
+
+# Plot historic trail with fading opacity (GIF animation frames effect)
+for i in range(len(t)):
+    alpha_val = (i + 1) / len(t)
+    size_val = 20 + i * 8
+    ax.scatter(x_path[i], y_path[i], color='#00f5d4', alpha=alpha_val, s=size_val)
+
+# Connect trajectory path
+ax.plot(x_path, y_path, color='#7b2cbf', linewidth=2, linestyle='-', label="Orbit Path")
+
+# Highlight current active target head pin
+ax.scatter(x_path[-1], y_path[-1], color='#ff007f', s=250, marker='*', zorder=10, label="Current Position 🚀")
+ax.annotate("TARGET REACHED", (x_path[-1], y_path[-1]), textcoords="offset points", xytext=(-60, 15),
+            color='#ff007f', fontweight='bold', arrowprops=dict(arrowstyle="->", color='#ff007f', lw=2))
+
+ax.set_title("Spacecraft Trajectory Radar - Step-by-Step Path 🛰️", color='white', fontsize=14, fontweight='bold')
+ax.set_xlabel("X Distance (km)", color='white')
+ax.set_ylabel("Y Altitude (km)", color='white')
+ax.tick_params(colors='white')
+ax.grid(True, color='#24243e', linestyle='--')
+ax.legend(facecolor='#16213e', labelcolor='white')
+
+render_plot()
+</textarea></div>
+                <div class="editor-controls"><button class="btn-run" disabled>Loading Python...</button></div>
+                <div class="output-area"></div>
+            </div>
+
+            <h2>🔥 The Boss Challenge 🔥</h2>
+
+            <div class="interactive-editor">
+                <div class="editor-header">Challenge 1: Gaming High Score Line Comparison</div>
+                <div class="editor-container"><textarea>
+import matplotlib.pyplot as plt
+import io, base64
+
+def render_plot():
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    print(f'<img src="data:image/png;base64,{img_str}" />')
+
+rounds = [1, 2, 3, 4, 5]
+player1_scores = [150, 230, 310, 420, 580]
+player2_scores = [180, 210, 350, 390, 620]
+
+plt.plot(rounds, player1_scores, color='#7b2cbf', marker='o', linewidth=2, label="Player 1 (Wizard)")
+plt.plot(rounds, player2_scores, color='#ff9e00', marker='s', linewidth=2, linestyle='--', label="Player 2 (Knight)")
+
+plt.title("Championship Gaming Scores", fontsize=14, fontweight='bold')
+plt.xlabel("Match Round")
+plt.ylabel("Points Scored")
+plt.grid(True, linestyle='--', alpha=0.5)
+plt.legend()
+
+render_plot()
+</textarea></div>
+                <div class="editor-controls"><button class="btn-run" disabled>Loading Python...</button></div>
+                <div class="output-area"></div>
+            </div>
+
+            <div class="interactive-editor">
+                <div class="editor-header">Challenge 2: Global Tech Hubs Map Coordinates & Network</div>
+                <div class="editor-container"><textarea>
+import matplotlib.pyplot as plt
+import io, base64
+
+def render_plot():
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    print(f'<img src="data:image/png;base64,{img_str}" />')
+
+# Plot San Francisco, London, Bengaluru, Tokyo & Sydney Tech Network
+hubs = {
+    "San Francisco": (-122.4, 37.7),
+    "London": (-0.12, 51.5),
+    "Bengaluru": (77.59, 12.97),
+    "Tokyo": (139.6, 35.6),
+    "Sydney": (151.2, -33.8)
+}
+
+fig, ax = plt.subplots(figsize=(10, 5))
+ax.set_facecolor("#0b091a")
+
+for name, (x, y) in hubs.items():
+    ax.scatter(x, y, color='#00f5d4', s=140, zorder=5)
+    ax.annotate(f"💻 {name}", (x, y), textcoords="offset points", xytext=(5, 5),
+                color='#70e000', fontweight='bold', fontsize=9)
+
+x_coords = [x for x, y in hubs.values()]
+y_coords = [y for x, y in hubs.values()]
+ax.plot(x_coords, y_coords, color='#7b2cbf', linestyle='-', linewidth=2, alpha=0.7, label="Fiber Data Connection")
+
+ax.set_xlim(-180, 180)
+ax.set_ylim(-90, 90)
+ax.set_title("Global Tech Innovation Hubs Coordinates 🌐", color='white', fontsize=14, fontweight='bold')
+ax.grid(True, color='#24243e', linestyle=':')
+ax.legend(facecolor='#16213e', labelcolor='white')
+
+render_plot()
+</textarea></div>
+                <div class="editor-controls"><button class="btn-run" disabled>Loading Python...</button></div>
+                <div class="output-area"></div>
+            </div>
+
+            <div class="interactive-editor">
+                <div class="editor-header">Challenge 3: Animated Rocket Launch Trajectory (GIF Style)</div>
+                <div class="editor-container"><textarea>
+import matplotlib.pyplot as plt
+import numpy as np
+import io, base64
+
+def render_plot():
+    buf = io.BytesIO()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=120)
+    buf.seek(0)
+    img_str = base64.b64encode(buf.read()).decode('utf-8')
+    plt.close()
+    print(f'<img src="data:image/png;base64,{img_str}" />')
+
+# Rocket Launch Parabolic Trajectory
+t = np.linspace(0, 100, 25)
+x_rocket = t
+y_rocket = -0.04 * (t - 50)**2 + 100 # Parabola curve
+
+fig, ax = plt.subplots(figsize=(9, 5))
+ax.set_facecolor("#10002b")
+
+# Draw animated trajectory frames with trail colors
+for i in range(len(t)):
+    ax.scatter(x_rocket[i], y_rocket[i], color='#ff6b6b', alpha=(i+1)/len(t), s=15 + i*6)
+
+ax.plot(x_rocket, y_rocket, color='#ff9e00', linestyle='--', linewidth=2, label="Calculated Flight Arc")
+
+# Apex (Peak Altitude Point)
+apex_idx = np.argmax(y_rocket)
+ax.scatter(x_rocket[apex_idx], y_rocket[apex_idx], color='#ffd166', s=200, marker='^', zorder=10)
+ax.annotate("APEX HEIGHT (100km)", (x_rocket[apex_idx], y_rocket[apex_idx]), textcoords="offset points", xytext=(-50, 15),
+            color='#ffd166', fontweight='bold', arrowprops=dict(arrowstyle="->", color='#ffd166'))
+
+ax.set_title("Rocket Launch Trajectory Simulation 🚀", color='white', fontsize=14, fontweight='bold')
+ax.set_xlabel("Horizontal Distance (km)", color='white')
+ax.set_ylabel("Altitude (km)", color='white')
+ax.tick_params(colors='white')
+ax.grid(True, color='#3c096c', linestyle=':')
+ax.legend(facecolor='#240046', labelcolor='white')
+
+render_plot()
+</textarea></div>
+                <div class="editor-controls"><button class="btn-run" disabled>Loading Python...</button></div>
+                <div class="output-area"></div>
+            </div>
+
+            <div class="completion-section" style="text-align: center; margin: 3rem 0; padding: 2rem; background: rgba(123, 44, 191, 0.05); border-radius: 12px; border: 2px dashed #7b2cbf;">
+                <h3>Done with this chapter?</h3>
+                <button class="btn-run mark-finished-btn" style="font-size: 1.2rem; padding: 1rem 2rem;" onclick="markChapterFinished(this)">✅ Mark as Finished (+100 XP)</button>
+            </div>
+
+            <div class="chapter-nav">
+                <a href="chapter7.html" class="nav-btn">&larr; Previous</a>
+                <a href="chapter9.html" class="nav-btn">Next Chapter &rarr;</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/python/python.min.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>
