@@ -17,7 +17,6 @@ export interface BundledCourseCollection {
   id: BundledCourseId;
   title: string;
   shortTitle: string;
-  compilerLanguage: 'c' | 'python';
   tagline: string;
   description: string;
   basePath: string;
@@ -42,7 +41,6 @@ export const BUNDLED_COURSES: BundledCourseCollection[] = [
     id: 'embedded-c',
     title: 'Embedded C Programming & Firmware Engineering',
     shortTitle: 'Embedded C',
-    compilerLanguage: 'c',
     tagline: '26 Interactive Topics • 5 Firmware Projects • STM32 Execution Visualizer',
     description:
       'Production C programming and toolchain mastery: compilation pipelines, GCC & cross-compilers, objdump/GDB debugging, Make/CMake, interrupts, state machines, modular .c/.h design, and STM32 silicon walkthroughs.',
@@ -84,7 +82,6 @@ export const BUNDLED_COURSES: BundledCourseCollection[] = [
     id: 'embedded-systems',
     title: 'Embedded Systems Engineering (24-Day Track)',
     shortTitle: 'Embedded Systems',
-    compilerLanguage: 'c',
     tagline: '24 Structured Days • Memory Architecture • Bit Manipulation • Peripherals & RTOS',
     description:
       'Hardware-software co-design covering Harvard vs Von Neumann architecture, bit manipulation & register masks, GPIO, interrupts, timers/PWM, ADC/DAC, UART/SPI/I2C, FreeRTOS, DMA, and hardware logic analyzers.',
@@ -114,7 +111,6 @@ export const BUNDLED_COURSES: BundledCourseCollection[] = [
     id: 'c-programs',
     title: 'C Systems, Memory & Pointers Lab Programs',
     shortTitle: 'C Lab Programs',
-    compilerLanguage: 'c',
     tagline: 'Source Code Labs • Stack vs Heap • Bitwise Ops • Pointers & State Machines',
     description:
       'Compilable C reference programs demonstrating stack vs heap allocation, buffer overflow hazards, multi-file Makefiles, bit manipulation & packet packing, pointers & structs, function pointers, preprocessor macros, and finite state machines.',
@@ -141,7 +137,6 @@ export const BUNDLED_COURSES: BundledCourseCollection[] = [
     id: 'learn-python',
     title: 'Learn Python: Interactive Modules, DSA & Math Computing',
     shortTitle: 'Python & DSA',
-    compilerLanguage: 'python',
     tagline: '22 Interactive Chapters • Variables, Loops, Matplotlib, NumPy & DSA',
     description:
       'Interactive browser-runnable programming modules spanning fundamentals (variables, logic, strings, loops), Matplotlib data visualization, core DSA (arrays/lists, recursion, hash maps), OOP, file I/O, Raspberry Pi hardware, NumPy matrices, and ML.',
@@ -171,7 +166,6 @@ export const BUNDLED_COURSES: BundledCourseCollection[] = [
     id: 'agentic-ai',
     title: 'Agentic AI Engineering Masterclass',
     shortTitle: 'Agentic AI',
-    compilerLanguage: 'python',
     tagline: '24-Day Engineering Track • Python, LLMs, Tool Use, RAG & Multi-Agent Systems',
     description:
       'Applied AI systems curriculum progressing from Python data foundations and LLM prompting to deterministic function calling, RAG pipelines, LangGraph state machines, security guardrails, and production FastAPI deployment.',
@@ -400,12 +394,4 @@ export function buildCourseViewerUrl(courseId: BundledCourseId, file?: string): 
   const params = new URLSearchParams({ course: courseId });
   if (file) params.set('file', file);
   return `/engineering/course-viewer?${params.toString()}`;
-}
-
-export function getCourseCompilerLanguage(courseId: string, file?: string): 'c' | 'python' {
-  if (file) {
-    if (file.endsWith('.py')) return 'python';
-    if (file.endsWith('.c') || file.endsWith('.h')) return 'c';
-  }
-  return getBundledCourseById(courseId)?.compilerLanguage || 'c';
 }

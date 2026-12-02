@@ -1,8 +1,4 @@
 import type { CodingTestCase } from '../types/engineering';
-import { executeSimulatedPythonProgram } from './pythonPracticeEngine';
-
-export type PracticeLanguage = 'c' | 'python';
-export { executeSimulatedPythonProgram };
 
 export interface CompilerTestCaseOutcome {
   id: string;
@@ -1313,24 +1309,17 @@ export function executeSimulatedCProgram(
 export function evaluatePracticeProgram(
   sourceCode: string,
   stdinText: string,
-  testCases: CodingTestCase[] = [],
-  language: PracticeLanguage = 'c'
+  testCases: CodingTestCase[] = []
 ): CompilerRunResult {
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const runEngine =
-    language === 'python' ? executeSimulatedPythonProgram : executeSimulatedCProgram;
-  const runRes = runEngine(sourceCode, stdinText);
-  const elapsed = Math.max(
-    1,
-    Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0)
-  );
+  const runRes = executeSimulatedCProgram(sourceCode, stdinText);
+  const elapsed = Math.max(1, Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0));
   const errors = runRes.error ? [runRes.error] : [];
 
   if (testCases.length === 0) {
     const hasMain = /\bmain\s*\(/.test(sourceCode);
     const syntaxPassed = runRes.ok;
-    const runtimePassed =
-      language === 'python' ? runRes.ok : runRes.ok && (hasMain || runRes.stdout.length > 0);
+    const runtimePassed = runRes.ok && (hasMain || runRes.stdout.length > 0);
     const totalChecks = 2;
     const passedChecks = (syntaxPassed ? 1 : 0) + (runtimePassed ? 1 : 0);
 
@@ -1340,10 +1329,7 @@ export function evaluatePracticeProgram(
       errors,
       warnings: runRes.warnings,
       compileSteps: runRes.compileSteps,
-      modeLabel:
-        language === 'python'
-          ? 'Dynamic Free-Form Python 3 Interpreter'
-          : 'Dynamic Free-Form C Compiler',
+      modeLabel: 'Dynamic Free-Form C Compiler',
       workingPercent: Math.round((passedChecks / totalChecks) * 100),
       passedChecks,
       totalChecks,
@@ -1351,20 +1337,10 @@ export function evaluatePracticeProgram(
       testOutcomes: [
         {
           id: 'syntax-compile',
-          label:
-            language === 'python'
-              ? 'Python Syntax & Indentation Check'
-              : 'Syntax & Compilation Check',
+          label: 'Syntax & Compilation Check',
           stdin: '',
-          expectedOutput:
-            language === 'python'
-              ? 'Zero syntax, indentation, or name errors'
-              : 'Zero syntax, undeclared symbol, or parse errors',
-          actualOutput: syntaxPassed
-            ? language === 'python'
-              ? 'Parsed cleanly'
-              : 'Compiled cleanly'
-            : runRes.error || 'Compilation failed',
+          expectedOutput: 'Zero syntax, undeclared symbol, or parse errors',
+          actualOutput: syntaxPassed ? 'Compiled cleanly' : runRes.error || 'Compilation failed',
           passed: syntaxPassed,
           error: runRes.error,
         },
@@ -1384,7 +1360,7 @@ export function evaluatePracticeProgram(
   }
 
   const testOutcomes: CompilerTestCaseOutcome[] = testCases.map((tc) => {
-    const tcRun = runEngine(sourceCode, tc.stdin);
+    const tcRun = executeSimulatedCProgram(sourceCode, tc.stdin);
     const expectedNorm = tc.expectedOutput.replace(/\r\n/g, '\n').trim();
     const actualNorm = tcRun.stdout.replace(/\r\n/g, '\n').trim();
     const passed = tcRun.ok && actualNorm === expectedNorm;
@@ -1409,8 +1385,7 @@ export function evaluatePracticeProgram(
     errors,
     warnings: runRes.warnings,
     compileSteps: runRes.compileSteps,
-    modeLabel:
-      language === 'python' ? 'Python Challenge Verification Mode' : 'Challenge Verification Mode',
+    modeLabel: 'Challenge Verification Mode',
     workingPercent,
     passedChecks,
     totalChecks,
