@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 1: Complete Python Fundamentals for Agentic AI Masterclass</title>
+    
+    <!-- Theme Toggle Script -->
+    <script>const savedTheme = localStorage.getItem('rust-book-theme'); if (savedTheme) { document.documentElement.setAttribute('data-theme', savedTheme); } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.setAttribute('data-theme', 'dark'); }</script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fira+Code:wght@400;500&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- PrismJS CSS for Syntax Highlighting -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Agentic AI Course</h2>
+            </div>
+            <div class="sidebar-content">
+                <ul class="toc">
+                    <li><a href="index.html">Course Overview</a></li>
+                    
+                    <li class="active"><a href="day_01.html">Day 1: Python Fundamentals</a></li>
+                    <li><a href="day_02.html">Day 2: The AI Landscape</a></li>
+                    <li><a href="day_03.html">Day 3: LLM & Prompting Basics</a></li>
+                    <li><a href="day_04.html">Day 4: Advanced Prompting & Training</a></li>
+                    <li class="disabled"><a href="day_05.html">Day 5: LLM Specialist Behavior</a></li>
+                    <li class="disabled"><a href="day_06.html">Day 6: Tool Execution</a></li>
+                    <li class="disabled"><a href="day_07.html">Day 7: Repeatable Processes</a></li>
+                    <li class="disabled"><a href="day_08.html">Day 8: Project: AI Problem Solver</a></li>
+
+                    <li class="disabled"><a href="day_09.html">Day 9: Agentic Mindset</a></li>
+                    <li class="disabled"><a href="day_10.html">Day 10: Tool Selection (ReAct)</a></li>
+                    <li class="disabled"><a href="day_11.html">Day 11: Intro to RAG Pipelines</a></li>
+                    <li class="disabled"><a href="day_12.html">Day 12: Improving Retrieval Quality</a></li>
+                    <li class="disabled"><a href="day_13.html">Day 13: LangChain Abstractions</a></li>
+                    <li class="disabled"><a href="day_14.html">Day 14: n8n Visual Automation</a></li>
+                    <li class="disabled"><a href="day_15.html">Day 15: RAG + Tools</a></li>
+                    <li class="disabled"><a href="day_16.html">Day 16: Project: Company Knowledge Agent</a></li>
+
+                    <li class="disabled"><a href="day_17.html">Day 17: LangGraph Fundamentals</a></li>
+                    <li class="disabled"><a href="day_18.html">Day 18: Agent Persistence & State</a></li>
+                    <li class="disabled"><a href="day_19.html">Day 19: Multi-Agent Systems</a></li>
+                    <li class="disabled"><a href="day_20.html">Day 20: Security & Guardrails</a></li>
+                    <li class="disabled"><a href="day_21.html">Day 21: UI & Productionization</a></li>
+                    <li class="disabled"><a href="day_22.html">Day 22: Shipping Real Agents</a></li>
+                    <li class="disabled"><a href="day_23.html">Day 23: Project: Recoverable Agent</a></li>
+                    <li class="disabled"><a href="day_24.html">Day 24: Capstone: Automotive Agent</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-nav" id="top-nav">
+                <div class="nav-left">
+                    <button class="menu-toggle" aria-label="Toggle Menu">
+                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="nav-actions">
+                    <div class="completeness-badge">
+                        Curriculum: <span>18 Modules</span>
+                    </div>
+                    <button id="theme-toggle" class="icon-btn" aria-label="Toggle Theme">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <article class="book-page">
+                <span class="chapter-number">Session 1.0</span>
+                <h1>Day 1: Complete Python Fundamentals for Agentic AI Masterclass</h1>
+
+                <!-- Daily Plan Card -->
+                <div class="daily-plan-card">
+                    <div class="daily-plan-header">
+                        <div class="daily-plan-title">
+                            <span>📋</span> Master Curriculum & Learning Architecture (18 Modules)
+                        </div>
+                        <div class="daily-plan-badges">
+                            <span class="plan-badge plan-badge-primary">Session 1.0</span>
+                            <span class="plan-badge plan-badge-secondary">Module 1</span>
+                            <span class="plan-badge plan-badge-secondary">Textbook Edition</span>
+                        </div>
+                    </div>
+                    <div class="daily-plan-grid">
+                        <div class="plan-col">
+                            <h4>🎯 Modules 1-5: Foundations & Collections</h4>
+                            <ul>
+                                <li>Python History, Environments, REPL & Virtualenv</li>
+                                <li>Variables, Types, Type Conversion & Strings</li>
+                                <li>Control Flow, Loops & Algorithmic Problem Solving</li>
+                                <li>Lists, Tuples, Sets, Dicts & Comprehensions</li>
+                                <li>Functions, Arguments, LEGB Scope & Type Hints</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>🛡️ Modules 6-10: Systems & Data</h4>
+                            <ul>
+                                <li>Error Handling, Custom Exceptions & Debugging</li>
+                                <li>Files, CSV, JSON & YAML Ingestion</li>
+                                <li>Modules, Packages & Modular Project Structure</li>
+                                <li>OOP: Classes, Inheritance, Composition & Dataclasses</li>
+                                <li>SQLite Database Operations & SQL Pipelines</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>⚡ Modules 11-15: Typing, Validation & Async</h4>
+                            <ul>
+                                <li>Modern Python Typing (TypedDict, Union, Callable)</li>
+                                <li>Pydantic v2 Runtime Validation & LLM Output Schemas</li>
+                                <li>HTTP, REST APIs & Requests/HTTPX Integration</li>
+                                <li>Environment Variables, .env & Pydantic Settings</li>
+                                <li>Asynchronous Concurrency with Asyncio & Coroutines</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>🤖 Modules 16-18: Production & AI Agents</h4>
+                            <ul>
+                                <li>Reliability: Retries, Backoff, Jitter & Rate Limits</li>
+                                <li>Testing: Pytest, Assertions & API/LLM Mocking</li>
+                                <li>LLM Calling, Prompts, Tools, State & Memory</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="daily-plan-footer">
+                        <span>🏁 <strong>Textbook Deliverable:</strong> 18 Full Interactive Modules with Code Windows, State Diagrams, and Interactive Local Persistence.</span>
+                    </div>
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 1 -->
+                <h2>Module 1 — Python Foundations</h2>
+                <h3>1.0 History & Evolution of Python in AI</h3>
+                <p>Python was created by <strong>Guido van Rossum</strong> in 1989 (first released in 1991) at CWI in the Netherlands. Designed as a general-purpose language emphasizing code readability and programmer productivity, Python has evolved into the undisputed lingua franca of Artificial Intelligence and Machine Learning.</p>
+                <ul>
+                    <li><strong>Why Python Became Dominant in AI:</strong> Readability, intuitive syntax, and a massive ecosystem of specialized libraries (<code>NumPy</code>, <code>PyTorch</code>, <code>Pydantic</code>, <code>FastAPI</code>).</li>
+                    <li><strong>Python vs C/C++/Java for AI:</strong> C/C++ offers raw speed but slow development iteration. Java offers enterprisey verbosity. Python acts as the high-level "glue" interface, running underlying computations via C/C++/Rust C-extensions.</li>
+                    <li><strong>CPython & The Interpreter:</strong> The standard Python implementation compiles <code>.py</code> code into bytecode, which is executed by the CPython virtual machine.</li>
+                    <li><strong>Python 2 vs Python 3:</strong> Python 3 (released in 2008) resolved text encoding ambiguities by enforcing UTF-8 unicode strings by default and modernizing division operators.</li>
+                </ul>
+
+                <h3>1.1 Python Environment & Execution</h3>
+                <p>Setting up a production Python environment involves isolating project dependencies using virtual environments.</p>
+
+                <pre><code class="language-python">
+# Program 1.1: Verifying Python Version and Environment Setup
+import sys
+import platform
+
+print(f"Python Version: {platform.python_version()}")
+print(f"Executable Path: {sys.executable}")
+print(f"Platform: {platform.platform()}")
+                </code></pre>
+
+                <h3>1.2 Python Syntax, Indentation & Basic I/O</h3>
+                <p>Python uses indentation (4 spaces) rather than curly braces to denote block scope.</p>
+
+                <pre><code class="language-python">
+# Program 1.2: Interactive User Input & Formatting
+user_name = input("Enter your developer handle: ")
+experience_years = 3
+
+print(f"Welcome, {user_name}! You have {experience_years} years of Python experience.")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 2 -->
+                <h2>Module 2 — Variables, Types & Operators</h2>
+                <h3>2.1 Variables & Dynamic Typing</h3>
+                <p>Variables store references to memory objects. In Python, variables are dynamically typed at runtime.</p>
+
+                <h3>2.2 Built-in Data Types & 2.3 Type Conversion</h3>
+                <p>Python includes primitives (<code>int</code>, <code>float</code>, <code>bool</code>, <code>str</code>, <code>None</code>) and composite types (<code>list</code>, <code>tuple</code>, <code>set</code>, <code>dict</code>).</p>
+
+                <pre><code class="language-python">
+# Program 2.1: Types, Casting & String Slicing
+token_count = "1500"
+converted_tokens = int(token_count) # String -> Int
+temperature = float("0.7")          # String -> Float
+
+prompt = "  System: Analyze User Intent  "
+clean_prompt = prompt.strip().lower()
+prefix = clean_prompt[:7]            # Slicing
+
+print(f"Tokens: {converted_tokens} (type: {type(converted_tokens)})")
+print(f"Clean Prompt: '{clean_prompt}', Prefix: '{prefix}'")
+                </code></pre>
+
+                <h3>2.5 Regular Expressions — Basic Introduction</h3>
+                <p>Regular expressions (<code>re</code> module) enable pattern-matching inside text emitted by Large Language Models.</p>
+
+                <pre><code class="language-python">
+# Program 2.2: Extracting Action Commands via Regex
+import re
+
+llm_output = "I recommend checking database state. [Action: QueryDB(table='users')]"
+pattern = r"\[Action: (.*?)\]"
+
+match = re.search(pattern, llm_output)
+if match:
+    print(f"Extracted Tool Action: {match.group(1)}")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 3 -->
+                <h2>Module 3 — Control Flow</h2>
+                <h3>3.1 Conditional Logic & 3.2 Loops</h3>
+                <p>Control flow structures control the execution graph of an agentic reasoning loop.</p>
+
+                <pre><code class="language-python">
+# Program 3.1: Agent Reasoning Loop & Record Filtering
+records = [
+    {"id": 101, "score": 0.95, "flagged": False},
+    {"id": 102, "score": 0.42, "flagged": True},
+    {"id": 103, "score": 0.88, "flagged": False}
+]
+
+high_confidence_ids = []
+for record in records:
+    if record["score"] >= 0.80 and not record["flagged"]:
+        high_confidence_ids.append(record["id"])
+
+print(f"Filtered High Confidence Record IDs: {high_confidence_ids}")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 4 -->
+                <h2>Module 4 — Collections & Data Processing</h2>
+                <h3>4.1 Lists, 4.2 Tuples, 4.3 Sets & 4.4 Dictionaries</h3>
+                <p>Collections organize agent state, tool registries, and document metadata.</p>
+
+                <pre><code class="language-python">
+# Program 4.1: End-to-End Real AI Document Processing Pipeline
+raw_documents = [
+    {"doc_id": "D1", "text": "Python supports AI multi-agent workflows.", "tags": ["python", "ai"]},
+    {"doc_id": "D2", "text": "LangGraph manages stateful cyclic graphs.", "tags": ["graph", "ai"]},
+    {"doc_id": "D3", "text": "SQL databases persist enterprise data.", "tags": ["sql", "database"]}
+]
+
+# Filtering documents containing tag 'ai' using list comprehension
+ai_docs = [doc for doc in raw_documents if "ai" in doc["tags"]]
+
+# Building a metadata lookup dictionary
+doc_index = {doc["doc_id"]: doc["text"] for doc in ai_docs}
+
+print("Processed Document Index:")
+for doc_id, content in doc_index.items():
+    print(f" [{doc_id}] -> {content}")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 5 -->
+                <h2>Module 5 — Functions</h2>
+                <h3>5.1 Functions, 5.2 Arguments (*args, **kwargs) & 5.4 Type Hints</h3>
+                <p>Functions wrap reusable logic. Type hints clarify signatures for static analysis tools.</p>
+
+                <pre><code class="language-python">
+# Program 5.1: Modular Text Processing Utilities with Type Hints
+from typing import List, Dict, Any
+
+def clean_text(text: str) -> str:
+    # Clean whitespace and normalize casing
+    return text.strip().lower()
+
+def count_word_frequencies(text: str) -> Dict[str, int]:
+    # Count frequency of words in text
+    words = clean_text(text).split()
+    freq: Dict[str, int] = {}
+    for word in words:
+        freq[word] = freq.get(word, 0) + 1
+    return freq
+
+sample = "Agentic AI systems require AI engineering principles."
+print("Word Frequencies:", count_word_frequencies(sample))
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 6 -->
+                <h2>Module 6 — Error Handling & Debugging</h2>
+                <h3>6.1 Exceptions, 6.2 Handling & 6.5 Network Retry Example</h3>
+
+                <pre><code class="language-python">
+# Program 6.1: Resilient Retry Engine with Custom Exceptions
+import time
+import random
+
+class APIQuotaExceededError(Exception):
+    pass
+
+def call_mock_llm_api(prompt: str) -> str:
+    if random.random() < 0.6:
+        raise APIQuotaExceededError("HTTP 429: Rate Limit Exceeded")
+    return f"Response to '{prompt}'"
+
+def resilient_llm_call(prompt: str, max_retries: int = 3) -> str:
+    for attempt in range(1, max_retries + 1):
+        try:
+            return call_mock_llm_api(prompt)
+        except APIQuotaExceededError as err:
+            print(f"⚠️ [Attempt {attempt}/{max_retries}] Caught Error: {err}. Retrying in 0.5s...")
+            time.sleep(0.5)
+    raise RuntimeError("Exhausted all retries calling LLM API.")
+
+try:
+    result = resilient_llm_call("Summarize legal contract")
+    print(f"✓ LLM Call Success: {result}")
+except RuntimeError as exc:
+    print(f"🚨 Fatal Pipeline Error: {exc}")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 7 -->
+                <h2>Module 7 — Files & Data Formats (Text, CSV, JSON, YAML)</h2>
+
+                <pre><code class="language-python">
+# Program 7.1: JSON Serialization and File I/O
+import json
+
+agent_state = {
+    "session_id": "sess_99182",
+    "history": [
+        {"role": "user", "content": "Fetch invoice #402"},
+        {"role": "assistant", "content": "Searching database..."}
+    ],
+    "is_complete": False
+}
+
+# Serialize Dict -> JSON String
+json_payload = json.dumps(agent_state, indent=2)
+print("Serialized JSON Payload:
+" + json_payload)
+
+# Write to file and read back
+with open("state.json", "w", encoding="utf-8") as f:
+    json.dump(agent_state, f, indent=2)
+
+with open("state.json", "r", encoding="utf-8") as f:
+    restored = json.load(f)
+    print(f"Restored Session ID: {restored['session_id']}")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 8 -->
+                <h2>Module 8 — Modules, Packages & Project Structure</h2>
+                <p>Production enterprise AI projects transition from single script files (<code>main.py</code>) to modular package architectures:</p>
+                <div style="font-family: 'Fira Code', monospace; padding: 1rem; background: var(--code-bg); border-radius: 6px; margin: 1rem 0;">
+project/<br>
+│── main.py<br>
+│── config.py<br>
+│── utils.py<br>
+│── models.py<br>
+├── services/<br>
+│   ├── __init__.py<br>
+│   └── llm_service.py<br>
+└── data/
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 9 -->
+                <h2>Module 9 — Object-Oriented Python & Dataclasses</h2>
+                <h3>9.1 Classes, 9.2 __init__, 9.8 Dataclasses & 9.9 AI Agent Architecture</h3>
+
+                <pre><code class="language-python">
+# Program 9.1: Object-Oriented Agent Architecture & Dataclasses
+from dataclasses import dataclass, field
+from typing import List
+
+@dataclass
+class Tool:
+    name: str
+    description: str
+
+class Agent:
+    def __init__(self, model_name: str, tools: List[Tool]):
+        self.model_name = model_name
+        self.tools = tools
+        self.memory: List[str] = []
+
+    def execute(self, task: str) -> str:
+        self.memory.append(task)
+        tool_names = ", ".join([t.name for t in self.tools])
+        return f"Agent({self.model_name}) executed task '{task}' using tools: [{tool_names}]"
+
+# Instantiate Agent
+web_tool = Tool(name="web_search", description="Searches public web")
+db_tool = Tool(name="sql_query", description="Queries SQLite DB")
+
+agent = Agent(model_name="gpt-4o", tools=[web_tool, db_tool])
+response = agent.execute("Find active user counts")
+print(response)
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 10 -->
+                <h2>Module 10 — Database Programming (SQLite & SQL)</h2>
+
+                <pre><code class="language-python">
+# Program 10.1: SQLite Database Connection & Querying
+import sqlite3
+
+conn = sqlite3.connect("agent_memory.db")
+cursor = conn.cursor()
+
+cursor.execute("CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT, role TEXT)")
+cursor.execute("INSERT INTO users (name, role) VALUES ('Alice', 'Admin')")
+conn.commit()
+
+cursor.execute("SELECT * FROM users WHERE role = ?", ("Admin",))
+records = cursor.fetchall()
+print("Database Query Results:", records)
+
+conn.close()
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 11 -->
+                <h2>Module 11 — Modern Python Typing</h2>
+                <h3>11.1 Type Hints & 11.5 Typed Agent State (<code>TypedDict</code>)</h3>
+
+                <pre><code class="language-python">
+# Program 11.1: Typed Agent State Container using TypedDict
+from typing import TypedDict, Optional, List
+
+class AgentState(TypedDict):
+    user_input: str
+    messages: List[str]
+    current_step: int
+    error: Optional[str]
+
+state: AgentState = {
+    "user_input": "Calculate tax for Q3",
+    "messages": ["User query received"],
+    "current_step": 1,
+    "error": None
+}
+
+print(f"Typed State User Input: {state['user_input']}")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 12 -->
+                <h2>Module 12 — Pydantic: Runtime Validation & Structured Output</h2>
+                <h3>12.1 Runtime Validation & 12.6 LLM -> Pydantic Schema Validation</h3>
+
+                <pre><code class="language-python">
+# Program 12.1: Pydantic v2 Model & Field Validator
+from pydantic import BaseModel, Field, field_validator, ValidationError
+
+class SQLQuerySchema(BaseModel):
+    query: str = Field(..., description="SQL SELECT statement")
+    tables: list[str] = Field(..., min_length=1)
+
+    @field_validator("query")
+    @classmethod
+    def reject_destructive_sql(cls, v: str) -> str:
+        if any(keyword in v.upper() for keyword in ["DROP", "DELETE", "TRUNCATE"]):
+            raise ValueError("Security Violation: Destructive SQL keyword detected.")
+        return v
+
+valid_json = '{"query": "SELECT name FROM users", "tables": ["users"]}'
+model = SQLQuerySchema.model_validate_json(valid_json)
+print(f"✓ Validated SQL Model Query: {model.query}")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 13 -->
+                <h2>Module 13 — HTTP & REST APIs</h2>
+                <h3>13.1 HTTP Fundamentals & 13.6 Calling an LLM API over HTTP</h3>
+
+                <pre><code class="language-python">
+# Program 13.1: Synchronous HTTP GET Request to REST API
+import requests
+
+response = requests.get("https://jsonplaceholder.typicode.com/todos/1")
+if response.status_code == 200:
+    data = response.json()
+    print(f"HTTP Response Title: {data['title']}")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 14 -->
+                <h2>Module 14 — Environment Variables & Configuration</h2>
+
+                <pre><code class="language-python">
+# Program 14.1: Managing Environment Variables & Secrets safely
+import os
+
+os.environ["OPENAI_API_KEY"] = "sk-mock-key-88912"
+
+api_key = os.environ.get("OPENAI_API_KEY")
+if not api_key:
+    raise ValueError("Missing OPENAI_API_KEY environment variable!")
+
+print(f"Loaded API Key safely from environment: {api_key[:7]}...")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 15 -->
+                <h2>Module 15 — Asynchronous Python (<code>asyncio</code>)</h2>
+                <h3>15.1 Sync vs Async & 15.6 Concurrent Tasks (<code>asyncio.gather</code>)</h3>
+
+                <pre><code class="language-python">
+# Program 15.1: High-Throughput Async Ingestion Pipeline
+import asyncio
+import time
+
+async def fetch_document_async(doc_id: int) -> dict:
+    await asyncio.sleep(0.3)
+    return {"doc_id": doc_id, "content": f"Content of document #{doc_id}"}
+
+async def main_async_pipeline():
+    start = time.perf_counter()
+    tasks = [fetch_document_async(i) for i in range(1, 6)]
+    results = await asyncio.gather(*tasks)
+    elapsed = time.perf_counter() - start
+    print(f"Fetched {len(results)} documents concurrently in {elapsed:.2f} seconds.")
+
+asyncio.run(main_async_pipeline())
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 16 -->
+                <h2>Module 16 — Reliability & Production Python</h2>
+                <h3>16.2 Exponential Backoff, 16.3 Jitter & 16.6 Structured Logging</h3>
+
+                <pre><code class="language-python">
+# Program 16.1: Production Full-Jitter Exponential Backoff Calculation
+import random
+
+def calculate_jitter_backoff(attempt: int, base_delay: float = 0.5, max_delay: float = 8.0) -> float:
+    ceiling = min(max_delay, base_delay * (2 ** attempt))
+    sleep_time = random.uniform(base_delay, ceiling)
+    return sleep_time
+
+for attempt in range(4):
+    delay = calculate_jitter_backoff(attempt)
+    print(f"Attempt #{attempt + 1}: Backoff delay = {delay:.2f}s")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 17 -->
+                <h2>Module 17 — Testing (<code>pytest</code> & Mocking)</h2>
+
+                <pre><code class="language-python">
+# Program 17.1: Test Functions and Assertions
+def calculate_token_cost(tokens: int, cost_per_k: float = 0.002) -> float:
+    if tokens < 0:
+        raise ValueError("Token count cannot be negative")
+    return (tokens / 1000.0) * cost_per_k
+
+assert calculate_token_cost(1000) == 0.002
+assert calculate_token_cost(5000, 0.01) == 0.05
+print("✓ All Unit Tests Passed!")
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Module 18 -->
+                <h2>Module 18 — Python for AI/LLM Applications</h2>
+                <h3>18.1 Calling LLMs, 18.4 Tool Calling & 18.5 End-to-End Agent Loop</h3>
+
+                <pre><code class="language-python">
+# Program 18.1: Complete End-to-End AI Agent Tool Calling Loop Architecture
+from dataclasses import dataclass
+from typing import List, Dict, Any
+
+@dataclass
+class ToolDefinition:
+    name: str
+    func: Any
+
+def web_search(query: str) -> str:
+    return f"Search Results for '{query}': AI Agents require deterministic safety gates."
+
+def calculator(expr: str) -> str:
+    return f"Calculation Result for '{expr}': 42"
+
+class AutonomousAgent:
+    def __init__(self):
+        self.tools: Dict[str, Any] = {
+            "web_search": web_search,
+            "calculator": calculator
+        }
+        self.state: List[Dict[str, str]] = []
+
+    def run(self, user_prompt: str) -> str:
+        self.state.append({"role": "user", "content": user_prompt})
+        
+        if "search" in user_prompt.lower():
+            tool_name = "web_search"
+            result = self.tools[tool_name](user_prompt)
+        elif "calculate" in user_prompt.lower():
+            tool_name = "calculator"
+            result = self.tools[tool_name](user_prompt)
+        else:
+            result = "Direct LLM Response"
+
+        self.state.append({"role": "assistant", "content": result})
+        return result
+
+agent_system = AutonomousAgent()
+agent_output = agent_system.run("Please search for agentic safety guidelines")
+print("Agent Final Response:\n", agent_output)
+                </code></pre>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <!-- Topic Quiz -->
+                <h2>Topic Quiz (10 Questions)</h2>
+                <p style="color: var(--text-muted); margin-bottom: 2rem;">Test your conceptual understanding of Python fundamentals, async concurrency, and production reliability for AI agents.</p>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">1. Why is Pydantic v2 preferred over raw Python dictionaries for managing agent state and tool arguments?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Dictionaries cannot store string values in Python 3.</li>
+                        <li class="mcq-option" data-correct="true">Pydantic enforces strict runtime schema validation, type coercion, and fast Rust-backed serialization.</li>
+                        <li class="mcq-option" data-correct="false">Pydantic models run directly inside GPU VRAM.</li>
+                        <li class="mcq-option" data-correct="false">Dictionaries require an internet connection to instantiate.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="Pydantic v2 uses a high-performance Rust core (pydantic-core) to validate incoming LLM JSON outputs at runtime, guaranteeing correct types."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">2. In asyncio, what does await asyncio.gather(*tasks) accomplish?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">It deletes all background tasks to free memory.</li>
+                        <li class="mcq-option" data-correct="true">It executes multiple awaitable coroutines concurrently and returns an aggregated list of their return values.</li>
+                        <li class="mcq-option" data-correct="false">It forces the program to switch to multi-threaded CPU execution.</li>
+                        <li class="mcq-option" data-correct="false">It compiles Python code into native C++ binaries.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="asyncio.gather schedules multiple async operations simultaneously on the single-threaded event loop, resolving when all complete."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">3. Why should exponential backoff always incorporate random &quot;jitter&quot; when retrying rate-limited LLM API calls?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Jitter encrypts the API request payload against eavesdropping.</li>
+                        <li class="mcq-option" data-correct="true">To prevent the &quot;thundering herd&quot; problem where synchronized client retries repeatedly overwhelm the API provider at the exact same second.</li>
+                        <li class="mcq-option" data-correct="false">To reduce Python memory consumption during sleep.</li>
+                        <li class="mcq-option" data-correct="false">Jitter is required by the HTTP 1.1 specification.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="Without jitter, all failed clients retry simultaneously at 2s, 4s, 8s, causing repetitive traffic spikes (the thundering herd effect)."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">4. What role does asyncio.Semaphore(10) play in a high-throughput RAG document ingestion pipeline?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">It limits the maximum file size of each PDF to 10 MB.</li>
+                        <li class="mcq-option" data-correct="true">It bounds concurrency to at most 10 simultaneous in-flight operations, protecting API rate limits and local system memory.</li>
+                        <li class="mcq-option" data-correct="false">It creates exactly 10 operating system threads.</li>
+                        <li class="mcq-option" data-correct="false">It repeats failed embeddings exactly 10 times.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="Semaphores act as a concurrency gate, allowing only up to N tasks to hold the permit concurrently while queueing remaining requests."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">5. In modern Python 3.10+, what is the idiomatic syntax for declaring a variable that can be either an integer or None?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false"><code>val: int &amp; None</code></li>
+                        <li class="mcq-option" data-correct="true"><code>val: int | None</code></li>
+                        <li class="mcq-option" data-correct="false"><code>val: Nullable(int)</code></li>
+                        <li class="mcq-option" data-correct="false"><code>val: (int, void)</code></li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="PEP 604 introduced the union operator | for type annotations, replacing the older typing.Optional[int] syntax."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">6. Why are Python dataclasses with @dataclass(slots=True) more memory-efficient when tracking millions of agent state frames?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="true"><code>slots=True</code> eliminates the dynamic <code>__dict__</code> dictionary per instance, allocating a fixed-size memory tuple.</li>
+                        <li class="mcq-option" data-correct="false">It automatically compresses all string attributes with GZIP.</li>
+                        <li class="mcq-option" data-correct="false">It deletes old class attributes after 10 minutes.</li>
+                        <li class="mcq-option" data-correct="false">It stores objects on disk instead of RAM.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="__slots__ prevents creating the overhead of a Python dictionary for every instance, cutting per-object memory usage by over 50%."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">7. What happens if an unhandled exception occurs inside a tool function invoked by an autonomous agent loop?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">The LLM automatically fixes the Python source code on disk.</li>
+                        <li class="mcq-option" data-correct="true">The Python runtime terminates the process unless the tool executor catches the error and feeds the traceback back as a tool message.</li>
+                        <li class="mcq-option" data-correct="false">The operating system reboots the machine.</li>
+                        <li class="mcq-option" data-correct="false">The exception is silently converted into an empty string.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="Robust agent frameworks wrap tool calls in try/except blocks so execution errors can be provided back to the model for self-correction."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">8. How does pytest enable automated testing of agent workflows without incurring live LLM API bills?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">By setting the API temperature to 0.</li>
+                        <li class="mcq-option" data-correct="true">By using mocking fixtures (like unittest.mock.patch) to intercept network calls and return deterministic recorded responses.</li>
+                        <li class="mcq-option" data-correct="false">By running tests in airplane mode.</li>
+                        <li class="mcq-option" data-correct="false">By compiling Python into WebAssembly.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="Mocking network boundaries isolates unit tests from external API latency, token costs, and rate-limit quotas."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">9. What is the fundamental operational difference between time.sleep(5) and await asyncio.sleep(5)?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="true"><code>time.sleep(5)</code> blocks the underlying OS thread, while <code>await asyncio.sleep(5)</code> pauses the coroutine and yields control back to the event loop.</li>
+                        <li class="mcq-option" data-correct="false"><code>time.sleep(5)</code> runs 5 times faster than <code>asyncio.sleep(5)</code>.</li>
+                        <li class="mcq-option" data-correct="false"><code>asyncio.sleep(5)</code> consumes 100% CPU core utilization while waiting.</li>
+                        <li class="mcq-option" data-correct="false">They are completely identical in every respect.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="Blocking calls freeze the event loop and prevent all other concurrent coroutines from executing. Non-blocking async sleep cooperatively yields."></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">10. In production agent telemetry, why should structured logs be emitted in JSON format rather than unstructured plain text?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">JSON files cannot be deleted by unauthorized users.</li>
+                        <li class="mcq-option" data-correct="true">JSON logs allow observability platforms (Datadog, Grafana, CloudWatch) to index, filter, query, and alert on structured fields like token counts and latency.</li>
+                        <li class="mcq-option" data-correct="false">Plain text logs are not permitted in Linux environments.</li>
+                        <li class="mcq-option" data-correct="false">JSON logs bypass OS disk I/O buffers.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback" data-raw-explanation="Structured key-value fields (e.g., token_cost, prompt_id, latency_ms) enable automated aggregation, dashboards, and alerting."></div>
+                </div>
+
+            </article>
+        </main>
+    </div>
+
+    <!-- Script dependencies for Pyodide, Ace Editor & Theme Toggle -->
+    <script src="script.js"></script>
+</body>
+</html>

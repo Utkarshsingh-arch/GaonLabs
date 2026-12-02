@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 4: Advanced Prompting & Training</title>
+    <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- PrismJS CSS -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+
+    <!-- Theme Toggle Script -->
+    <script>const savedTheme = localStorage.getItem('rust-book-theme'); if (savedTheme) { document.documentElement.setAttribute('data-theme', savedTheme); } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) { document.documentElement.setAttribute('data-theme', 'dark'); }</script>
+    <!-- KaTeX for Math Rendering -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar / Table of Contents -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Agentic AI Course</h2>
+            </div>
+            <div class="sidebar-content">
+                <ul class="toc">
+                    <li><a href="index.html">Course Overview</a></li>
+
+                    <li><a href="day_01.html">Day 1: Python Fundamentals</a></li>
+                    <li><a href="day_02.html">Day 2: The AI Landscape</a></li>
+                    <li><a href="day_03.html">Day 3: LLM & Prompting Basics</a></li>
+                    <li class="active"><a href="day_04.html">Day 4: Advanced Prompting & Training</a></li>
+                    <li class="disabled"><a href="day_05.html">Day 5: LLM Specialist Behavior</a></li>
+                    <li class="disabled"><a href="day_06.html">Day 6: Tool Execution</a></li>
+                    <li class="disabled"><a href="day_07.html">Day 7: Repeatable Processes</a></li>
+                    <li class="disabled"><a href="day_08.html">Day 8: Project: AI Problem Solver</a></li>
+
+                    <li class="disabled"><a href="day_09.html">Day 9: Agentic Mindset</a></li>
+                    <li class="disabled"><a href="day_10.html">Day 10: Tool Selection (ReAct)</a></li>
+                    <li class="disabled"><a href="day_11.html">Day 11: Intro to RAG Pipelines</a></li>
+                    <li class="disabled"><a href="day_12.html">Day 12: Improving Retrieval Quality</a></li>
+                    <li class="disabled"><a href="day_13.html">Day 13: LangChain Abstractions</a></li>
+                    <li class="disabled"><a href="day_14.html">Day 14: n8n Visual Automation</a></li>
+                    <li class="disabled"><a href="day_15.html">Day 15: RAG + Tools</a></li>
+                    <li class="disabled"><a href="day_16.html">Day 16: Project: Company Knowledge Agent</a></li>
+
+                    <li class="disabled"><a href="day_17.html">Day 17: LangGraph Fundamentals</a></li>
+                    <li class="disabled"><a href="day_18.html">Day 18: Agent Persistence & State</a></li>
+                    <li class="disabled"><a href="day_19.html">Day 19: Multi-Agent Systems</a></li>
+                    <li class="disabled"><a href="day_20.html">Day 20: Security & Guardrails</a></li>
+                    <li class="disabled"><a href="day_21.html">Day 21: UI & Productionization</a></li>
+                    <li class="disabled"><a href="day_22.html">Day 22: Shipping Real Agents</a></li>
+                    <li class="disabled"><a href="day_23.html">Day 23: Project: Recoverable Agent</a></li>
+                    <li class="disabled"><a href="day_24.html">Day 24: Capstone: Automotive Agent</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <header class="top-nav" id="top-nav">
+                <div class="nav-left">
+                    <button class="menu-toggle" aria-label="Toggle Menu">
+                        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="3" y1="12" x2="21" y2="12"></line>
+                            <line x1="3" y1="6" x2="21" y2="6"></line>
+                            <line x1="3" y1="18" x2="21" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="nav-actions">
+                    <div class="completeness-badge">
+                        Completeness: <span>17%</span>
+                    </div>
+                    <button id="theme-toggle" class="icon-btn" aria-label="Toggle Theme">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="Search">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="Print">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                            <rect x="6" y="14" width="12" height="8"></rect>
+                        </svg>
+                    </button>
+                    <button class="icon-btn" aria-label="GitHub">
+                        <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <article class="book-page">
+                <span class="chapter-number">Session 4.0</span>
+                <h1>Day 4: Advanced Prompting, Grounding & How LLMs Are Trained</h1>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: var(--text-muted); padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    <strong>Problem Statement:</strong> You already know the basics — how an LLM predicts tokens and how to write a clear, structured prompt. But some problems need more: understanding exactly how the model was trained, controlling its sampling behavior precisely, catching hallucinations before they reach a user, and designing prompts that hold up inside a multi-step AI agent. In this session, we go deeper on both fronts — the model's training internals, and advanced prompting technique.
+                </div>
+
+                <!-- =========================================================
+                     Daily Plan & Learning Architecture
+                     ========================================================= -->
+                <div class="daily-plan-card">
+                    <div class="daily-plan-header">
+                        <div class="daily-plan-title">
+                            <span>📋</span> Daily Plan & Learning Architecture
+                        </div>
+                        <div class="daily-plan-badges">
+                            <span class="plan-badge plan-badge-primary">Session 1.3</span>
+                            <span class="plan-badge plan-badge-secondary">Module 1</span>
+                            <span class="plan-badge plan-badge-secondary">Estimated: 4.0 hrs</span>
+                        </div>
+                    </div>
+                    <div class="daily-plan-grid">
+                        <div class="plan-col">
+                            <h4>🎯 Today's Mission & Relevance</h4>
+                            <ul>
+                                <li>Understand exactly how an LLM is trained: loss, backpropagation, and weight updates.</li><li>Learn how temperature, logits, and softmax control sampling behavior.</li><li>Understand why LLMs hallucinate, and apply grounding techniques to reduce it.</li><li>Use reasoning-oriented prompting, iterate on prompts systematically, and design prompts for AI agents.</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>📐 Theoretical Milestones</h4>
+                            <ul>
+                                <li>The training loop: next-token prediction, loss calculation, backpropagation, and optimization.</li><li>Temperature, logits, and softmax sampling controls.</li><li>Hallucination causes and limitations; grounding techniques.</li><li>Reasoning-oriented (Chain-of-Thought) prompting, prompt iteration, and prompts as an agent's control layer.</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>💻 Hands-On Blueprint</h4>
+                            <ul>
+                                <li>Temperature & Softmax Sampling Simulator (Program 4.0-1).</li><li>Explain training vs. inference; test hallucination grounding (Prompt A vs. B).</li><li>Design a prompt structure for a simple AI agent.</li>
+                            </ul>
+                        </div>
+                        <div class="plan-col">
+                            <h4>🛡️ Common Beginner Pitfalls</h4>
+                            <ul>
+                                <li>Blind Trust Trap: Treating fluent, confident-sounding LLM output as automatically factual.</li><li>One-Shot Prompt Trap: Assuming your first prompt attempt should already be perfect, instead of treating prompting as an iterative process.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="daily-plan-footer">
+                        <span>🏁 <strong>Daily Milestone Deliverables:</strong> Sampling Simulator & Grounding Techniques • 10 Interactive MCQs • 5 Hands-On Assignments</span>
+                    </div>
+                </div>
+
+
+                <h2>4.1. Temperature, Logits & Softmax</h2>
+                <p>Day 3, Section 3.1 described the model evaluating a probability distribution over its vocabulary. Concretely, the model's raw, unnormalized scores for each candidate token are called <strong>logits</strong>. A function called <strong>Softmax</strong> converts these logits into probabilities that sum to 1.0. <strong>Temperature</strong> is the control that lets you reshape that probability distribution before a token is sampled from it — it decides how "adventurous" the model's word choice is.</p>
+
+                <pre><code class="language-python">
+# Program 4.0-1: Temperature Sampling & Softmax Distribution
+import numpy as np
+
+def sample_next_token(logits: dict, temperature: float = 1.0) -> str:
+    """
+    Simulates how an LLM applies Temperature scaling to raw logits (scores)
+    before calculating probabilities with Softmax.
+    """
+    words = list(logits.keys())
+    raw_scores = np.array(list(logits.values()), dtype=float)
+
+    # Scale logits by temperature (preventing divide-by-zero)
+    scaled_scores = raw_scores / max(temperature, 1e-5)
+
+    # Apply Softmax to convert scores to probabilities that sum to 1.0
+    exp_scores = np.exp(scaled_scores - np.max(scaled_scores))
+    probabilities = exp_scores / np.sum(exp_scores)
+
+    # Sample from the resulting probability distribution
+    chosen_word = np.random.choice(words, p=probabilities)
+    return chosen_word, dict(zip(words, probabilities.round(4)))
+
+# Example model output scores for the next word after: "The sky is..."
+raw_logits = {"blue": 8.0, "clear": 6.5, "dark": 5.0, "green": 0.5}
+
+print("--- Temperature 0.1 (Deterministic / Low Entropy) ---")
+word, probs = sample_next_token(raw_logits, temperature=0.1)
+print(f"Probabilities: {probs}")
+print(f"Selected: '{word}'\n")
+
+print("--- Temperature 1.2 (Creative / High Entropy) ---")
+word, probs = sample_next_token(raw_logits, temperature=1.2)
+print(f"Probabilities: {probs}")
+print(f"Selected: '{word}'")
+                </code></pre>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Program 4.0-1: Temperature and Softmax Probability Sampling</div>
+
+                <p>Beyond temperature, a few other hyperparameters shape how tokens are chosen during generation:</p>
+
+                <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0; background: var(--sidebar-bg); border-radius: 8px; overflow: hidden;">
+                    <thead>
+                        <tr style="background: var(--accent); color: white;">
+                            <th style="padding: 12px; text-align: left;">Hyperparameter</th>
+                            <th style="padding: 12px; text-align: left;">Typical Range</th>
+                            <th style="padding: 12px; text-align: left;">Mechanism</th>
+                            <th style="padding: 12px; text-align: left;">Best Used For</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px; font-weight: 600;">Temperature</td>
+                            <td style="padding: 12px;">0.0 – 1.5</td>
+                            <td style="padding: 12px;">Divides raw logits before Softmax. Lower values flatten rare tokens to zero.</td>
+                            <td style="padding: 12px;"><code>0.0</code> for JSON extraction & SQL generation; <code>0.7</code> for open-ended conversation.</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px; font-weight: 600;">Top-P (Nucleus)</td>
+                            <td style="padding: 12px;">0.1 – 1.0</td>
+                            <td style="padding: 12px;">Cuts off sampling to the smallest pool of tokens whose cumulative probability exceeds P.</td>
+                            <td style="padding: 12px;">Alternative to temperature; controls vocabulary diversity without flattening peaks.</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px; font-weight: 600;">Max Tokens</td>
+                            <td style="padding: 12px;">1 – 16,384</td>
+                            <td style="padding: 12px;">Hard ceiling on generated output tokens. Halts generation regardless of stop tokens.</td>
+                            <td style="padding: 12px;">Preventing runaway reasoning loops and managing API token costs.</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 12px; font-weight: 600;">Stop Sequences</td>
+                            <td style="padding: 12px;">List of strings</td>
+                            <td style="padding: 12px;">Tells the generation loop to stop emitting tokens as soon as a marker appears.</td>
+                            <td style="padding: 12px;">Ending a response cleanly, e.g. stopping before the model starts writing a new speaker turn.</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>4.2. Training vs. Inference</h2>
+                <p>So far we've looked at what happens when a trained LLM generates text. But how did the model learn to do this in the first place? Every LLM's life has two very different phases: <strong>training</strong> (when it learns) and <strong>inference</strong> (when it's used).</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0;">
+                    <div style="display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color);">
+                        <div style="font-weight: 700; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 0.75rem;">LLM</div>
+                        <div style="background: var(--accent); color: #fff; padding: 0.6rem 2.2rem; border-radius: 6px; font-weight: 600; display: inline-block;">TRAINING</div>
+                        <div style="margin: 0.5rem 0; color: var(--text-muted);">&darr;</div>
+                        <div>Learn / update weights</div>
+                        <div style="margin: 0.5rem 0; color: var(--text-muted);">&darr;</div>
+                        <div style="background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.5rem 1.5rem; border-radius: 6px; display: inline-block; font-weight: 600;">Trained Model</div>
+                        <div style="margin: 0.5rem 0; color: var(--text-muted);">&darr;</div>
+                        <div style="background: #059669; color: #fff; padding: 0.6rem 2.2rem; border-radius: 6px; font-weight: 600; display: inline-block;">INFERENCE</div>
+                        <div style="margin: 0.5rem 0; color: var(--text-muted);">&darr;</div>
+                        <div>Generate tokens</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 4.0-1: Training = Learning, Inference = Using What Was Learned</div>
+
+                <h3>Training</h3>
+                <p>Training is when the model actually learns. It starts with random parameters (weights) and gradually adjusts them by repeatedly trying to predict the next token and being corrected.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div>Training Data</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Tokenization</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Token IDs</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Transformer</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Next-Token Prediction</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Compare Prediction with Actual Token</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Calculate Loss</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Backpropagation</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Update Model Weights</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div style="color: var(--accent); font-weight: 600;">Repeat Billions/Trillions of Times</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 4.0-2: The Training Loop</div>
+
+                <ul>
+                    <li>The model predicts the next token, just like at inference time.</li>
+                    <li>The prediction is compared against the actual, correct next token from the training text.</li>
+                    <li>A <strong>loss</strong> value measures how wrong the prediction was.</li>
+                    <li><strong>Backpropagation</strong> calculates how much each parameter contributed to that error.</li>
+                    <li>An <strong>optimizer</strong> nudges the model's parameters to reduce the loss slightly.</li>
+                    <li>Repeating this over enormous amounts of text causes the model to learn statistical patterns of language.</li>
+                </ul>
+
+                <h3>Inference</h3>
+                <p>Inference is what happens every time you actually use the model — it's the process we walked through in Day 3, Section 3.1.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div>User Prompt</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Tokenization</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Token IDs</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Transformer</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Logits</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Probabilities</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Select Next Token</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Append Token</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Predict Next Token</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div style="color: var(--accent); font-weight: 600;">Repeat</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 4.0-3: The Inference Loop</div>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #2196F3; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    During inference, the model's learned weights are normally <strong>not</strong> updated. The model simply uses what it learned during training to generate an output.
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0; background: var(--sidebar-bg); border-radius: 8px; overflow: hidden;">
+                    <thead>
+                        <tr style="background: var(--accent); color: white;">
+                            <th style="padding: 12px; text-align: left;">Training</th>
+                            <th style="padding: 12px; text-align: left;">Inference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Model learns</td>
+                            <td style="padding: 12px;">Model generates</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Uses training data</td>
+                            <td style="padding: 12px;">Uses user input</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Calculates loss</td>
+                            <td style="padding: 12px;">Generates tokens</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Backpropagation</td>
+                            <td style="padding: 12px;">Forward computation only</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Updates weights</td>
+                            <td style="padding: 12px;">Normally does not update weights</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 12px;">Computationally expensive</td>
+                            <td style="padding: 12px;">Designed for fast generation</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>4.3. How an LLM is Trained</h2>
+                <p>Let's zoom out and walk through the full, high-level lifecycle of training a language model from raw text to a usable model.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div>Large Text Dataset</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Cleaning & Preparation</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Tokenization</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Training Examples</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Transformer Model</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Next-Token Prediction</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Loss Calculation</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Backpropagation</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Weight Update</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Repeat</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div style="color: var(--accent); font-weight: 600;">Trained Language Model</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 4.0-4: The High-Level LLM Training Lifecycle</div>
+
+                <h3>1. Training Data</h3>
+                <p>The model is trained on very large collections of text (and, for some models, other data such as images or code), gathered from a wide variety of sources. The exact composition of any particular commercial model's training set is usually not fully public, so we won't make specific claims about it here — what matters for a beginner is the general idea: more varied, higher-quality text tends to produce a more capable model.</p>
+
+                <h3>2. Tokenization</h3>
+                <p>Just like at inference time, raw text is converted into tokens and then token IDs (Day 3, Section 3.2) before it can be processed by the neural network. Training and inference share the exact same tokenizer.</p>
+
+                <h3>3. Training Objective: Next-Token Prediction</h3>
+                <p>For every position in the training text, the model is given everything before it and asked to predict what comes next:</p>
+                <div style="padding: 1.5rem; background: var(--border-color); border-radius: 8px; margin: 1rem 0 1rem 0; font-family: 'Fira Code', monospace; font-size: 0.9rem; color: var(--text-color); text-align: center;">
+                    Input:&nbsp;&nbsp;"The sky is"<br>Target: "blue"
+                </div>
+                <div style="padding: 1.5rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 0 0 1rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: left; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div style="text-align: center;">"The sky is" &rarr; Model &rarr; Probability distribution</div>
+                        <div style="margin: 0.6rem auto 0; padding: 0.6rem 1rem; background: var(--bg-color); border-radius: 4px;">
+                            <div>blue&nbsp;&nbsp;&nbsp;0.72</div>
+                            <div>clear&nbsp;&nbsp;0.15</div>
+                            <div>dark&nbsp;&nbsp;&nbsp;0.08</div>
+                            <div>green&nbsp;&nbsp;0.01</div>
+                        </div>
+                    </div>
+                </div>
+                <p>Early in training, the model's weights are essentially random, so its guesses are close to noise. Training gradually reshapes the weights so more and more probability mass shifts toward the correct next token, across billions of examples.</p>
+
+                <h3>4. Loss</h3>
+                <p>The <strong>loss function</strong> measures how far the model's predicted probability distribution was from the actual target token — a low loss means the model assigned high probability to the correct token; a high loss means it didn't. We won't derive the exact math here; the key idea is simply "a single number that says how wrong the prediction was."</p>
+
+                <h3>5. Backpropagation</h3>
+                <p>Recall from Day 1 that a neural network is built from layers of connected weights. <strong>Backpropagation</strong> determines how much each of those weights contributed to the error (the loss), working backward from the output layer to the input layer, so their values can be adjusted in the direction that reduces the error.</p>
+
+                <h3>6. Optimization</h3>
+                <p>An <strong>optimizer</strong> (a piece of training software, not the model itself) uses the gradients computed by backpropagation to actually update the model's parameters — nudging each weight a small step in the direction that should reduce the loss next time.</p>
+
+                <h3>7. Repetition</h3>
+                <p>This entire cycle — predict, compare, calculate loss, backpropagate, update — is repeated over an enormous number of training examples, often many times over the same dataset. Individually each step is a small nudge; repeated billions or trillions of times, this is how the model learns the statistical patterns of language.</p>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>4.4. Hallucination & Limitations of LLMs</h2>
+                <p>An LLM generates text based on learned patterns and probabilities — it does not have a built-in guarantee that every generated statement is factually correct. Understanding why, and what other limits apply, is essential before you start building agents on top of these models.</p>
+
+                <h3>Hallucination</h3>
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #ef4444; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    <strong>Example:</strong><br>
+                    <span style="color: var(--text-muted);">User:</span> Who invented the fictional technology XYZ in 1842?<br>
+                    <span style="color: var(--text-muted);">LLM:</span> It may generate a confident-sounding, detailed answer — even though XYZ never existed.
+                </div>
+                <p>A <strong>hallucination</strong> occurs when a model generates information that is unsupported, incorrect, or fabricated, while presenting it in a fluent and plausible way.</p>
+
+                <p><strong>Why can this happen?</strong> It is not caused simply by "high temperature" — temperature can influence how much variation appears in the output, but it is not the fundamental cause. The real factors include:</p>
+                <ul>
+                    <li>The model is optimized to generate <em>likely-sounding continuations</em>, not to verify facts.</li>
+                    <li>It has no built-in, guaranteed fact-checking mechanism.</li>
+                    <li>Its training data can contain errors, gaps, or contradictions.</li>
+                    <li>It may simply lack current or complete information about a topic.</li>
+                    <li>Ambiguous prompts can lead to uncertain or inconsistent outputs.</li>
+                    <li>Sampling (Section 4.1) introduces some randomness, which can surface less-likely, less-accurate continuations.</li>
+                </ul>
+
+                <h3>Other Important Limitations</h3>
+                <ul>
+                    <li><strong>Knowledge limitations:</strong> The model's learned knowledge comes from its training, and does not automatically update itself as new events happen in the world.</li>
+                    <li><strong>Context limitations:</strong> The model can only process a finite amount of text at once — its <strong>context window</strong> (Day 3, Section 3.4). Anything beyond that window is simply not visible to the model during that request.</li>
+                    <li><strong>Exact computation limitations:</strong> LLMs can struggle with exact arithmetic, counting characters, counting tokens, and other highly precise symbolic operations, because they are pattern predictors rather than calculators. External tools such as calculators or code execution can help with tasks like these.</li>
+                    <li><strong>Reliability limitations:</strong> The model can produce incorrect facts, incorrect code, malformed structured output, or inconsistent answers to the same question asked twice.</li>
+                </ul>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: var(--accent); padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    Because of these limitations, real systems rarely rely on a raw LLM alone. You'll see grounding techniques next, and we'll build up further techniques — tools, retrieval-augmented generation, and agents — in later modules.
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>4.5. Hallucinations & Grounding</h2>
+                <p>Now that you know why hallucinations happen, let's look at how prompting can help reduce them.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div>LLM</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Predicts likely next tokens</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Produces fluent language</div>
+                        <div style="color: #ef4444; font-weight: 700; margin: 0.4rem 0;">&ne;</div>
+                        <div style="color: #ef4444; font-weight: 600;">Guaranteed truth</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 4.0-5: Fluency Is Not the Same as Accuracy</div>
+
+                <h3>Basic Grounding Techniques</h3>
+                <p style="margin-bottom: 0.3rem;"><strong>Technique 1 — Provide source context:</strong> <code>"Answer using only the supplied document."</code></p>
+                <p style="margin-bottom: 0.3rem;"><strong>Technique 2 — Define missing-information behavior:</strong> <code>"If the answer is not present, respond with NOT_FOUND."</code></p>
+                <p><strong>Technique 3 — Request supporting evidence:</strong> <code>"Provide the section or statement that supports your answer."</code></p>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #ef4444; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    Prompt engineering can reduce hallucinations, but prompting alone cannot guarantee factual correctness.
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>4.6. Reasoning-Oriented Prompting / Chain-of-Thought</h2>
+                <p>Some tasks require multiple reasoning steps. Asking a model to approach a problem carefully and systematically can improve performance on certain reasoning tasks.</p>
+
+                <p style="margin-bottom: 0.3rem;"><strong style="color: #ef4444;">Direct:</strong> <code>"What is 48 × 27 − 14?"</code></p>
+                <p><strong style="color: #10b981;">Reasoning-oriented:</strong> <code>"Solve this step by step, showing each calculation: 48 × 27 − 14."</code></p>
+
+                <p>Asking for the steps gives the model room to work through the problem piece by piece instead of jumping straight from question to final answer. It's often useful for arithmetic, multi-step logic, and tasks with several dependent sub-steps.</p>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #f59e0b; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    Reasoning-oriented prompting does not always improve results. Its usefulness depends on the task and the model — simple tasks may see no benefit. Test before assuming it's helping.
+                </div>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: #2196F3; padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    Modern reasoning-capable models may perform substantial reasoning internally. Prompt engineering does not require exposing private chain-of-thought to the user. Focus on requesting a correct, well-structured result and, where useful, a concise explanation.
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>4.7. Prompt Iteration & Evaluation</h2>
+                <p>Prompt engineering is iterative. You rarely get the ideal prompt on the first try, and that's normal, not a failure.</p>
+
+                <div style="padding: 2rem; background: var(--border-color); text-align: center; border-radius: 8px; margin: 1.5rem 0 0.5rem 0; color: var(--text-muted);">
+                    <div style="background: var(--sidebar-bg); padding: 1.5rem; border-radius: 6px; display: inline-block; text-align: center; font-family: 'Fira Code', monospace; color: var(--text-color); font-size: 0.9rem; border: 1px solid var(--border-color);">
+                        <div>Write Prompt</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Run Prompt</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Inspect Output</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Identify Failure</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div>Modify Prompt</div><div style="color: var(--text-muted); margin: 0.35rem 0;">&darr;</div>
+                        <div style="color: var(--accent); font-weight: 600;">Run Again &#8635;</div>
+                    </div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 4.0-6: The Prompt Iteration Loop</div>
+
+                <table style="width: 100%; border-collapse: collapse; margin: 1.5rem 0; background: var(--sidebar-bg); border-radius: 8px; overflow: hidden;">
+                    <thead>
+                        <tr style="background: var(--accent); color: white;">
+                            <th style="padding: 12px; text-align: left;">Problem</th>
+                            <th style="padding: 12px; text-align: left;">Possible Prompt Improvement</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Output is too vague</td>
+                            <td style="padding: 12px;">Specify the required level of detail</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Model invents facts</td>
+                            <td style="padding: 12px;">Provide source context + missing-data rule</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Wrong format</td>
+                            <td style="padding: 12px;">Explicitly specify output structure</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Too verbose</td>
+                            <td style="padding: 12px;">Define length and audience</td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color);">
+                            <td style="padding: 12px;">Misses important information</td>
+                            <td style="padding: 12px;">Identify required fields</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 12px;">Inconsistent classification</td>
+                            <td style="padding: 12px;">Provide examples (few-shot)</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <p>Treat this loop the way you'd treat debugging code: look at what actually came out, form a hypothesis about why, make one targeted change, and re-test.</p>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>4.8. Prompt Engineering for AI Agents</h2>
+                <p>Everything in this lesson also applies inside AI agents, which you'll start building from Day 9 onward. In an agent, prompts may control:</p>
+                <ul>
+                    <li>system behavior</li>
+                    <li>task instructions</li>
+                    <li>available tools</li>
+                    <li>tool-use rules</li>
+                    <li>context</li>
+                    <li>output format</li>
+                    <li>error handling</li>
+                </ul>
+
+                <div style="padding: 2rem 1rem; background: var(--border-color); border-radius: 8px; margin: 1.5rem 0 0.5rem 0; text-align: center;">
+                    <div style="display: inline-block; background: var(--accent); color: #fff; padding: 0.6rem 1.8rem; border-radius: 6px; font-weight: 700; font-family: 'Fira Code', monospace;">AI AGENT</div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: flex; justify-content: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 0.6rem;">
+                        <div style="background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">System Instructions</div>
+                        <div style="background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">User Task</div>
+                    </div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: inline-block; background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">LLM</div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: inline-block; background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">Decision / Action</div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: inline-block; background: #d97706; color: #fff; padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 700; font-family: 'Fira Code', monospace;">Tool</div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: inline-block; background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">Tool Result</div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: inline-block; background: var(--sidebar-bg); border: 1px solid var(--border-color); padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 600; font-family: 'Fira Code', monospace; color: var(--text-color);">LLM</div>
+                    <div style="color: var(--text-muted); margin: 0.6rem 0; font-size: 1.2rem;">&darr;</div>
+                    <div style="display: inline-block; background: #059669; color: #fff; padding: 0.6rem 1.5rem; border-radius: 6px; font-weight: 700; font-family: 'Fira Code', monospace;">Response</div>
+                </div>
+                <div class="element-caption" style="text-align: center; font-style: italic; color: var(--text-muted); margin-top: 0.5rem; margin-bottom: 1.5rem; font-size: 0.9rem;">Figure 4.0-7: Prompts as the Control Layer Inside an AI Agent</div>
+
+                <div class="info-callout" style="background-color: var(--sidebar-bg); border-left-color: var(--accent); padding: 1rem; border-left-width: 4px; border-left-style: solid; margin: 1.5rem 0; border-radius: 4px;">
+                    In later modules, you will learn how these prompts become the control layer for AI agents and tool-using systems.
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>Topic Quiz (10 Questions)</h2>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">1. What does the temperature setting control during text generation?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">How many tokens the API is allowed to charge for.</li>
+                        <li class="mcq-option" data-correct="true">How much the probability distribution is reshaped before a token is sampled — lower values make output more deterministic, higher values more varied.</li>
+                        <li class="mcq-option" data-correct="false">The physical GPU temperature during inference.</li>
+                        <li class="mcq-option" data-correct="false">The number of few-shot examples included in the prompt.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">2. What is the key difference between training and inference?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Training and inference are two names for the exact same process.</li>
+                        <li class="mcq-option" data-correct="true">Training is when the model learns and updates its weights; inference is when it generates output using what it already learned.</li>
+                        <li class="mcq-option" data-correct="false">Inference always requires more GPU compute than training.</li>
+                        <li class="mcq-option" data-correct="false">Training happens every time a user sends a prompt.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">3. How is an LLM trained, at a high level?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="true">By repeatedly predicting the next token on massive text data, measuring the error, and adjusting weights to reduce it, over enormous numbers of examples.</li>
+                        <li class="mcq-option" data-correct="false">By manually writing rules for every possible input the model might see.</li>
+                        <li class="mcq-option" data-correct="false">By copying answers directly from a search engine index at request time.</li>
+                        <li class="mcq-option" data-correct="false">Through a one-time calculation that happens instantly when the model is first turned on.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">4. What does backpropagation do?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">It rolls the model back to a previous checkpoint after an error.</li>
+                        <li class="mcq-option" data-correct="true">It determines how much each parameter contributed to the loss, so the parameters can be adjusted to reduce it.</li>
+                        <li class="mcq-option" data-correct="false">It reverses the order of tokens before feeding them to the model.</li>
+                        <li class="mcq-option" data-correct="false">It compresses the model's weights to save VRAM.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">5. What is a hallucination in the context of LLMs?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">A hardware error caused by GPU overheating during inference.</li>
+                        <li class="mcq-option" data-correct="true">The model generating unsupported, incorrect, or fabricated information while sounding plausible.</li>
+                        <li class="mcq-option" data-correct="false">A visual bug in the chat interface that duplicates messages.</li>
+                        <li class="mcq-option" data-correct="false">A guaranteed result of setting temperature above 0.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">6. Which of the following is an example of a grounding technique?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="true">Instructing the model to answer only using a supplied document, and to say NOT_FOUND if the answer isn't present.</li>
+                        <li class="mcq-option" data-correct="false">Increasing the temperature to make responses more creative.</li>
+                        <li class="mcq-option" data-correct="false">Removing all instructions so the model can respond freely.</li>
+                        <li class="mcq-option" data-correct="false">Asking the same question in five different languages.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">7. What is reasoning-oriented (Chain-of-Thought) prompting?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">A guarantee that the model will always compute the mathematically correct answer.</li>
+                        <li class="mcq-option" data-correct="true">Asking the model to work through a problem step by step, which can help on some multi-step reasoning tasks.</li>
+                        <li class="mcq-option" data-correct="false">A setting that exposes the model's internal GPU computations to the user.</li>
+                        <li class="mcq-option" data-correct="false">A technique that only applies to code-generation tasks.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">8. Why is prompt iteration important?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">Because the first version of a prompt always fails completely.</li>
+                        <li class="mcq-option" data-correct="true">Because prompts rarely work perfectly on the first try, and inspecting output to identify and fix specific failures reliably improves results.</li>
+                        <li class="mcq-option" data-correct="false">Because the LLM provider requires at least three attempts per request.</li>
+                        <li class="mcq-option" data-correct="false">Because it permanently updates the model's weights with each iteration.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">9. In an AI agent, what role do prompts play?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="true">They act as a control layer — defining system behavior, task instructions, available tools, and how results should be formatted.</li>
+                        <li class="mcq-option" data-correct="false">They are only used once, when the agent is first installed.</li>
+                        <li class="mcq-option" data-correct="false">They replace the need for any tools or external actions.</li>
+                        <li class="mcq-option" data-correct="false">They are irrelevant once the agent has access to tools.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <div class="mcq-container">
+                    <div class="mcq-question">10. What does the "loss" represent during training?</div>
+                    <ul class="mcq-options">
+                        <li class="mcq-option" data-correct="false">The number of tokens dropped due to a full context window.</li>
+                        <li class="mcq-option" data-correct="true">A number that measures how wrong the model's prediction was compared to the actual target token.</li>
+                        <li class="mcq-option" data-correct="false">The amount of GPU memory freed after each training step.</li>
+                        <li class="mcq-option" data-correct="false">The number of parameters removed during quantization.</li>
+                    </ul>
+                    <button class="mcq-submit" disabled>Submit</button>
+                    <div class="mcq-feedback"></div>
+                </div>
+
+                <hr style="margin: 3rem 0; border: 0; border-top: 1px solid var(--border-color);">
+
+                <h2>Hands-On Assignments</h2>
+                <p>Complete the following 5 hands-on assignments to go deeper on training internals, grounding, and advanced prompting.</p>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 1: Training vs. Inference</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> In your own words, using the two diagrams from Section 4.2 (Figures 4.0-2 and 4.0-3), explain the difference between training and inference. Your explanation should mention weights, loss, and backpropagation for training, and mention that weights are normally not updated during inference.</p>
+                </div>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 2: Temperature Sensitivity Experiment</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> Run Program 4.0-1 with 5 different temperature values: <code>[0.01, 0.3, 0.7, 1.0, 1.8]</code>. Run each simulation 100 times and plot or print a frequency histogram showing how often the least probable word ("green") gets chosen under each temperature.</p>
+                </div>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 3: Hallucination & Grounding</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> Take a short document that intentionally does <em>not</em> contain the answer to a question. Compare Prompt A: <code>"Answer the question."</code> against Prompt B: <code>"Answer only using the supplied document. If the answer is not present, respond with NOT_FOUND."</code> Record and compare the two results.</p>
+                </div>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 4: Prompt Iteration Challenge</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> Starting from a deliberately poor prompt of your choice, improve it through at least three iterations. Document each version, the specific problem you observed in its output, and what you changed in response — Version 1 &rarr; problem observed &rarr; Version 2 &rarr; problem observed &rarr; Version 3 &rarr; final result.</p>
+                </div>
+
+                <div style="background-color: var(--sidebar-bg); padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid var(--accent);">
+                    <h3 style="margin-top: 0; color: var(--accent);">Assignment 5: Agent Prompt Design</h3>
+                    <p style="margin-bottom: 0;"><strong>Task:</strong> Pick a simple agent scenario (e.g., a customer-support agent that can look up an order status). Sketch the prompt components it would need: the system instructions (role and rules), the tools it's allowed to use and when, the format its final response should take, and what it should do if a tool call fails. You don't need to write code — just design the prompt structure.</p>
+                </div>
+
+
+                <!-- =========================================================
+                     Official References, Research Papers & Standards
+                     ========================================================= -->
+                <div class="references-section">
+                    <h2>Official References, Research Papers & Standards</h2>
+                    <p class="references-intro">
+                        Deepen your engineering foundations with seminal research literature, official framework documentation, and industry standards referenced in today's curriculum:
+                    </p>
+                    <div class="reference-grid">
+
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">Nature 323</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">1986</span>
+                            </div>
+                            <h4>Learning Representations by Back-Propagating Errors</h4>
+                            <p>Rumelhart, Hinton & Williams introduce backpropagation, the algorithm still used to train neural networks (including LLMs) today.</p>
+                            <a href="https://www.nature.com/articles/323533a0" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">arXiv:2201.11903</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">NeurIPS 2022</span>
+                            </div>
+                            <h4>Chain-of-Thought Prompting Elicits Reasoning in Large Language Models</h4>
+                            <p>Wei et al. demonstrate that step-by-step rationales dramatically improve performance on multi-step reasoning tasks.</p>
+                            <a href="https://arxiv.org/abs/2201.11903" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">arXiv:2202.03629</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">ACM Computing Surveys</span>
+                            </div>
+                            <h4>Survey of Hallucination in Natural Language Generation</h4>
+                            <p>Ji et al. survey why language models produce unsupported or fabricated content and how the field measures and mitigates it.</p>
+                            <a href="https://arxiv.org/abs/2202.03629" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                        <div class="reference-card">
+                            <div class="reference-header">
+                                <span class="ref-tag">Top 10</span>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">OWASP</span>
+                            </div>
+                            <h4>OWASP Top 10 for Large Language Model Applications</h4>
+                            <p>Industry-standard awareness guide covering prompt injection and other common risks when building LLM-powered applications.</p>
+                            <a href="https://owasp.org/www-project-top-10-for-large-language-model-applications/" target="_blank" rel="noopener noreferrer" class="ref-link">View Official Resource &rarr;</a>
+                        </div>
+                    </div>
+                </div>
+
+            </article>
+
+            <footer class="page-navigation">
+                <a href="day_03.html" class="nav-button prev">
+                    <span class="nav-label">Previous</span>
+                    <span class="nav-title">Day 03: LLM & Prompting Basics</span>
+                </a>
+                <a href="day_05.html" class="nav-button next disabled-nav" aria-disabled="true" title="Content is getting created.">
+                    <span class="nav-label">Next (Coming Soon)</span>
+                    <span class="nav-title">Day 05: LLM Specialist Behavior</span>
+                </a>
+            </footer>
+
+            <div style="text-align: center; padding: 2rem 0; margin-top: 2rem; border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.9rem;">
+                Prepared by <a href="https://www.aptcomputinglabs.com/" target="_blank" style="color: var(--accent); text-decoration: none; font-weight: bold;">Apt Computing Labs</a><br>
+                <span style="font-size: 0.8rem; opacity: 0.7;">&copy; 2026 Apt Computing Labs. This material may be distributed freely provided that credit is given to Apt Computing Labs.</span>
+            </div>
+        </main>
+    </div>
+
+    <!-- PrismJS Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="script.js"></script>
+
+    <script>
+        // MCQ Interactivity
+        document.querySelectorAll('.mcq-option').forEach(option => {
+            option.addEventListener('click', function() {
+                const container = this.closest('.mcq-container');
+                container.querySelectorAll('.mcq-option').forEach(opt => opt.style.background = '');
+                this.style.background = 'var(--bg-color)';
+                container.querySelectorAll('.mcq-option').forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                container.querySelector('.mcq-submit').disabled = false;
+            });
+        });
+
+        document.querySelectorAll('.mcq-submit').forEach(button => {
+            button.addEventListener('click', function() {
+                const container = this.closest('.mcq-container');
+                const selected = container.querySelector('.mcq-option.selected');
+                const feedback = container.querySelector('.mcq-feedback');
+
+                if (selected) {
+                    if (selected.getAttribute('data-correct') === 'true') {
+                        feedback.textContent = 'Correct answer! Great job!';
+                        feedback.style.color = '#10b981'; // green
+                    } else {
+                        feedback.textContent = 'Incorrect. Please review the material.';
+                        feedback.style.color = '#ef4444'; // red
+                    }
+                    feedback.style.display = 'block';
+                }
+            });
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: "$$", right: "$$", display: true},
+                    {left: "\\[", right: "\\]", display: true},
+                    {left: "$", right: "$", display: false},
+                    {left: "\\(", right: "\\)", display: false}
+                ],
+                throwOnError: false
+            });
+        });
+    </script>
+</body>
+</html>

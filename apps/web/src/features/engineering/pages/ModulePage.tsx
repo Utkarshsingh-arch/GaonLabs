@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowRight, BookOpen, CheckCircle2, FileText, FlaskConical } from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Download, FileText, FlaskConical } from 'lucide-react';
 import { EngineeringLayout } from '../components/EngineeringLayout';
 import { InteractiveLabHost } from '../components/InteractiveLabHost';
 import { AssessmentRunner } from '../components/AssessmentRunner';
 import { ContentStatusBadge, ProgressBadge } from '../components/ProgressBadge';
+import {
+  buildCourseViewerUrl,
+  getBundledCourseById,
+  getMappingsForModule,
+} from '../data/courseMaterialsRegistry';
 import { getCseSem1ModuleById } from '../data/cseSem1Registry';
 import {
   deriveModuleProgressStatus,
@@ -53,6 +58,7 @@ export const ModulePage: React.FC = () => {
 
   const { subject, module: mod } = found;
   const modStatus = deriveModuleProgressStatus(mod, progress);
+  const alignedCourseMaterials = getMappingsForModule(subject.id, mod.id);
 
   return (
     <EngineeringLayout
@@ -147,6 +153,52 @@ export const ModulePage: React.FC = () => {
           })}
         </div>
       </section>
+
+      {/* Aligned Base Course Materials */}
+      {alignedCourseMaterials.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-extrabold text-[#352F2A]">
+            Base Course Chapters &amp; Code Examples
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {alignedCourseMaterials.map((item) => {
+              const basePath = getBundledCourseById(item.courseId)?.basePath || `/courses/${item.courseId}`;
+              const fileHref = `${basePath}/${item.file}`;
+              const dlName = item.file.split('/').pop() || `${item.courseId}.html`;
+              return (
+                <div
+                  key={`${item.courseId}-${item.file}`}
+                  className="bg-[#FFFFFF] rounded-2xl border border-[#EFECE6] hover:border-[#FFD9B8] p-4 flex flex-col justify-between gap-2 transition-all"
+                >
+                  <div className="space-y-1">
+                    <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-[#FFEEDD] text-[#D47220]">
+                      {item.badge}
+                    </span>
+                    <h3 className="text-sm font-extrabold text-[#352F2A]">{item.title}</h3>
+                    <p className="text-xs text-[#636160]">{item.summary}</p>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EFECE6]">
+                    <Link
+                      to={buildCourseViewerUrl(item.courseId, item.file)}
+                      className="text-xs font-extrabold text-[#FA9C4D] inline-flex items-center gap-1"
+                    >
+                      Open in Reader <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <a
+                      href={fileHref}
+                      download={dlName}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#EFECE6] bg-[#FBFAF9] hover:bg-[#FAF5EF] text-[11px] font-bold text-[#352F2A]"
+                    >
+                      <Download className="w-3 h-3 text-[#FA9C4D]" />
+                      <span>Download</span>
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Module Interactive Labs */}
       {mod.interactiveLabs.length > 0 && (

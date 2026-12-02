@@ -12,6 +12,7 @@ import {
 import { EngineeringLayout } from '../components/EngineeringLayout';
 import { AvailabilityBadge, ProgressBadge } from '../components/ProgressBadge';
 import { ENGINEERING_BRANCHES, getBranchById } from '../data/engineeringBranches';
+import { getCoursesForBranch } from '../data/courseMaterialsRegistry';
 import {
   CSE_SEMESTER_1_SUBJECTS,
   getAllCseSem1InteractiveLabs,
@@ -206,7 +207,8 @@ export const EngineeringHomePage: React.FC = () => {
           <BookMarked className="w-4 h-4 text-[#FA9C4D]" />
           <div className="text-sm font-extrabold text-[#352F2A]">Study Resources</div>
           <p className="text-xs text-[#636160]">
-            {totalResourcesCount} academic reference links (AICTE / NPTEL / SWAYAM)
+            {getCoursesForBranch(studentBranchId).length} base coursebooks • {totalResourcesCount}{' '}
+            academic references
           </p>
         </Link>
 

@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   ClipboardCheck,
+  Download,
   FileText,
   FlaskConical,
   UserCheck,
@@ -11,7 +12,13 @@ import {
 } from 'lucide-react';
 import { EngineeringLayout } from '../components/EngineeringLayout';
 import { AcademicReferencesPanel } from '../components/AcademicReferencesPanel';
+import { PracticeCompilerPanel } from '../components/PracticeCompilerPanel';
 import { ProgressBadge } from '../components/ProgressBadge';
+import {
+  BUNDLED_COURSES,
+  buildCourseViewerUrl,
+  getCoursesForBranch,
+} from '../data/courseMaterialsRegistry';
 import { getBranchById } from '../data/engineeringBranches';
 import {
   CSE_SEMESTER_1_SUBJECTS,
@@ -155,55 +162,189 @@ export const EngineeringSubjectsPage: React.FC = () => {
 
 export const EngineeringResourcesPage: React.FC = () => {
   const allRefs = CSE_SEMESTER_1_SUBJECTS.flatMap((s) => s.references);
+  const profile = getDemoSession();
+  const branchId = profile?.engineeringBranchId || 'cse';
+  const branchCourses = getCoursesForBranch(branchId);
+  const displayCourses = branchCourses.length > 0 ? branchCourses : BUNDLED_COURSES;
+
   return (
     <EngineeringLayout
       breadcrumbs={[{ label: 'Study Resources' }]}
       title="Study Resources"
-      subtitle="Verified academic references, NPTEL / SWAYAM lecture archives, and curriculum standards."
+      subtitle="Integrated course textbooks, C lab programs, interactive Python/Embedded modules, and verified public references."
     >
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-[#352F2A]">
+            Base Course Textbooks &amp; Lab Archives ({displayCourses.length})
+          </h2>
+          <p className="text-xs text-[#636160]">
+            Complete interactive coursebooks bundled locally inside GaonLabs for offline-first study.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {displayCourses.map((course) => {
+            const dlHref = `${course.basePath}/${course.entryFile}`;
+            const dlName = `${course.id}-${course.entryFile.split('/').pop() || 'index.html'}`;
+            return (
+              <div
+                key={course.id}
+                className="bg-[#FFFFFF] rounded-2xl border border-[#EFECE6] hover:border-[#FFD9B8] p-5 flex flex-col justify-between gap-3 transition-all"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#FFEEDD] text-[#D47220]">
+                      {course.shortTitle}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#9E9B97]">
+                      {course.chapterCountLabel}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-extrabold text-[#352F2A]">{course.title}</h3>
+                  <p className="text-xs text-[#636160] leading-relaxed">{course.description}</p>
+                </div>
+
+                <div className="pt-2.5 border-t border-[#EFECE6] flex items-center justify-between gap-2 flex-wrap">
+                  <Link
+                    to={buildCourseViewerUrl(course.id, course.entryFile)}
+                    className="inline-flex items-center gap-1 text-xs font-extrabold text-[#FA9C4D] hover:text-[#D47220]"
+                  >
+                    <span>Open Reader</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+
+                  <a
+                    href={dlHref}
+                    download={dlName}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#EFECE6] bg-[#FBFAF9] hover:bg-[#FAF5EF] text-[11px] font-bold text-[#352F2A]"
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#FA9C4D]" />
+                    <span>Download Resource</span>
+                  </a>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       <AcademicReferencesPanel
         references={allRefs}
-        title="CSE Semester 1 Curated Academic References"
+        title="Public Syllabus & Reference Links (AICTE / NPTEL / SWAYAM)"
       />
     </EngineeringLayout>
   );
 };
 
 export const EngineeringLabsPage: React.FC = () => {
+  const profile = getDemoSession();
+  const studentId = profile?.email || 'student@gaonlabs.demo';
   const labs = getAllCseSem1InteractiveLabs();
+  const bundledInteractiveLabs = [
+    {
+      title: 'Visualize Execution: Complete STM32 C & Silicon Journey',
+      subject: 'Embedded C & Computer Fundamentals',
+      summary:
+        'Step-by-step interactive lab tracing C compilation, memory sections (.data/.bss/stack), reset vector table, and GPIO peripherals.',
+      to: buildCourseViewerUrl('embedded-c', 'stm32-firmware-journey.html'),
+    },
+    {
+      title: 'C Systems & Memory Lab Programs (Pointers, Bitwise, Stack vs Heap)',
+      subject: 'C Programming Basics (CS101)',
+      summary:
+        'Browse, inspect, copy, or download runnable C programs on stack vs heap, buffer safety, bitwise masks, pointers, and state machines.',
+      to: buildCourseViewerUrl('c-programs', '05_pointers/01_pointer_basics_and_structs.c'),
+    },
+    {
+      title: 'Interactive Python & NumPy Browser Lab Chapters',
+      subject: 'Engineering Math & Programming',
+      summary:
+        'Run interactive Python modules covering numerical math, Matplotlib curve visualization, lists/DSA, and NumPy linear algebra.',
+      to: buildCourseViewerUrl('learn-python', 'chapter17.html'),
+    },
+    {
+      title: 'Embedded Systems Bare-Metal Memory & Bit Manipulation Lab',
+      subject: 'Digital Logic & Computer Organisation',
+      summary:
+        'Explore Harvard vs Von Neumann architecture, call stacks, and register bit masks interactively.',
+      to: buildCourseViewerUrl('embedded-systems', 'day_02.html'),
+    },
+  ];
+
   return (
     <EngineeringLayout
       breadcrumbs={[{ label: 'Practical Labs' }]}
       title="Practical Engineering Labs"
-      subtitle="Interactive client-side computational, logic circuit, calculus, and architecture labs."
+      subtitle="Interactive client-side computational simulations alongside bundled interactive hardware, C, and Python labs."
     >
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {labs.map((lab) => (
-          <Link
-            key={lab.id}
-            to={`/engineering/cse/semester-1/${lab.subjectId}/${lab.moduleId}`}
-            className="bg-[#FFFFFF] rounded-2xl border border-[#EFECE6] hover:border-[#FFD9B8] p-5 flex flex-col justify-between gap-3 transition-all"
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#246A42] bg-[#CEECDA] px-2.5 py-0.5 rounded-full">
-                  <FlaskConical className="w-3.5 h-3.5" />
-                  Interactive Ready
+      <section className="space-y-3">
+        <PracticeCompilerPanel
+          studentId={studentId}
+          practiceKey="labs:playground"
+          title="Interactive C Practice Compiler & Grader"
+        />
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-extrabold text-[#352F2A]">
+          Integrated Courseware Visualizers &amp; C/Python Labs
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {bundledInteractiveLabs.map((item) => (
+            <Link
+              key={item.title}
+              to={item.to}
+              className="bg-[#FFFFFF] rounded-2xl border border-[#FFD9B8] hover:shadow-soft-md p-5 flex flex-col justify-between gap-3 transition-all"
+            >
+              <div className="space-y-1.5">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#D47220] bg-[#FFEEDD] px-2.5 py-0.5 rounded-full">
+                  Bundled Interactive Lab
                 </span>
-                <span className="text-[11px] font-semibold text-[#9E9B97]">
-                  {lab.subjectTitle}
-                </span>
+                <h3 className="text-sm font-extrabold text-[#352F2A]">{item.title}</h3>
+                <p className="text-xs text-[#636160]">{item.summary}</p>
               </div>
-              <h2 className="text-sm font-extrabold text-[#352F2A]">{lab.title}</h2>
-              <p className="text-xs text-[#636160]">{lab.summary}</p>
-            </div>
-            <div className="pt-2 border-t border-[#EFECE6] flex items-center justify-between text-xs font-bold text-[#FA9C4D]">
-              <span className="text-[#636160]">{lab.moduleTitle}</span>
-              <span>Launch Lab →</span>
-            </div>
-          </Link>
-        ))}
-      </div>
+              <div className="pt-2 border-t border-[#EFECE6] flex items-center justify-between text-xs font-bold text-[#FA9C4D]">
+                <span className="text-[#636160]">{item.subject}</span>
+                <span>Open Lab →</span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-base font-extrabold text-[#352F2A]">
+          Built-In Subject Concept Simulators ({labs.length})
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {labs.map((lab) => (
+            <Link
+              key={lab.id}
+              to={`/engineering/cse/semester-1/${lab.subjectId}/${lab.moduleId}`}
+              className="bg-[#FFFFFF] rounded-2xl border border-[#EFECE6] hover:border-[#FFD9B8] p-5 flex flex-col justify-between gap-3 transition-all"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#246A42] bg-[#CEECDA] px-2.5 py-0.5 rounded-full">
+                    <FlaskConical className="w-3.5 h-3.5" />
+                    Interactive Ready
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#9E9B97]">
+                    {lab.subjectTitle}
+                  </span>
+                </div>
+                <h3 className="text-sm font-extrabold text-[#352F2A]">{lab.title}</h3>
+                <p className="text-xs text-[#636160]">{lab.summary}</p>
+              </div>
+              <div className="pt-2 border-t border-[#EFECE6] flex items-center justify-between text-xs font-bold text-[#FA9C4D]">
+                <span className="text-[#636160]">{lab.moduleTitle}</span>
+                <span>Launch Lab →</span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
     </EngineeringLayout>
   );
 };

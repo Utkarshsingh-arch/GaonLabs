@@ -22,6 +22,8 @@ interface EngineeringLayoutProps {
   subtitle?: string;
   headerRight?: React.ReactNode;
   backTo?: { label: string; path: string };
+  fullWidth?: boolean;
+  defaultSidebarCollapsed?: boolean;
   children: React.ReactNode;
 }
 
@@ -31,10 +33,13 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
   subtitle,
   headerRight,
   backTo,
+  fullWidth = false,
+  defaultSidebarCollapsed = false,
   children,
 }) => {
   const [profile, setProfile] = useState<DemoProfile | null>(() => getDemoSession());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(!defaultSidebarCollapsed);
 
   useEffect(() => {
     cleanupAshaEngineeringArtifacts();
@@ -54,9 +59,11 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
   return (
     <div className="min-h-screen flex bg-[#FBFAF9] text-[#352F2A]">
       {/* Desktop Dedicated Engineering Sidebar */}
-      <div className="hidden lg:block shrink-0">
-        <EngineeringSidebar profile={profile} />
-      </div>
+      {desktopSidebarOpen && (
+        <div className="hidden lg:block shrink-0">
+          <EngineeringSidebar profile={profile} />
+        </div>
+      )}
 
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
@@ -82,8 +89,8 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Engineering Header Bar */}
-        <header className="sticky top-0 z-20 bg-[#FBFAF9]/95 backdrop-blur-sm border-b border-[#EFECE6] px-4 sm:px-6 lg:px-8 py-4">
-          <div className="max-w-6xl mx-auto space-y-2.5">
+        <header className="bg-[#FBFAF9] border-b border-[#EFECE6] px-4 sm:px-6 lg:px-8 py-4">
+          <div className={`${fullWidth ? 'max-w-[1600px]' : 'max-w-6xl'} mx-auto space-y-2.5`}>
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
                 <button
@@ -93,6 +100,15 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
                   aria-label="Open navigation menu"
                 >
                   <Menu className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDesktopSidebarOpen((v) => !v)}
+                  className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#FFFFFF] border border-[#EFECE6] hover:bg-[#FAF5EF] text-[11px] font-bold text-[#352F2A]"
+                  aria-label="Toggle engineering navigation sidebar"
+                >
+                  <Menu className="w-3.5 h-3.5 text-[#FA9C4D]" />
+                  <span>{desktopSidebarOpen ? 'Hide Menu' : 'Menu'}</span>
                 </button>
 
                 {/* Breadcrumbs */}
@@ -164,7 +180,9 @@ export const EngineeringLayout: React.FC<EngineeringLayoutProps> = ({
 
         {/* Page Body */}
         <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6">
-          <div className="max-w-6xl mx-auto space-y-6">{children}</div>
+          <div className={`${fullWidth ? 'max-w-[1600px]' : 'max-w-6xl'} mx-auto space-y-6`}>
+            {children}
+          </div>
         </main>
       </div>
     </div>
